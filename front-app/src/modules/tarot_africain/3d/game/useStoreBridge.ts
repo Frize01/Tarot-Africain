@@ -13,6 +13,7 @@ import { useActiveGame } from '@/stores/useActiveGame'
 import { Phase } from '../../models/Phase'
 import apiTarot from '../../api'
 import appApi from '@/api/appApi'
+import { useLookSync } from './useLookSync'
 
 const sameId = (a: unknown, b: unknown) => String(a) === String(b)
 
@@ -33,6 +34,14 @@ export function useTarotStoreGame() {
   const store = useGameStore()
   const lobby = useLobbyStore()
   const activeGame = useActiveGame()
+
+  // Regard synchronisé : la tête de chaque avatar suit le regard réel du joueur (souris / doigt).
+  // Les sièges de la scène 3D suivent l'ordre de store.players.
+  const lookSync = useLookSync({
+    roomId: () => lobby.roomId,
+    myId: () => lobby.myId,
+    playerIdAt: (seat) => store.players[seat]?.id,
+  })
 
   // Carte Excuse posée par le joueur local, en attente du choix de valeur (0 ou 22).
   const pendingExcuse = ref<any | null>(null)
@@ -171,6 +180,7 @@ export function useTarotStoreGame() {
     // on se re-signale juste présent.
     if (store.players.length > 0 && sameId(store.loadedRoomCode, roomCode)) {
       markPresentAndResumable(roomCode)
+      lookSync.start()
       return
     }
 
@@ -183,6 +193,7 @@ export function useTarotStoreGame() {
     if (!ok) return
 
     markPresentAndResumable(roomCode)
+    lookSync.start()
 
     // Le host désigne le donneur → le backend distribue et diffuse les events à tous.
     if (lobby.isHost) await apiTarot.setDealer(lobby.roomId)
@@ -195,6 +206,12 @@ export function useTarotStoreGame() {
   /** Le joueur quitte l'écran : l'IA prend le relais, sa plaque passe en icône robot chez les autres. */
   function leave() {
     if (lobby.roomId) appApi.setRoomPresence(lobby.roomId, true)
+    lookSync.stop()
+  }
+
+  /** Démontage de la vue : coupe le canal du regard (quelle que soit la façon de quitter). */
+  function dispose() {
+    lookSync.stop()
   }
 
   /** Idem mais fiable à la FERMETURE de l'onglet/fenêtre (fetch keepalive). */
@@ -204,5 +221,5 @@ export function useTarotStoreGame() {
 
   const canPlay = computed(() => state.phase === 'playing' && state.current === state.me)
 
-  return { state, forbiddenBet, placeBet, playCard, chooseExcuse, init, leave, leaveBeacon, canPlay }
+  return { state, forbiddenBet, placeBet, playCard, chooseExcuse, init, leave, leaveBeacon, canPlay, lookSync, dispose }
 }

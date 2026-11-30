@@ -10,7 +10,8 @@
 import { ref, reactive, computed, onMounted, onBeforeUnmount } from 'vue'
 import * as THREE from 'three'
 import type { GameState } from '../game/types'
-import { avatarForSeat, labelHeight } from '../vendor/secret-table/characters/spec'
+import type { LookSync } from '../game/useLookSync'
+import { SPEC, avatarForSeat, labelHeight } from '../vendor/secret-table/characters/spec'
 import type { SkinId } from '../vendor/secret-table/characters/spec'
 import { clamp } from '../vendor/secret-table/prototype/model'
 import { buildRoom, roomFog, ROOM_LIGHTS } from '../three/st/room'
@@ -20,7 +21,12 @@ import { OpponentHand, restingHands } from '../three/st/hands'
 import { FirstPersonRig } from '../three/st/firstPerson'
 import { createCard, disposeCard, setGlow, type CardObject } from '../three/st/cards'
 
-const props = defineProps<{ game: GameState; canPlay: boolean }>()
+const props = defineProps<{
+  game: GameState
+  canPlay: boolean
+  /** Regard synchronisé entre joueurs (absent en mode local/démo) */
+  lookSync?: LookSync
+}>()
 const emit = defineEmits<{ play: [id: string] }>()
 
 /* Bornes de regard (Secret Table `prototype/model.ts` lookLimits).
@@ -282,6 +288,9 @@ const ONE = new THREE.Vector3(1, 1, 1)
 /*  Personnages : regard + expressions                                */
 /* ------------------------------------------------------------------ */
 const headTarget = new THREE.Vector3()
+/* Tête au repos (regard droit devant) et limites de rotation de la tête (Secret Table `headChannel`) */
+const HEAD_NEUTRAL_PITCH = -.05
+const HEAD_LIMITS = SPEC.skin.headChannel
 function updateAvatars(dt: number) {
   const g = props.game
   const focus = g.phase === 'trickEnd' && g.lastTrickWinner !== null ? g.lastTrickWinner : g.current
@@ -295,7 +304,13 @@ function updateAvatars(dt: number) {
     } else if (g.phase === 'trickEnd' && g.lastTrickWinner === i) av.setExpression('smile')
     else if (!g.players[i]!.eliminated) av.setExpression('neutral')
 
-    if (focus === i) {
+    // Regard réel du joueur (souris / doigt), reçu en temps réel. Prioritaire sur le comportement
+    // automatique, sauf pour un joueur absent (son siège est tenu par l'IA).
+    const remote = g.players[i]!.away ? undefined : props.lookSync?.get(i)
+    if (remote) {
+      av.target.yaw = clamp(remote.yaw, -HEAD_LIMITS.yawMax, HEAD_LIMITS.yawMax)
+      av.target.pitch = clamp(HEAD_NEUTRAL_PITCH + remote.pitch, -HEAD_LIMITS.pitchMax, HEAD_LIMITS.pitchMax)
+    } else if (focus === i) {
       // regarde ses propres cartes / le pli
       av.target.yaw = 0
       av.target.pitch = -.25
@@ -354,6 +369,9 @@ function loop() {
   camera.lookAt(lookAt)
   const fov = seatFovNow + (OVERVIEW.fov - seatFovNow) * b
   if (Math.abs(camera.fov - fov) > 1e-3) { camera.fov = fov; camera.updateProjectionMatrix() }
+
+  // Partage notre regard (relatif au regard neutre, qui dépend de l'orientation de l'écran)
+  if (camMode.value === 'seat') props.lookSync?.publish(look.yaw, look.pitch - CENTER_LOOK.pitch)
 
   syncCards(dt, t)
   updateAvatars(dt)

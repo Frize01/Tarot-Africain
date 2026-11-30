@@ -37,6 +37,7 @@ onMounted(() => {
 })
 
 onUnmounted(() => {
+  game.dispose()
   window.removeEventListener('pagehide', onLeaveWindow)
   window.removeEventListener('beforeunload', onLeaveWindow)
 })
@@ -47,7 +48,7 @@ onUnmounted(() => {
     <button class="game3d-back" @click="onBack">← Retour</button>
 
     <template v-if="state.players.length">
-      <TarotTable3D :game="state" :can-play="canPlay" @play="onPlay" />
+      <TarotTable3D :game="state" :can-play="canPlay" :look-sync="game.lookSync" @play="onPlay" />
       <TarotHud
         :game="state"
         :forbidden-bet="game.forbiddenBet.value"
