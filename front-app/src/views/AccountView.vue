@@ -2,6 +2,7 @@
 import { computed, ref, watch, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAuth } from '@/composables/useAuth'
+import { useViewPreference } from '@/composables/useViewPreference'
 import apiMethods from '@/api'
 import { useToast } from 'vue-toastification'
 
@@ -11,6 +12,14 @@ import only_castle from '@/asset/only_castle.webp'
 import only_background from '@/asset/only_background.webp'
 
 const { user, isLoggedIn, isGuest, loginUser, logoutUser } = useAuth()
+
+/* ───────── Préférences de jeu ───────── */
+// Vue des parties : 3D (par défaut) ou 2D, appliquée à l'entrée dans la prochaine partie.
+const { mode: gameView, setMode: setGameView } = useViewPreference()
+const is3D = computed({
+  get: () => gameView.value === '3d',
+  set: (on: boolean) => setGameView(on ? '3d' : '2d'),
+})
 const router = useRouter()
 const toast = useToast()
 
@@ -336,6 +345,22 @@ const btnOutline = 'rounded-md border border-neutral-500/60 text-xs font-semibol
                   <span v-if="isProfileDirty" class="text-xs text-neutral-400">Modifications non enregistrées</span>
                 </div>
               </form>
+            </section>
+
+            <section :class="tile" class="mt-6 max-w-xl p-5 sm:p-6">
+              <h3 class="mb-1 text-lg font-bold">Préférences de jeu</h3>
+              <p class="mb-5 text-xs text-neutral-400">Appliquées à partir de ta prochaine partie.</p>
+
+              <label class="flex cursor-pointer items-center justify-between gap-4">
+                <span>
+                  <span class="block font-semibold">Vue 3D</span>
+                  <span class="block text-xs text-neutral-400">
+                    {{ is3D ? 'Table en 3D, plus immersive.' : 'Table en 2D, plus légère : idéale sur mobile ou petit ordinateur.' }}
+                    Tu peux jouer avec des joueurs dans l'autre vue.
+                  </span>
+                </span>
+                <input v-model="is3D" type="checkbox" class="toggle toggle-warning shrink-0" aria-label="Activer la vue 3D" />
+              </label>
             </section>
           </template>
 

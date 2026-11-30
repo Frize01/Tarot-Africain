@@ -19,7 +19,8 @@ export interface LookSync {
   get(seat: number): LookPose | undefined
 }
 
-type LookMessage = { id: string; y: number; p: number }
+/** `off` : le joueur ne pilote plus son regard (vue 2D) → retour au comportement automatique chez les autres */
+type LookMessage = { id: string; y?: number; p?: number; off?: boolean }
 
 const SEND_INTERVAL_MS = 100
 /** Zone morte ≈ 1° : en dessous, on n'envoie que pour « poser » la position finale. */
@@ -34,7 +35,7 @@ export function useLookSync(opts: {
   myId: () => string | number | null | undefined
   /** id utilisateur assis au siège donné (même ordre que GameState.players) */
   playerIdAt: (seat: number) => string | number | null | undefined
-}): LookSync & { start(): void; stop(): void } {
+}): LookSync & { start(): void; stop(): void; setActive(active: boolean): void } {
   // Volontairement NON réactif : lu à chaque image par la boucle de rendu.
   const poses = new Map<string, LookPose>()
   const current = { y: 0, p: 0 }
@@ -45,17 +46,20 @@ export function useLookSync(opts: {
   /** Abonnement confirmé (here) : Pusher refuse les client events avant. */
   let subscribed = false
   let timer: ReturnType<typeof setInterval> | undefined
+  /** Faux en vue 2D : on ne publie plus de regard (on signale seulement « off » aux autres). */
+  let active = true
 
   function send() {
     const me = opts.myId()
     if (!channel || !subscribed || me == null) return
+    if (!active) { channel.whisper('look', { id: String(me), off: true } satisfies LookMessage); return }
     const msg: LookMessage = { id: String(me), y: current.y, p: current.p }
     channel.whisper('look', msg)
     lastSent = { y: current.y, p: current.p }
   }
 
   function tick() {
-    if (!subscribed) return
+    if (!subscribed || !active) return
     const { y, p } = current
     const stable = y === previousTick.y && p === previousTick.p
     previousTick = { y, p }
@@ -78,7 +82,8 @@ export function useLookSync(opts: {
       .leaving((member: { id: string | number }) => poses.delete(String(member.id)))
       .listenForWhisper('look', (msg: LookMessage) => {
         if (!msg || msg.id == null || String(msg.id) === String(opts.myId())) return
-        poses.set(String(msg.id), { yaw: msg.y, pitch: msg.p })
+        if (msg.off || msg.y == null || msg.p == null) poses.delete(String(msg.id))
+        else poses.set(String(msg.id), { yaw: msg.y, pitch: msg.p })
       })
     timer = setInterval(tick, SEND_INTERVAL_MS)
   }
@@ -96,9 +101,18 @@ export function useLookSync(opts: {
     poses.clear()
   }
 
+  /** Vue 3D (actif) ou 2D (inactif). En passant en 2D, on prévient les autres une fois. */
+  function setActive(next: boolean) {
+    if (next === active) return
+    active = next
+    lastSent = null // en revenant en 3D, le prochain tick renvoie le regard courant
+    if (!active) send()
+  }
+
   return {
     start,
     stop,
+    setActive,
     publish(yaw, pitch) {
       current.y = round(yaw)
       current.p = round(pitch)

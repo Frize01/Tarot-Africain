@@ -160,8 +160,9 @@ const totalBets = computed(() => props.game.players.reduce((s, p) => s + (p.bet 
   white-space: nowrap;
 }
 
+/* La position verticale est réglable par la vue parente (en 2D, le panneau passe au-dessus de la main) */
 .bet-panel {
-  position: absolute; left: 50%; bottom: 96px; transform: translateX(-50%);
+  position: absolute; left: 50%; bottom: var(--hud-panel-bottom, 96px); transform: translateX(-50%);
   padding: 12px 18px; text-align: center;
   background: linear-gradient(180deg, rgba(90, 22, 22, 0.95), rgba(60, 14, 14, 0.95));
   border: 1.5px solid #d4a94e; border-radius: 12px;
@@ -232,7 +233,7 @@ td:first-child { text-align: left; }
   .turn-pill { padding: 4px 12px; }
   .hud-status { font-size: 12px; }
   .blind-tip { font-size: 10px; top: calc(max(10px, env(safe-area-inset-top)) + 46px); }
-  .bet-panel { bottom: 78px; padding: 10px 12px; max-width: 92vw; }
+  .bet-panel { bottom: var(--hud-panel-bottom-sm, 78px); padding: 10px 12px; max-width: 92vw; }
   .chip { min-width: 40px; height: 40px; font-size: 16px; }
   .me-bar { padding: 6px 12px calc(6px + env(safe-area-inset-bottom)); }
   .hearts { font-size: 11px; }

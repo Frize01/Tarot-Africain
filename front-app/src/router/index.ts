@@ -42,10 +42,19 @@ const router = createRouter({
       props: true
     },
     {
+      // Partie en cours : vue 2D ou 3D selon la préférence du joueur (cf. useViewPreference)
+      path: '/tarot_africain/partie/:gameId',
+      name: 'TarotAfricainPartie',
+      component: () => import('@/modules/tarot_africain/views/TarotGame.vue'),
+      props: true
+    },
+    {
+      // Ancienne adresse (liens « Reprendre » déjà enregistrés) → nouvelle route
       path: '/tarot_africain/game3d/:gameId?',
       name: 'TarotAfricainGame3D',
-      component: () => import('@/modules/tarot_africain/views/Game3D.vue'),
-      props: true
+      redirect: (to) => (to.params.gameId
+        ? { name: 'TarotAfricainPartie', params: { gameId: to.params.gameId } }
+        : { name: 'home' }),
     },
     {
       path: '/test',

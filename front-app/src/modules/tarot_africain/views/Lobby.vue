@@ -48,7 +48,7 @@ const goToGame = () => {
   navigated = true
   lobbyStore.status = 'starting'
   if (startedPoll) { clearInterval(startedPoll); startedPoll = undefined }
-  router.push(`/tarot_africain/game3d/${roomCodeUrl}`)
+  router.push(`/tarot_africain/partie/${roomCodeUrl}`)
 }
 
 let startedPoll: ReturnType<typeof setInterval> | undefined

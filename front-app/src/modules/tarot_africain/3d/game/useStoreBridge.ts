@@ -152,7 +152,7 @@ export function useTarotStoreGame() {
 
   /**
    * Branche la scène 3D sur la VRAIE partie multijoueur.
-   * `roomCode` vient de la route (/tarot_africain/game3d/:gameId).
+   * `roomCode` vient de la route (/tarot_africain/partie/:gameId).
    * Hydrate l'état depuis le backend, abonne aux events, puis (si host) lance la donne.
    */
   // (Ré)enregistre la session reprenable + se signale "présent". Idempotent (OK à la reprise).
@@ -162,7 +162,7 @@ export function useTarotStoreGame() {
         gameSlug: 'tarot_africain',
         gameName: 'Tarot Africain',
         roomCode,
-        resumePath: `/tarot_africain/game3d/${roomCode}`,
+        resumePath: `/tarot_africain/partie/${roomCode}`,
       })
     }
     if (lobby.roomId) {
