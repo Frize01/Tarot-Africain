@@ -46,6 +46,7 @@ let navigated = false
 const goToGame = () => {
   if (navigated) return
   navigated = true
+  lobbyStore.status = 'starting'
   if (startedPoll) { clearInterval(startedPoll); startedPoll = undefined }
   router.push(`/tarot_africain/game3d/${roomCodeUrl}`)
 }

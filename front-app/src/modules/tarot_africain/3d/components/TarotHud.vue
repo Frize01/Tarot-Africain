@@ -45,7 +45,7 @@ const totalBets = computed(() => props.game.players.reduce((s, p) => s + (p.bet 
     <!-- Bandeau du tour -->
     <div class="turn-pill">
       <div class="round">MANCHE {{ game.round }} · {{ game.cardsPerRound }} CARTE{{ game.cardsPerRound > 1 ? 'S' : '' }}</div>
-      <div class="status">{{ status }}</div>
+      <div class="hud-status">{{ status }}</div>
       <div v-if="secondsLeft !== null" class="timer" :class="{ urgent: secondsLeft <= 5, mine: myTurn }">
         ⏱ {{ secondsLeft }}s<span v-if="myTurn && secondsLeft <= 5" class="timer-hint"> — sinon l’IA joue</span>
       </div>
@@ -84,8 +84,8 @@ const totalBets = computed(() => props.game.players.reduce((s, p) => s + (p.bet 
 
     <!-- Résultats de manche -->
     <transition name="pop">
-      <div v-if="game.phase === 'roundEnd'" class="modal">
-        <div class="modal-title">Fin de la manche {{ game.round }}</div>
+      <div v-if="game.phase === 'roundEnd'" class="hud-modal">
+        <div class="hud-modal-title">Fin de la manche {{ game.round }}</div>
         <table>
           <tr><th></th><th>Pari</th><th>Plis</th><th>Vies</th></tr>
           <tr v-for="r in game.results" :key="r.player">
@@ -99,8 +99,8 @@ const totalBets = computed(() => props.game.players.reduce((s, p) => s + (p.bet 
     </transition>
 
     <transition name="pop">
-      <div v-if="game.phase === 'gameOver'" class="modal">
-        <div class="modal-title">
+      <div v-if="game.phase === 'gameOver'" class="hud-modal">
+        <div class="hud-modal-title">
           {{ game.winner === game.me ? 'Victoire !' : `${game.players[game.winner ?? 0].name} gagne la partie` }}
         </div>
         <button class="chip wide" @click="emit('restart')">Rejouer</button>
@@ -110,7 +110,7 @@ const totalBets = computed(() => props.game.players.reduce((s, p) => s + (p.bet 
     <!-- Barre du joueur local -->
     <div class="me-bar">
       <div class="me-left">
-        <div class="avatar" :style="{ background: me.color }">{{ me.name.slice(0, 2).toUpperCase() }}</div>
+        <div class="hud-avatar" :style="{ background: me.color }">{{ me.name.slice(0, 2).toUpperCase() }}</div>
         <div>
           <div class="me-name">{{ me.name }} <span v-if="game.dealer === game.me" class="dealer">Donneur</span></div>
           <div class="hearts">
@@ -143,7 +143,7 @@ const totalBets = computed(() => props.game.players.reduce((s, p) => s + (p.bet 
   white-space: nowrap;
 }
 .round { font-size: 10px; letter-spacing: 2px; color: #d9b977; font-weight: 600; }
-.status { font-size: 14px; font-weight: 700; }
+.hud-status { font-size: 14px; font-weight: 700; }
 .timer {
   margin-top: 2px; font-size: 12px; font-weight: 700; color: #e9c46a;
   font-variant-numeric: tabular-nums;
@@ -183,7 +183,7 @@ const totalBets = computed(() => props.game.players.reduce((s, p) => s + (p.bet 
 .chip.wide { padding: 0 18px; font-size: 16px; }
 .chip small { font-size: 11px; font-weight: 600; opacity: 0.75; }
 
-.modal {
+.hud-modal {
   position: absolute; left: 50%; top: 45%; transform: translate(-50%, -50%);
   padding: 16px 22px; min-width: 260px; text-align: center;
   background: linear-gradient(180deg, #4a2a16, #2e180b);
@@ -191,7 +191,7 @@ const totalBets = computed(() => props.game.players.reduce((s, p) => s + (p.bet 
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
   pointer-events: auto;
 }
-.modal-title { font-size: 18px; font-weight: 800; color: #f0cf7a; margin-bottom: 10px; }
+.hud-modal-title { font-size: 18px; font-weight: 800; color: #f0cf7a; margin-bottom: 10px; }
 table { border-collapse: collapse; width: 100%; font-size: 13px; }
 th { font-size: 10px; letter-spacing: 1px; color: #d9b977; font-weight: 600; padding: 2px 8px; }
 td { padding: 4px 8px; text-align: center; }
@@ -210,7 +210,7 @@ td:first-child { text-align: left; }
   box-shadow: 0 -6px 18px rgba(0, 0, 0, 0.35);
 }
 .me-left { display: flex; align-items: center; gap: 10px; }
-.avatar {
+.hud-avatar {
   width: 38px; height: 38px; border-radius: 50%;
   display: grid; place-items: center; font-weight: 700; color: #fff;
   border: 2px solid rgba(255, 255, 255, 0.3);
@@ -230,12 +230,12 @@ td:first-child { text-align: left; }
 
 @media (max-width: 820px) {
   .turn-pill { padding: 4px 12px; }
-  .status { font-size: 12px; }
+  .hud-status { font-size: 12px; }
   .blind-tip { font-size: 10px; top: calc(max(10px, env(safe-area-inset-top)) + 46px); }
   .bet-panel { bottom: 78px; padding: 10px 12px; max-width: 92vw; }
   .chip { min-width: 40px; height: 40px; font-size: 16px; }
   .me-bar { padding: 6px 12px calc(6px + env(safe-area-inset-bottom)); }
   .hearts { font-size: 11px; }
-  .avatar { width: 32px; height: 32px; font-size: 12px; }
+  .hud-avatar { width: 32px; height: 32px; font-size: 12px; }
 }
 </style>

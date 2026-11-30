@@ -43,11 +43,28 @@ const TRICK_POS = new THREE.Vector3(0, 1.26, 1.12)
 /* Cible au niveau du tapis (les cartes posées sont à y ≈ 0) : on vise le vrai centre, pas le texte au loin */
 const TRICK_TARGET = new THREE.Vector3(0, .03, .04)
 const TRICK_FOV = 55
+/* Sur mobile (écran tactile), l'écran étroit coupait les cartes posées sur les côtés : la caméra du
+ * zoom « pli » garde le même angle de plongée mais s'arrête plus loin du centre, juste assez pour que
+ * tout le pli tienne dans la largeur. Au-delà d'un recul maximal, on élargit plutôt le champ de vision. */
+const IS_TOUCH = typeof window !== 'undefined' && !!window.matchMedia?.('(pointer: coarse)').matches
+/* Demi-largeur / demi-profondeur du pli à garder visibles (anneau de 5 cartes + marge), en mètres */
+const TRICK_HALF_WIDTH = .62
+const TRICK_HALF_DEPTH = .5
+const TRICK_MAX_DIST = 2.2
+const TRICK_MAX_FOV = 72
+const TRICK_DIR = new THREE.Vector3().subVectors(TRICK_POS, TRICK_TARGET).normalize()
+const TRICK_DESKTOP_DIST = TRICK_POS.distanceTo(TRICK_TARGET)
+/* Cadrage « pli » effectif (recalculé au redimensionnement sur mobile) */
+const trickPos = TRICK_POS.clone()
+let trickFov = TRICK_FOV
 
 /* Points de vue (Secret Table `CameraMode`) : 'seat' = 1re personne, 'overview' = vue haute de la table.
  * La bascule est automatique : vue d'ensemble quand ce n'est pas notre tour, vue assise sinon. */
 type CamMode = 'seat' | 'overview'
 const camMode = ref<CamMode>('seat')
+/* Vrai quand on regarde le pli (zoom vers le bas) : les flèches de rotation, inutiles dans cette vue
+ * (le lacet y est bloqué), sont masquées pour ne pas recouvrir les cartes posées sur les côtés. */
+const peeking = ref(false)
 /* Vue d'ensemble : caméra en orbite au-dessus de la table, regardant son centre */
 const OVERVIEW = { radius: 3.4, height: 3.05, fov: 42 }
 const OVERVIEW_TARGET = new THREE.Vector3(0, .35, 0)
@@ -198,7 +215,20 @@ function onResize() {
   // En portrait, on baisse un peu le regard pour garder la table dans le cadre
   CENTER_LOOK.pitch = aspect < 1 ? -.42 : -.26
   if (!drag) lookTarget.pitch = CENTER_LOOK.pitch
+  if (IS_TOUCH) fitTrickView(aspect)
   renderer.setSize(w, h)
+}
+
+/** Mobile : recule (puis élargit) la caméra du zoom « pli » pour que toutes les cartes posées soient visibles. */
+function fitTrickView(aspect: number) {
+  const tanHalf = Math.tan(THREE.MathUtils.degToRad(TRICK_FOV / 2))
+  // Distance nécessaire pour faire tenir le pli en largeur et en profondeur, jamais plus près qu'en desktop
+  const needed = Math.max(TRICK_DESKTOP_DIST, TRICK_HALF_WIDTH / (tanHalf * aspect), TRICK_HALF_DEPTH / tanHalf)
+  const dist = Math.min(needed, TRICK_MAX_DIST)
+  trickPos.copy(TRICK_TARGET).addScaledVector(TRICK_DIR, dist)
+  // Si le recul maximal ne suffit pas (écran très étroit), on élargit le champ de vision
+  const fitFov = THREE.MathUtils.radToDeg(2 * Math.atan(TRICK_HALF_WIDTH / (dist * aspect)))
+  trickFov = THREE.MathUtils.clamp(fitFov, TRICK_FOV, TRICK_MAX_FOV)
 }
 
 /* ------------------------------------------------------------------ */
@@ -345,6 +375,12 @@ function loop() {
   lookRaise = THREE.MathUtils.clamp(1 - (CENTER_LOOK.pitch - look.pitch) / FAN_DROP_SPAN, 0, 1)
   // Facteur « pli » : proportion du regard vers le bas (du centre jusqu'à la limite basse)
   const peek = smoothstep(THREE.MathUtils.clamp((CENTER_LOOK.pitch - look.pitch) / (CENTER_LOOK.pitch - LOOK.pitchMin), 0, 1))
+  // Mis à jour seulement au franchissement du seuil : pas de re-rendu Vue à chaque image
+  if ((peek > .5) !== peeking.value) {
+    peeking.value = peek > .5
+    // une flèche maintenue au moment où elle disparaît ne recevrait plus son pointerup
+    if (peeking.value) yawInput = 0
+  }
 
   // Lacet : borné normalement en vue assise, resserré vers 0 quand on baisse → on reste centré sur le pli
   const yawLimit = camMode.value === 'overview' ? Math.PI : LOOK.yaw * (1 - peek)
@@ -358,9 +394,9 @@ function loop() {
   seatPos.set(0, .51 + Math.sin(t * .7) * .003, 2.035)
   seatLookAt.set(-Math.sin(look.yaw) * Math.cos(look.pitch), Math.sin(look.pitch), -Math.cos(look.yaw) * Math.cos(look.pitch)).add(seatPos)
   // Zoom « pli » : on fond vers une caméra au-dessus de nos cartes, cadrée sur l'anneau de cartes posées
-  seatPos.lerp(TRICK_POS, peek)
+  seatPos.lerp(trickPos, peek)
   seatLookAt.lerp(TRICK_TARGET, peek)
-  const seatFovNow = seatFov + (TRICK_FOV - seatFov) * peek
+  const seatFovNow = seatFov + (trickFov - seatFov) * peek
   // Vue d'ensemble : caméra en orbite au-dessus de la table
   ovPos.set(Math.sin(look.yaw) * OVERVIEW.radius, OVERVIEW.height, Math.cos(look.yaw) * OVERVIEW.radius)
 
@@ -556,12 +592,12 @@ onBeforeUnmount(() => {
     </template>
 
     <button
-      class="arrow left" aria-label="Tourner à gauche"
+      class="arrow left" :class="{ faded: peeking }" aria-label="Tourner à gauche"
       @pointerdown.prevent="startTurnCam(-1)" @pointerup="stopTurnCam"
       @pointerleave="stopTurnCam" @pointercancel="stopTurnCam" @contextmenu.prevent
     >‹</button>
     <button
-      class="arrow right" aria-label="Tourner à droite"
+      class="arrow right" :class="{ faded: peeking }" aria-label="Tourner à droite"
       @pointerdown.prevent="startTurnCam(1)" @pointerup="stopTurnCam"
       @pointerleave="stopTurnCam" @pointercancel="stopTurnCam" @contextmenu.prevent
     >›</button>
@@ -633,6 +669,8 @@ onBeforeUnmount(() => {
     z-index: 5;
   }
   .arrow:active { background: rgba(110, 80, 30, .6); }
+  .arrow { transition: opacity .25s; }
+  .arrow.faded { opacity: 0; pointer-events: none; }
   .arrow.left { left: max(8px, env(safe-area-inset-left)); }
   .arrow.right { right: max(8px, env(safe-area-inset-right)); }
   .recenter {
