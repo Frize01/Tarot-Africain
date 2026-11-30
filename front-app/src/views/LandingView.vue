@@ -9,8 +9,8 @@ import DungeonSection from '@/components/DungeonSection.vue'
 import CardGame from '@/components/CardGame.vue'
 
 import bushCastle from '@/asset/bushCastle.webp'
-import only_castle from '@/asset/only_castle.png'
-import only_background from '@/asset/only_background.png'
+import only_castle from '@/asset/only_castle.webp'
+import only_background from '@/asset/only_background.webp'
 
 import apiMethods from '@/api'
 import { useActiveGame } from '@/stores/useActiveGame'
@@ -115,7 +115,7 @@ onMounted(() => {
     </div>
 
     <div class="relative z-30 w-full bg-black">
-      <DungeonSection top-fade bottom-fade vignette>
+      <DungeonSection top-fade bottom-fade vignette lazy>
         <div class="relative z-10 px-4 py-24 sm:px-8 md:px-16">
           <h2 class="font-luckiest mb-12 mt-12 text-center text-4xl text-white sm:text-5xl">
             Nos Jeux

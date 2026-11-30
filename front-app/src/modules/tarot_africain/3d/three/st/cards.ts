@@ -13,6 +13,7 @@ const blockGeo = new RoundedBoxGeometry(CARD.w, CARD.t, CARD.h, 2, .004)
 const faceGeo = new PlaneGeometry(.183, .265)
 const blockMat = new MeshStandardMaterial({ color: '#eee1c7', roughness: .68 })
 const backMat = new MeshStandardMaterial({ map: cardTexture('X'), roughness: .86, polygonOffset: true, polygonOffsetFactor: -1 })
+const glowGeo = new PlaneGeometry(.186, .268)
 
 export interface CardObject extends Group {
   userData: { id: string; hovered: boolean; frontMat: MeshStandardMaterial; hit: Mesh; glow: Mesh }
@@ -30,7 +31,7 @@ export function createCard(id: string): CardObject {
   const back = new Mesh(faceGeo, backMat)
   back.rotation.set(Math.PI / 2, 0, Math.PI)
   back.position.y = -CARD.t / 2 - .0005
-  const glow = new Mesh(new PlaneGeometry(.186, .268), new MeshBasicMaterial({ color: '#efbf55', transparent: true, opacity: .22, depthWrite: false }))
+  const glow = new Mesh(glowGeo, new MeshBasicMaterial({ color: '#efbf55', transparent: true, opacity: .22, depthWrite: false }))
   glow.rotation.x = -Math.PI / 2
   glow.position.y = CARD.t / 2 + .0015
   glow.visible = false
@@ -38,6 +39,10 @@ export function createCard(id: string): CardObject {
   g.name = `Card:${id}`
   g.userData = { id, hovered: false, frontMat, hit: block, glow }
   return g
+}
+export function disposeCard(card: CardObject) {
+  if (card.userData.frontMat !== backMat) card.userData.frontMat.dispose()
+  ;(card.userData.glow.material as MeshBasicMaterial).dispose()
 }
 
 export function setGlow(card: CardObject, on: boolean, color = '#efbf55') {

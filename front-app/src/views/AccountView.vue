@@ -7,8 +7,8 @@ import { useToast } from 'vue-toastification'
 
 import AppNavbar from '@/components/AppNavbar.vue'
 import bushCastle from '@/asset/bushCastle.webp'
-import only_castle from '@/asset/only_castle.png'
-import only_background from '@/asset/only_background.png'
+import only_castle from '@/asset/only_castle.webp'
+import only_background from '@/asset/only_background.webp'
 
 const { user, isLoggedIn, isGuest, loginUser, logoutUser } = useAuth()
 const router = useRouter()

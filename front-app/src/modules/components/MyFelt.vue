@@ -19,13 +19,13 @@
         <span v-if="!isMobile && !isTablet" v-for="n in foldsMade" :key="'fold-made-' + n">
           <CardStack
             :count="4"
-            imageBack="/tarot_card/dos.jpg"
+            imageBack="/tarot_card/dos.webp"
             />
         </span>
         <span v-else v-if="foldsMade > 0" class="text-sm font-bold">
           <CardStack
             :count="4"
-            imageBack="/tarot_card/dos.jpg"
+            imageBack="/tarot_card/dos.webp"
             :labelOnCard="'x' + foldsMade"
             />
         </span>

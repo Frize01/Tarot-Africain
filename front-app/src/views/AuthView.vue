@@ -11,7 +11,7 @@ import { RouterLink } from 'vue-router'
 // import AnimedBackground from '@/components/AnimedBackground.vue'
 
 import HeroSection from '@/components/HeroSection.vue'
-import castle from '@/asset/castle.png'
+import castle from '@/asset/castle.webp'
 
 type Tab = 'signup' | 'signin'
 const tab = ref<Tab>('signup')

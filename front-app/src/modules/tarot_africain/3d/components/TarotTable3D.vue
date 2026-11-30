@@ -18,7 +18,7 @@ import { buildTable, buildChair } from '../three/st/table'
 import { Avatar } from '../three/st/avatar'
 import { OpponentHand, restingHands } from '../three/st/hands'
 import { FirstPersonRig } from '../three/st/firstPerson'
-import { createCard, setGlow, type CardObject } from '../three/st/cards'
+import { createCard, disposeCard, setGlow, type CardObject } from '../three/st/cards'
 
 const props = defineProps<{ game: GameState; canPlay: boolean }>()
 const emit = defineEmits<{ play: [id: string] }>()
@@ -53,13 +53,19 @@ let seatFov = 64
 let lookRaise = 1
 
 const mount = ref<HTMLDivElement | null>(null)
-const labels = reactive(props.game.players.map(() => ({ x: 0, y: 0, ax: -50, visible: false })))
+/* Seule la visibilité des plaques est réactive (elle change rarement). Leur position, recalculée
+ * à chaque image, est écrite directement dans le DOM : sinon Vue re-rendait le template 60×/s. */
+const labels = reactive(props.game.players.map(() => ({ visible: false })))
+const seatEls: (HTMLElement | null)[] = []
+const seatTransforms = new WeakMap<HTMLElement, string>()
 
 let renderer: THREE.WebGLRenderer
 let scene: THREE.Scene
 let camera: THREE.PerspectiveCamera
 let clock: THREE.Clock
 let raf = 0
+/* Vrai une fois le composant démonté : la précompilation asynchrone ne doit alors pas lancer la boucle */
+let unmounted = false
 let fp: FirstPersonRig
 
 type Seat = { angle: number; chair: THREE.Vector3; group: THREE.Group; avatar?: Avatar; hand?: OpponentHand; character: string; label: number }
@@ -83,7 +89,10 @@ function seatAngle(i: number) {
 function init() {
   const el = mount.value!
   renderer = new THREE.WebGLRenderer({ antialias: true })
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1))
+  // Les vérifications d'erreurs de shaders forcent des appels GL synchrones (getProgramInfoLog…) :
+  // utiles en dev, coûteuses en prod.
+  renderer.debug.checkShaderErrors = import.meta.env.DEV
   renderer.shadowMap.enabled = true
   renderer.shadowMap.type = THREE.PCFShadowMap
   renderer.toneMapping = THREE.ACESFilmicToneMapping
@@ -100,11 +109,6 @@ function init() {
   scene.add(new THREE.HemisphereLight(L.hemisphere.sky, L.hemisphere.ground, L.hemisphere.intensity * .35))
   const key = new THREE.DirectionalLight(L.key.color, L.key.intensity * .35)
   key.position.set(...L.key.position)
-  key.castShadow = true
-  key.shadow.mapSize.set(1024, 1024)
-  Object.assign(key.shadow.camera, { left: -4, right: 4, top: 4, bottom: -4 })
-  key.shadow.bias = -.0003
-  key.shadow.normalBias = .018
   scene.add(key)
   const fill = new THREE.DirectionalLight(L.fill.color, L.fill.intensity * .4)
   fill.position.set(...L.fill.position)
@@ -152,6 +156,27 @@ function init() {
 
   clock = new THREE.Clock()
   onResize()
+  precompileThenLoop()
+}
+
+/**
+ * Compile tous les shaders en parallèle (KHR_parallel_shader_compile) avant la 1re image :
+ * sinon le 1er rendu les compile un par un sur le thread principal (~2 s mesurées sur iGPU).
+ * Une carte factice est ajoutée le temps de la compilation pour couvrir les matériaux des cartes.
+ */
+async function precompileThenLoop() {
+  const probe = createCard('1')
+  probe.position.set(0, -50, 0)
+  scene.add(probe)
+  try {
+    await renderer.compileAsync(scene, camera)
+  } catch (e) {
+    console.warn('[3d] précompilation des shaders impossible, compilation au 1er rendu', e)
+  }
+  scene.remove(probe)
+  disposeCard(probe)
+  if (unmounted) return
+  clock.getDelta()
   loop()
 }
 
@@ -195,6 +220,7 @@ function syncCards(dt: number, t: number) {
   for (const [id, c] of cards) {
     if (!want.has(id)) {
       c.parent?.remove(c)
+      disposeCard(c)
       cards.delete(id)
       if (hovered === c) hovered = null
     }
@@ -415,10 +441,18 @@ function updateLabels() {
     // tête à gauche → s'étend vers la droite, tête à droite → vers la gauche. Elle reste donc
     // entièrement à l'écran et collée à la tête, sans glisser. Visible tant que la tête est en vue.
     const nx = THREE.MathUtils.clamp((tmpV.x + 1) / 2, 0, 1)
-    labels[i]!.visible = tmpV.z < 1 && Math.abs(tmpV.x) < 1.05 && Math.abs(tmpV.y) < 1.1
-    labels[i]!.x = nx * w
-    labels[i]!.y = THREE.MathUtils.clamp((1 - tmpV.y) / 2, .06, .94) * h
-    labels[i]!.ax = -nx * 100
+    const visible = tmpV.z < 1 && Math.abs(tmpV.x) < 1.05 && Math.abs(tmpV.y) < 1.1
+    if (labels[i]!.visible !== visible) labels[i]!.visible = visible
+    const el = seatEls[i]
+    if (!el || !visible) return
+    // Arrondi au pixel : la « respiration » de la caméra ne provoque plus d'écriture à chaque image
+    const x = Math.round(nx * w)
+    const y = Math.round(THREE.MathUtils.clamp((1 - tmpV.y) / 2, .06, .94) * h)
+    const transform = `translate(${x}px, ${y}px) translate(${Math.round(-nx * 100)}%, -100%)`
+    if (seatTransforms.get(el) !== transform) {
+      seatTransforms.set(el, transform)
+      el.style.transform = transform
+    }
   })
 }
 
@@ -436,13 +470,43 @@ onMounted(() => {
   window.addEventListener('keydown', onKeyDown)
   window.addEventListener('keyup', onKeyUp)
 })
+function disposeScene() {
+  const geometries = new Set<THREE.BufferGeometry>()
+  const materials = new Set<THREE.Material>()
+  const textures = new Set<THREE.Texture>()
+  scene.traverse((o) => {
+    const mesh = o as THREE.Mesh
+    if (mesh.geometry) geometries.add(mesh.geometry)
+    if (mesh.material) (Array.isArray(mesh.material) ? mesh.material : [mesh.material]).forEach((m) => materials.add(m))
+    if ((o as THREE.SkinnedMesh).isSkinnedMesh) (o as THREE.SkinnedMesh).skeleton.dispose()
+    if ((o as THREE.InstancedMesh).isInstancedMesh) (o as THREE.InstancedMesh).dispose()
+    if ((o as THREE.Light).isLight) (o as THREE.Light).dispose()
+  })
+  materials.forEach((m) => {
+    for (const value of Object.values(m)) if (value instanceof THREE.Texture) textures.add(value)
+  })
+  geometries.forEach((g) => g.dispose())
+  materials.forEach((m) => m.dispose())
+  textures.forEach((t) => t.dispose())
+  scene.clear()
+  cards.clear()
+  seats.length = 0
+  hovered = null
+}
 
 onBeforeUnmount(() => {
   cancelAnimationFrame(raf)
   window.removeEventListener('resize', onResize)
   window.removeEventListener('keydown', onKeyDown)
   window.removeEventListener('keyup', onKeyUp)
+  unmounted = true
+  // Les géométries qui arriveraient encore du worker seront ignorées
+  seats.forEach((s) => s.avatar?.dispose())
+  disposeScene()
   renderer.dispose()
+  // Rend le contexte WebGL au navigateur (sinon un nouveau contexte s'accumule à chaque entrée en partie)
+  renderer.forceContextLoss()
+  renderer.domElement.remove()
 })
 </script>
 
@@ -453,14 +517,15 @@ onBeforeUnmount(() => {
 
     <template v-for="(p, i) in game.players" :key="p.id">
       <div
-        v-if="i !== game.me && labels[i]!.visible"
+        v-if="i !== game.me"
+        v-show="labels[i]!.visible"
+        :ref="(el) => (seatEls[i] = el as HTMLElement | null)"
         class="seat"
         :class="{
           active: game.current === i && ['betting', 'playing', 'excuse'].includes(game.phase),
           out: p.eliminated,
           won: game.phase === 'trickEnd' && game.lastTrickWinner === i,
         }"
-        :style="{ transform: `translate(${labels[i]!.x}px, ${labels[i]!.y}px) translate(${labels[i]!.ax}%, -100%)` }"
       >
         <div class="plate" :class="{ away: p.away }">
           <span class="dot" :style="{ background: p.away ? '#4a4a55' : p.color }">{{ p.away ? '🤖' : initials(p.name) }}</span>

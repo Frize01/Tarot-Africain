@@ -9,7 +9,7 @@ import VInput from '@/components/VInput.vue'
 import { useAuth } from '@/composables/useAuth'
 import apiMethods from '@/api'
 
-import logo from '@/asset/logo_app.png'
+import logo from '@/asset/logo_app.webp'
 
 const { isLoggedIn, isGuest, isAuthenticated, user, logoutUser } = useAuth()
 const router = useRouter()

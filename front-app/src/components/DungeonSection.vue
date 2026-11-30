@@ -1,20 +1,22 @@
 
 <script setup lang="ts">
 import HeroSection from '@/components/HeroSection.vue'
-import dungeon from '@/asset/dungeon.png'
-import dungeon_large from '@/asset/dungeon_large.png'
-import dungeon_small from '@/asset/dungeon_small.png'
+import dungeon from '@/asset/dungeon.webp'
+import dungeon_large from '@/asset/dungeon_large.webp'
+import dungeon_small from '@/asset/dungeon_small.webp'
 
 withDefaults(
   defineProps<{
     topFade?: boolean
     bottomFade?: boolean
     vignette?: boolean
+    lazy?: boolean
   }>(),
   {
     topFade: false,
     bottomFade: false,
     vignette: false,
+    lazy: false,
   }
 )
 </script>
@@ -23,7 +25,8 @@ withDefaults(
   <HeroSection
     :image="dungeon"
     :image-mobile="dungeon_small"
-    :image-desktop="dungeon_large">
+    :image-desktop="dungeon_large"
+    :lazy="lazy">
 
     <!-- Shadow-->
     <div v-if="topFade" class="pointer-events-none absolute inset-x-0 top-0 h-16 bg-gradient-to-b from-black to-transparent" />

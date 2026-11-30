@@ -60,6 +60,8 @@ function runAnimation(fromScale, toScale, easing, direction) {
     blocks.value.map(row =>
       animateElements(row, options, (el, phase, currentDelay) => {
         if (phase === 'prepare') {
+          // calque GPU seulement pendant l'animation (12 calques plein écran sinon permanents)
+          el.style.willChange = 'transform'
           el.style.transform = `scaleY(${fromScale})`
           return
         }
@@ -80,6 +82,7 @@ async function enter() {
 
   getAllBlocks().forEach(el => {
     el.style.visibility = 'hidden'
+    el.style.willChange = 'auto'
   })
 }
 
@@ -119,6 +122,5 @@ defineExpose({
 <style scoped>
 .block {
   transform: scaleY(0);
-  will-change: transform;
 }
 </style>

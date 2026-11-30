@@ -9,6 +9,8 @@ const props = withDefaults(
     imageMobile?: string
     imageDesktop?: string
     minHeight?: string
+    /** Image sous la ligne de flottaison : chargement différé */
+    lazy?: boolean
   }>(),
   {
     minHeight: '100vh',
@@ -36,6 +38,8 @@ const activeImage = computed(() => {
       :src="activeImage"
       alt=""
       aria-hidden="true"
+      :loading="lazy ? 'lazy' : 'eager'"
+      decoding="async"
     />
     <slot />
   </section>

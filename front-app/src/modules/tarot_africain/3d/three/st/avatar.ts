@@ -4,9 +4,8 @@
  * React hooks replaced by a small class; execution/emote layers removed;
  * head look driven directly by the game (who is playing) instead of a network channel.
  */
-import { Group, Matrix4, MeshStandardMaterial, SkinnedMesh } from 'three'
-import { characterGeometry, requestCharacterGeometry } from '../../vendor/secret-table/characters/geometry'
-import type { CharacterBuild } from '../../vendor/secret-table/characters/geometry'
+import { BufferGeometry, Group, Matrix4, MeshStandardMaterial, SkinnedMesh } from 'three'
+import { loadCharacterGeometry, type CharacterMesh } from './characterGeometryClient'
 import { boundaryMaterial } from '../../vendor/secret-table/characters/boundaryMaterial'
 import { buildRig } from '../../vendor/secret-table/characters/skeleton'
 import type { CharacterRig } from '../../vendor/secret-table/characters/skeleton'
@@ -24,7 +23,9 @@ export class Avatar {
   private readonly mesh: SkinnedMesh
   private readonly face: FaceTexture
   private readonly body: MeshStandardMaterial
-  private build: CharacterBuild
+  /** Haut de la fenêtre du visage, connu une fois la géométrie reçue du worker. */
+  private faceTop: number | null = null
+  private disposed = false
   private mood: ExpressionName
   private blinkAt = performance.now() + nextBlinkDelay()
   private look = { yaw: 0, pitch: 0 }
@@ -35,30 +36,47 @@ export class Avatar {
     this.spec = characterSpec(character)
     this.rig = buildRig(this.spec)
     this.mood = this.spec.face.defaultExpression
-    this.build = characterGeometry(character, skin, 'low')
     this.face = new FaceTexture('standard', maxAnisotropy)
     this.body = boundaryMaterial()
     const faceMat = new MeshStandardMaterial({ map: this.face.texture, roughness: .85, metalness: 0 })
-    this.mesh = new SkinnedMesh(this.build.geometry, [this.body, faceMat])
+    // Géométrie vide en attendant le worker : l'avatar reste masqué jusqu'à la 1re réception
+    this.mesh = new SkinnedMesh(new BufferGeometry(), [this.body, faceMat])
     this.mesh.castShadow = true
     this.mesh.frustumCulled = false
     this.root.name = 'CharacterAvatar'
     this.root.position.y = SEAT_OFFSET_Y
+    this.root.visible = false
     this.root.add(this.rig.root, this.mesh)
     this.mesh.bind(this.rig.skeleton, new Matrix4())
-    this.redrawFace(0)
-    // §g: low tier first, standard tier built in the idle queue
-    requestCharacterGeometry(character, skin, (next) => {
-      this.build = next
-      this.mesh.geometry = next.geometry
-      this.mesh.bind(this.rig.skeleton, new Matrix4())
-      this.redrawFace(0)
-    })
+    // §g : qualité « low » d'abord, puis « standard » — toutes deux générées dans un Web Worker
+    loadCharacterGeometry(character, skin, 'low')
+      .then((low) => {
+        this.applyGeometry(low)
+        return loadCharacterGeometry(character, skin, 'standard')
+      })
+      .then((standard) => this.applyGeometry(standard))
   }
 
-  private faceTopMm() { return (this.build.faceTop - SPEC.head.c[1]!) * 1000 }
+  private applyGeometry(next: CharacterMesh) {
+    if (this.disposed) return
+    const previous = this.mesh.geometry
+    this.faceTop = next.faceTop
+    this.mesh.geometry = next.geometry
+    this.mesh.bind(this.rig.skeleton, new Matrix4())
+    // Libère la version précédente (vide, ou « low » remplacée par « standard ») côté GPU.
+    // Si un autre avatar l'utilise encore, three.js la renverra simplement au GPU.
+    if (previous !== next.geometry) previous.dispose()
+    this.root.visible = true
+    this.redrawFace(0)
+  }
+
+  /** À appeler quand la scène est détruite : ignore les géométries qui arriveraient après. */
+  dispose() { this.disposed = true }
+
+  private faceTopMm() { return (this.faceTop! - SPEC.head.c[1]!) * 1000 }
 
   private redrawFace(lid: number) {
+    if (this.faceTop === null) return
     const base = this.mood === 'grumpy' ? SPEC.faces.expressions.grumpy.lid : 0
     this.face.draw(this.spec, skinTones(this.skin).base, this.mood, Math.max(base, lid), this.faceTopMm())
   }
