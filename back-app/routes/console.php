@@ -126,3 +126,35 @@ Artisan::command('rooms:prune-empty {--grace=120} {--dry-run}', function () {
 })->purpose('Supprime les rooms où plus aucun joueur n\'est connecté');
 
 Schedule::command('rooms:prune-empty')->everyMinute()->withoutOverlapping();
+
+/*
+ | Reconstruit les compteurs (player_stats) à partir de l'historique (game_results + game_summaries),
+ | puis attribue les succès qui manquent, partie par partie dans l'ordre chronologique
+ | (date d'obtention = date de la partie). Sans risque : les succès déjà obtenus sont gardés.
+ | À lancer une fois après le déploiement des compteurs / succès.
+ */
+Artisan::command('stats:rebuild', function (
+    \App\Game\Support\GameResults $results,
+    \App\Game\Support\GameSummaries $summaries,
+    \App\Achievements\AchievementService $achievements,
+) {
+    DB::table('player_stats')->delete();
+
+    $rooms = DB::table('game_results')
+        ->select('room_id', 'game_id', DB::raw('MIN(finished_at) as finished_at'))
+        ->groupBy('room_id', 'game_id')
+        ->orderBy('finished_at')
+        ->get();
+
+    foreach ($rooms as $room) {
+        $at       = \Illuminate\Support\Carbon::parse($room->finished_at);
+        $rankings = DB::table('game_results')->where('room_id', $room->room_id)->get()
+            ->map(fn ($r) => ['userId' => (string) $r->user_id, 'rank' => $r->rank, 'isWinner' => (bool) $r->is_winner])
+            ->all();
+
+        DB::transaction(fn () => $results->applyStats($room->game_id, $rankings, $summaries->get($room->room_id), $at));
+        $achievements->evaluateGame($room->room_id, $at);
+    }
+
+    $this->info(count($rooms) . ' partie(s) rejouée(s), ' . DB::table('player_stats')->count() . ' ligne(s) de compteurs.');
+})->purpose("Reconstruit les compteurs des joueurs et attribue les succès à partir de l'historique");

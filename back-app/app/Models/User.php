@@ -34,6 +34,12 @@ class User extends Authenticatable
         ];
     }
 
+    /** Titre choisi par le joueur (affiché à côté de son pseudo). */
+    public function activeTitle(): \Illuminate\Database\Eloquent\Relations\BelongsTo
+    {
+        return $this->belongsTo(Title::class, 'active_title_id');
+    }
+
     public function rooms(): BelongsToMany
     {
         return $this->belongsToMany(Room::class, 'room_player')

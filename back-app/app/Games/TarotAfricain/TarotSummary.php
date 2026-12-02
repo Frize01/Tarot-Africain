@@ -74,6 +74,8 @@ class TarotSummary
                 'final'    => (int) ($state['lives'][$id] ?? 0),
                 'lives'    => $lives,
                 'stats'    => $stats,
+                // cumuls ajoutés aux compteurs du joueur (player_stats.counters) : succès sur la durée
+                'counters' => array_intersect_key($stats, array_flip(['roundsPlayed', 'perfectRounds', 'tricksWon', 'zeroBidsMade', 'livesLost'])),
             ];
         }
 

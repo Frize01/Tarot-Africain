@@ -4,7 +4,7 @@ namespace App\Games\TarotAfricain;
 
 use App\Game\Contracts\GameEngine;
 use App\Game\Events\{GameOver, PlayerAbandoned, PlayerPresenceChanged};
-use App\Game\Support\{GameLock, GameResults, GameStateStore, GameSummaries, Presence, RoomPlayers, TurnTimer};
+use App\Game\Support\{GameLock, GameResults, GameStateStore, Presence, RoomPlayers, TurnTimer};
 use App\Games\TarotAfricain\Events\{
     AllPlayersAnnounced, BlindRevealed, CardPlayed, CardsDealt, DealerSet,
     PlayerAnnounced, RoundScored, TrickResolved
@@ -31,7 +31,6 @@ class TarotAfricainEngine implements GameEngine
         private readonly GameResults $results,
         private readonly TarotDeck $deck,
         private readonly TarotBot $bot,
-        private readonly GameSummaries $summaries,
     ) {}
 
     // =========================================================================
@@ -667,9 +666,8 @@ class TarotAfricainEngine implements GameEngine
             'reason'    => $reason,
         ]);
 
-        $this->results->record($roomId, $rankings);
-        // bilan calculé une seule fois ici ; l'écran de fin le relit tel quel (GET /rooms/{id}/summary)
-        $this->summaries->record($roomId, TarotSummary::build($state, $players, $rankings, $reason));
+        // résultats, bilan (relu tel quel par l'écran de fin : GET /rooms/{id}/summary), compteurs et succès
+        $this->results->record($roomId, $rankings, TarotSummary::build($state, $players, $rankings, $reason));
         $this->store->forget($roomId);
         Room::whereKey($roomId)->update(['status' => 'finished']);
 

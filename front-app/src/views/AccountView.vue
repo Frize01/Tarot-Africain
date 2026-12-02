@@ -4,7 +4,7 @@ import { useRouter } from 'vue-router'
 import { useAuth } from '@/composables/useAuth'
 import { useViewPreference } from '@/composables/useViewPreference'
 import apiMethods from '@/api/appApi'
-import type { MyStats } from '@/types/game'
+import type { Achievement, MyAchievements, MyStats } from '@/types/game'
 import { useToast } from 'vue-toastification'
 
 import AppNavbar from '@/components/AppNavbar.vue'
@@ -27,6 +27,7 @@ onMounted(() => {
   if (!isLoggedIn.value) return router.replace('/auth')
   if (isGuest.value) return router.replace('/')
   loadStats()
+  loadAchievements()
 })
 
 /* ───────── Identité ───────── */
@@ -136,20 +137,35 @@ const recentGames = computed(() =>
   })),
 )
 
-// Succès calculés à partir des stats ; ceux qui demandent des données propres à un jeu restent à venir
-const achievements = computed(() => {
-  const s = myStats.value
-  return [
-    { title: 'Première partie', desc: 'Terminer ta première partie', emoji: '🃏', unlocked: (s?.played ?? 0) >= 1 },
-    { title: 'Baptême du feu', desc: 'Remporter une partie', emoji: '🏆', unlocked: (s?.wins ?? 0) >= 1 },
-    { title: 'Habitué', desc: 'Jouer 10 parties', emoji: '🎴', unlocked: (s?.played ?? 0) >= 10 },
-    { title: 'Invincible', desc: "Gagner 3 parties d'affilée", emoji: '⚔️', unlocked: (s?.bestWinStreak ?? 0) >= 3 },
-    { title: 'Vétéran', desc: 'Jouer 50 parties', emoji: '🥇', unlocked: (s?.played ?? 0) >= 50 },
-    { title: 'Légende', desc: 'Remporter 25 parties', emoji: '👑', unlocked: (s?.wins ?? 0) >= 25 },
-  ]
-})
-const unlockedCount = computed(() => achievements.value.filter((a) => a.unlocked).length)
-const selectedAchievement = ref<(typeof achievements.value)[number] | null>(null)
+/* ───────── Succès (blasons) et titres (GET /api/me/achievements) ───────── */
+const mine = ref<MyAchievements | null>(null)
+async function loadAchievements() {
+  const res = await apiMethods.getMyAchievements()
+  if (res.success) mine.value = res.data
+}
+const achievements = computed(() => mine.value?.achievements ?? [])
+const unlockedCount = computed(() => achievements.value.filter((a) => a.earnedAt).length)
+const selectedAchievement = ref<Achievement | null>(null)
+const earnedFmt = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })
+
+const titles = computed(() => mine.value?.titles ?? [])
+const activeTitle = computed(() => titles.value.find((t) => t.id === mine.value?.activeTitleId)?.label ?? null)
+const savingTitle = ref(false)
+async function chooseTitle(id: number | null) {
+  if (savingTitle.value || id === (mine.value?.activeTitleId ?? null)) return
+  savingTitle.value = true
+  try {
+    const res = await apiMethods.setMyTitle(id)
+    if (res.success) {
+      mine.value = res.data
+      toast.success(id === null ? 'Titre retiré' : 'Titre mis à jour ✅')
+    } else {
+      toast.error(res.message || 'Impossible de changer de titre')
+    }
+  } finally {
+    savingTitle.value = false
+  }
+}
 
 const fmt = (n: number) => n.toLocaleString('fr-FR')
 
@@ -243,7 +259,12 @@ const btnNight = 'rounded-xl border-b-4 border-black/70 bg-[#1f2a3a] px-6 py-3 t
             </div>
 
             <h1 :class="display" class="mt-3 w-full truncate text-center text-2xl leading-tight sm:text-3xl">{{ fullName }}</h1>
-            <p class="text-sm italic text-[#7a5530]">Chevalier des Cartes</p>
+            <button
+              type="button"
+              class="text-sm italic text-[#7a5530] underline-offset-4 transition hover:text-[#8a2f22] hover:underline"
+              title="Choisir mon titre"
+              @click="selectNav('profile')"
+            >{{ activeTitle ?? 'Sans titre' }}</button>
 
             <div class="my-3 flex w-full items-center gap-2 text-[#b5823f]" aria-hidden="true">
               <span class="h-px flex-1 bg-current" /><span class="text-xs">♦</span><span class="h-px flex-1 bg-current" />
@@ -350,34 +371,50 @@ const btnNight = 'rounded-xl border-b-4 border-black/70 bg-[#1f2a3a] px-6 py-3 t
                 <div class="grid grid-cols-3 gap-3 sm:grid-cols-6 xl:grid-cols-3">
                   <button
                     v-for="a in achievements"
-                    :key="a.title"
+                    :key="a.code"
                     type="button"
                     class="group relative mx-auto w-full max-w-[84px] transition hover:-translate-y-1"
-                    :title="`${a.title} — ${a.desc}`"
-                    :aria-label="`${a.title} : ${a.desc}${a.unlocked ? '' : ' (verrouillé)'}`"
-                    :aria-pressed="selectedAchievement?.title === a.title"
-                    @click="selectedAchievement = selectedAchievement?.title === a.title ? null : a"
+                    :title="`${a.label} — ${a.description}`"
+                    :aria-label="`${a.label} : ${a.description}${a.earnedAt ? '' : ' (verrouillé)'}`"
+                    :aria-pressed="selectedAchievement?.code === a.code"
+                    @click="selectedAchievement = selectedAchievement?.code === a.code ? null : a"
                   >
                     <span
                       class="shield block p-[3px]"
                       :class="[
-                        a.unlocked ? 'bg-gradient-to-b from-[#f8d594] to-[#9a5a1c]' : 'bg-[#3a4a60]',
-                        selectedAchievement?.title === a.title ? 'drop-shadow-[0_0_10px_rgba(242,166,90,0.8)]' : '',
+                        a.earnedAt ? 'bg-gradient-to-b from-[#f8d594] to-[#9a5a1c]' : 'bg-[#3a4a60]',
+                        selectedAchievement?.code === a.code ? 'drop-shadow-[0_0_10px_rgba(242,166,90,0.8)]' : '',
                       ]"
                     >
                       <span
                         class="shield grid aspect-[5/6] place-items-center pb-2 text-2xl"
-                        :class="a.unlocked ? 'bg-[radial-gradient(circle_at_50%_30%,#2f4058,#121b28)]' : 'bg-[#1a2433]'"
+                        :class="a.earnedAt ? 'bg-[radial-gradient(circle_at_50%_30%,#2f4058,#121b28)]' : 'bg-[#1a2433]'"
                       >
-                        <span :class="a.unlocked ? '' : 'opacity-35 grayscale'">{{ a.emoji }}</span>
+                        <span :class="a.earnedAt ? '' : 'opacity-35 grayscale'">{{ a.icon ?? '★' }}</span>
                       </span>
+                    </span>
+                    <!-- progression vers l'objectif -->
+                    <span
+                      v-if="a.progress && a.progress.current > 0"
+                      class="mx-auto mt-1 block h-1 w-3/4 overflow-hidden rounded-full bg-[#3a4a60]"
+                      aria-hidden="true"
+                    >
+                      <span class="block h-full rounded-full bg-[#d9a441]" :style="{ width: `${(a.progress.current / a.progress.goal) * 100}%` }" />
                     </span>
                   </button>
                 </div>
 
                 <p class="mt-4 min-h-[2.5rem] text-center text-sm text-[#9fb1c2]">
                   <template v-if="selectedAchievement">
-                    <span class="font-bold text-[#f6c27f]">{{ selectedAchievement.title }}</span> — {{ selectedAchievement.desc }}
+                    <span class="font-bold text-[#f6c27f]">{{ selectedAchievement.label }}</span>
+                    <span v-if="selectedAchievement.game" class="text-xs text-[#d9a441]"> · {{ selectedAchievement.game.name }}</span>
+                    — {{ selectedAchievement.description }}
+                    <span v-if="selectedAchievement.earnedAt" class="block text-xs text-[#d9a441]">
+                      Obtenu le {{ earnedFmt.format(new Date(selectedAchievement.earnedAt)) }}
+                    </span>
+                    <span v-else-if="selectedAchievement.progress" class="block text-xs tabular-nums text-[#d9a441]">
+                      {{ fmt(selectedAchievement.progress.current) }} / {{ fmt(selectedAchievement.progress.goal) }}
+                    </span>
                   </template>
                   <template v-else>Touche un blason pour voir comment le gagner.</template>
                 </p>
@@ -441,6 +478,29 @@ const btnNight = 'rounded-xl border-b-4 border-black/70 bg-[#1f2a3a] px-6 py-3 t
                   {{ is3D ? 'Table en 3D, plus immersive.' : 'Table en 2D, idéale sur mobile ou petit ordinateur.' }}
                   Tu peux jouer avec des joueurs dans l'autre vue.
                 </p>
+
+                <h3 :class="display" class="mt-8 px-1 text-xl text-[#f6e3bd]">Mon titre</h3>
+                <p class="mb-3 px-1 text-sm text-[#9fb1c2]">Affiché sous ton nom et au classement. Les succès en débloquent d'autres.</p>
+                <div class="flex flex-wrap gap-2" role="radiogroup" aria-label="Mon titre">
+                  <button
+                    type="button" role="radio" :aria-checked="mine?.activeTitleId == null" :disabled="savingTitle"
+                    class="rounded-full border-2 px-3 py-1.5 text-xs font-bold transition"
+                    :class="mine?.activeTitleId == null ? 'parchment border-[#b5823f] text-[#2b1d0e]' : 'border-[#3a4a60] bg-[#1a2433] text-[#9fb1c2] hover:text-white'"
+                    @click="chooseTitle(null)"
+                  >Aucun</button>
+                  <button
+                    v-for="t in titles" :key="t.id"
+                    type="button" role="radio" :aria-checked="mine?.activeTitleId === t.id" :disabled="!t.earned || savingTitle"
+                    class="rounded-full border-2 px-3 py-1.5 text-xs font-bold transition disabled:cursor-not-allowed"
+                    :class="mine?.activeTitleId === t.id
+                      ? 'parchment border-[#b5823f] text-[#2b1d0e]'
+                      : t.earned ? 'border-[#3a4a60] bg-[#1a2433] text-[#f6e3bd] hover:text-white' : 'border-dashed border-[#3a4a60] text-[#5d6f84]'"
+                    :title="t.earned ? t.label : `À débloquer : ${t.from ?? 'succès secret'}`"
+                    @click="chooseTitle(t.id)"
+                  >
+                    <span v-if="!t.earned" aria-hidden="true">🔒 </span>{{ t.label }}
+                  </button>
+                </div>
               </section>
             </div>
 

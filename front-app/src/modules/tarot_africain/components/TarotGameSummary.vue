@@ -28,6 +28,8 @@ interface Summary {
   columns: { label: string; cards: number | null }[]
   players: SummaryPlayer[]
   awards: { key: string; title: string; text: string; playerIds: string[] }[]
+  /** succès obtenus par moi pendant cette partie (title = titre débloqué) */
+  unlocked?: { code: string; label: string; description: string; icon: string | null; title: string | null }[]
 }
 
 const props = defineProps<{
@@ -77,6 +79,21 @@ const AWARD_ICONS: Record<string, string> = { precise: '🎯', streak: '🔥', t
       <p class="sum-meta">
         {{ summary.rounds }} manche{{ summary.rounds > 1 ? 's' : '' }}<template v-if="duration"> · {{ duration }}</template>
       </p>
+
+      <!-- mes succès débloqués pendant cette partie -->
+      <div v-if="summary.unlocked?.length" class="sum-unlocked" role="status">
+        <h3 class="sum-h">Succès débloqué{{ summary.unlocked.length > 1 ? 's' : '' }} !</h3>
+        <ul>
+          <li v-for="(u, k) in summary.unlocked" :key="u.code" class="unlock" :style="{ '--d': `${k * 160 + 200}ms` }">
+            <span class="unlock-icon" aria-hidden="true">{{ u.icon ?? '★' }}</span>
+            <span class="award-body">
+              <b>{{ u.label }}</b>
+              <small>{{ u.description }}</small>
+              <small v-if="u.title" class="unlock-title">Nouveau titre : « {{ u.title }} »</small>
+            </span>
+          </li>
+        </ul>
+      </div>
 
       <ul v-if="summary.awards.length" class="sum-awards">
         <li v-for="a in summary.awards" :key="a.key" class="award" :class="{ mine: a.playerIds.includes(myId) }">
@@ -148,6 +165,20 @@ const AWARD_ICONS: Record<string, string> = { precise: '🎯', streak: '🔥', t
 .award-body b { font-size: 12px; color: #f0cf7a; }
 .award-who { font-size: 13px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .award-body small { font-size: 11px; color: rgba(255, 244, 220, 0.65); }
+
+.sum-unlocked { margin-bottom: 12px; }
+.sum-unlocked .sum-h { margin-top: 0; color: #f0cf7a; }
+.sum-unlocked ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.unlock {
+  display: flex; gap: 10px; align-items: center; padding: 8px 10px; border-radius: 10px;
+  background: linear-gradient(90deg, rgba(240, 207, 122, 0.22), rgba(240, 207, 122, 0.05));
+  border: 1px solid rgba(240, 207, 122, 0.8);
+  animation: unlock-in 0.5s cubic-bezier(0.2, 1.4, 0.4, 1) both; animation-delay: var(--d);
+}
+.unlock-icon { font-size: 24px; line-height: 1; }
+.unlock-title { color: #f0cf7a !important; font-style: italic; }
+@keyframes unlock-in { from { opacity: 0; transform: scale(0.85) translateY(6px); } }
+@media (prefers-reduced-motion: reduce) { .unlock { animation: none; } }
 
 .sum-table-wrap { overflow-x: auto; }
 .sum-table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }

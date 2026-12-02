@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Room;
 use App\Enums\RoomStatus;
+use App\Achievements\AchievementService;
 use App\Game\GameRegistry;
 use App\Game\Events\GameStarted;
 use App\Game\Events\PlayerPresenceChanged;
@@ -278,6 +279,9 @@ class RoomController extends Controller
 
         $data = $this->summaries->get($room->id);
         abort_if($data === null, 404, "Pas encore de bilan pour cette partie.");
+
+        // succès obtenus pendant cette partie par le joueur qui demande
+        $data['unlocked'] = app(AchievementService::class)->unlockedIn($room->id, $request->user()->id);
 
         return response()->json($data);
     }

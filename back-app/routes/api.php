@@ -23,6 +23,9 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::put('/password', [ProfileController::class, 'updatePassword']);
     // Stats du joueur (tous les jeux)
     Route::get('/me/stats', [StatsController::class, 'me']);
+    // Succès et titres (tous les jeux)
+    Route::get('/me/achievements', [StatsController::class, 'achievements']);
+    Route::put('/me/title', [StatsController::class, 'setTitle']);
 
     Route::post('/rooms', [RoomController::class, 'create']);
     Route::post('/rooms/{room}/open-room', [RoomController::class, 'makeRoomPublic']);

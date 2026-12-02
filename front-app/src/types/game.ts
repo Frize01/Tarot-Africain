@@ -25,10 +25,40 @@ export interface MyStats {
   }[]
 }
 
+/** Succès du joueur (GET /api/me/achievements) ; un succès secret non obtenu reste masqué */
+export interface Achievement {
+  code: string
+  label: string
+  description: string
+  icon: string | null
+  hidden: boolean
+  /** null = commun à tous les jeux */
+  game: { slug: string; name: string } | null
+  earnedAt: string | null
+  /** objectif chiffré pas encore atteint */
+  progress: { current: number; goal: number } | null
+}
+
+export interface PlayerTitle {
+  id: number
+  label: string
+  earned: boolean
+  /** succès qui le débloque */
+  from: string | null
+}
+
+export interface MyAchievements {
+  achievements: Achievement[]
+  titles: PlayerTitle[]
+  activeTitleId: number | null
+}
+
 /** Ligne du classement d'un jeu (GET /api/games/{slug}/leaderboard) */
 export interface LeaderboardRow {
   rank: number
   name: string
+  /** titre choisi par le joueur */
+  title: string | null
   games: number
   wins: number
   winRate: string

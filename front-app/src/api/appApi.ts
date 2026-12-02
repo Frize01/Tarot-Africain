@@ -15,6 +15,16 @@ export default {
     return apiHandler('get', '/api/me/stats');
   },
 
+  /** succès (avec progression) et titres du joueur connecté */
+  getMyAchievements() {
+    return apiHandler('get', '/api/me/achievements');
+  },
+
+  /** titre affiché à côté du pseudo (null = aucun) ; renvoie la liste à jour */
+  setMyTitle(titleId: number | null) {
+    return apiHandler('put', '/api/me/title', { title_id: titleId });
+  },
+
   getCsrfCookie() {
     return apiHandler('get', '/sanctum/csrf-cookie');
   },

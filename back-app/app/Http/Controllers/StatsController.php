@@ -2,45 +2,45 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\{Game, GameResult};
+use App\Achievements\AchievementService;
+use App\Models\{Game, GameResult, PlayerStat};
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 
-/** Statistiques et classements, communs à tous les jeux (table game_results). */
+/**
+ * Statistiques, classements, succès et titres, communs à tous les jeux.
+ * Les totaux viennent des compteurs (player_stats), mis à jour une fois par partie.
+ */
 class StatsController extends Controller
 {
+    public function __construct(private readonly AchievementService $achievements) {}
+
     /** Stats du joueur connecté (« Mon compte ») : totaux, par jeu, meilleure série, dernières parties. */
     public function me(Request $request)
     {
-        $userId  = $request->user()->id;
-        $results = GameResult::with('game:id,name,slug')
+        $userId = $request->user()->id;
+        $stats  = PlayerStat::with('game:id,name,slug')->where('user_id', $userId)->get();
+        $played = (int) $stats->sum('played');
+        $wins   = (int) $stats->sum('wins');
+
+        $recent = GameResult::with('game:id,name,slug')
             ->where('user_id', $userId)
-            ->orderBy('finished_at')
-            ->orderBy('id')
+            ->orderByDesc('finished_at')->orderByDesc('id')
+            ->limit(10)
             ->get();
-
-        $played = $results->count();
-        $wins   = $results->where('is_winner', true)->count();
-
-        // meilleure série de victoires consécutives
-        $best = $current = 0;
-        foreach ($results as $r) {
-            $current = $r->is_winner ? $current + 1 : 0;
-            $best    = max($best, $current);
-        }
 
         return response()->json([
             'played'        => $played,
             'wins'          => $wins,
             'winRate'       => $played ? (int) round($wins * 100 / $played) : 0,
-            'bestWinStreak' => $best,
-            'byGame'        => $results->groupBy('game_id')->map(fn ($rows) => [
-                'slug'   => $rows->first()->game->slug,
-                'name'   => $rows->first()->game->name,
-                'played' => $rows->count(),
-                'wins'   => $rows->where('is_winner', true)->count(),
+            'bestWinStreak' => (int) $stats->max('best_streak'),
+            'byGame'        => $stats->map(fn (PlayerStat $s) => [
+                'slug'     => $s->game->slug,
+                'name'     => $s->game->name,
+                'played'   => $s->played,
+                'wins'     => $s->wins,
+                'counters' => (object) ($s->counters ?? []),
             ])->values(),
-            'recent'        => $results->reverse()->take(10)->values()->map(fn (GameResult $r) => [
+            'recent'        => $recent->map(fn (GameResult $r) => [
                 'game'       => $r->game->name,
                 'slug'       => $r->game->slug,
                 'finishedAt' => $r->finished_at->toIso8601String(),
@@ -55,25 +55,41 @@ class StatsController extends Controller
     /** Classement d'un jeu : les joueurs inscrits (pas les invités) qui ont le plus de victoires, puis le meilleur taux. */
     public function leaderboard(Game $game)
     {
-        $rows = GameResult::query()
-            ->join('users', 'users.id', '=', 'game_results.user_id')
-            ->where('game_results.game_id', $game->id)
+        $rows = PlayerStat::query()
+            ->join('users', 'users.id', '=', 'player_stats.user_id')
+            ->leftJoin('titles', 'titles.id', '=', 'users.active_title_id')
+            ->where('player_stats.game_id', $game->id)
             ->where('users.is_guest', false)
-            ->groupBy('game_results.user_id', 'users.firstname')
-            ->select('game_results.user_id', 'users.firstname as name')
-            ->selectRaw('COUNT(*) as games, SUM(CASE WHEN game_results.is_winner THEN 1 ELSE 0 END) as wins')
-            ->orderByDesc('wins')
-            ->orderByRaw('SUM(CASE WHEN game_results.is_winner THEN 1 ELSE 0 END) / COUNT(*) DESC')
-            ->orderByDesc('games')
+            ->where('player_stats.played', '>', 0)
+            ->select('users.firstname as name', 'titles.label as title', 'player_stats.played as games', 'player_stats.wins')
+            ->orderByDesc('player_stats.wins')
+            ->orderByRaw('player_stats.wins / player_stats.played DESC')
+            ->orderByDesc('player_stats.played')
             ->limit(10)
             ->get();
 
         return response()->json($rows->values()->map(fn ($r, $i) => [
             'rank'    => $i + 1,
             'name'    => $r->name,
+            'title'   => $r->title,
             'games'   => (int) $r->games,
             'wins'    => (int) $r->wins,
             'winRate' => round($r->wins * 100 / max(1, $r->games)) . ' %',
         ]));
+    }
+
+    /** Succès (avec progression) et titres du joueur connecté. */
+    public function achievements(Request $request)
+    {
+        return response()->json($this->achievements->forUser($request->user()));
+    }
+
+    /** Choisit le titre affiché à côté du pseudo (null = aucun). */
+    public function setTitle(Request $request)
+    {
+        $data = $request->validate(['title_id' => 'nullable|integer']);
+        $this->achievements->setActiveTitle($request->user(), $data['title_id'] ?? null);
+
+        return response()->json($this->achievements->forUser($request->user()->fresh()));
     }
 }
