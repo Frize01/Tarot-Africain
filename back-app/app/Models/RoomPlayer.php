@@ -13,11 +13,12 @@ class RoomPlayer extends Pivot
 {
     protected $table = 'room_player';
 
-    protected $fillable = ['room_id', 'user_id', 'position', 'is_ready', 'is_host'];
+    protected $fillable = ['room_id', 'user_id', 'position', 'is_ready', 'is_host', 'abandoned_at'];
 
     protected $casts = [
         'is_ready' => 'boolean',
         'is_host'  => 'boolean',
+        'abandoned_at' => 'datetime',
     ];
 
     public function room(): BelongsTo

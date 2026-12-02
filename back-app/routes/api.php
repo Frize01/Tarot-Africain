@@ -38,6 +38,10 @@ Route::middleware('auth:sanctum')->group(function () {
     // Partie en cours (tous les jeux) : reprise après refresh, initialisation par l'host
     Route::get('/rooms/{room:code}/state', [RoomController::class, 'state']);
     Route::post('/rooms/{room}/game/init', [RoomController::class, 'initGame']);
+    // Abandon définitif et votes des joueurs (arrêter la partie, passer un absent en IA)
+    Route::post('/rooms/{room}/abandon', [RoomController::class, 'abandon']);
+    Route::post('/rooms/{room}/votes', [RoomController::class, 'startVote']);
+    Route::post('/rooms/{room}/votes/current', [RoomController::class, 'castVote']);
     // ancienne adresse (front pas encore rechargé après un déploiement) — à retirer
     Route::post('/rooms/{room}/dealer', [RoomController::class, 'initGame']);
 

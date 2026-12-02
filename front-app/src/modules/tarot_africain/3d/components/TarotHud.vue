@@ -3,7 +3,7 @@ import { computed, ref, onMounted, onUnmounted } from 'vue'
 import type { GameState } from '../game/types'
 
 const props = defineProps<{ game: GameState; forbiddenBet: number | null; nextLoading?: boolean }>()
-const emit = defineEmits<{ bet: [n: number]; excuse: [v: 0 | 22]; restart: []; next: [] }>()
+const emit = defineEmits<{ bet: [n: number]; excuse: [v: 0 | 22]; restart: []; next: []; quit: [] }>()
 
 /** État d'un cœur de l'écran de fin de manche : plein, perdu à cette manche (se brise), ou déjà perdu. */
 function heartState(i: number, lives: number, lost: number): 'full' | 'broken' | 'empty' {
@@ -29,6 +29,16 @@ const secondsLeft = computed<number | null>(() => {
   return Math.max(0, Math.ceil((t - now.value) / 1000))
 })
 
+// Fin de partie : un ou plusieurs gagnants (égalité possible si la partie a été arrêtée par un vote)
+const gameOverTitle = computed(() => {
+  const g = props.game
+  const names = g.winners.map((i) => g.players[i]?.name).filter(Boolean) as string[]
+  if (g.winners.includes(g.me)) return names.length > 1 ? 'Victoire (ex aequo) !' : 'Victoire !'
+  if (!names.length) return 'Partie terminée'
+  if (names.length === 1) return `${names[0]} gagne la partie`
+  return `${names.slice(0, -1).join(', ')} et ${names[names.length - 1]} gagnent la partie`
+})
+
 const status = computed(() => {
   const g = props.game
   switch (g.phase) {
@@ -52,6 +62,7 @@ const totalBets = computed(() => props.game.players.reduce((s, p) => s + (p.bet 
     <!-- Bandeau du tour -->
     <div class="turn-pill">
       <div class="round">MANCHE {{ game.round }} · {{ game.cardsPerRound }} CARTE{{ game.cardsPerRound > 1 ? 'S' : '' }}</div>
+      <div v-if="game.lastRound" class="last-round">Dernière manche · arrêt voté</div>
       <div class="hud-status">{{ status }}</div>
       <div v-if="secondsLeft !== null" class="timer" :class="{ urgent: secondsLeft <= 5, mine: myTurn }">
         ⏱ {{ secondsLeft }}s<span v-if="myTurn && secondsLeft <= 5" class="timer-hint"> — sinon l’IA joue</span>
@@ -133,10 +144,12 @@ const totalBets = computed(() => props.game.players.reduce((s, p) => s + (p.bet 
 
     <transition name="pop">
       <div v-if="game.phase === 'gameOver'" class="hud-modal">
-        <div class="hud-modal-title">
-          {{ game.winner === game.me ? 'Victoire !' : `${game.players[game.winner ?? 0].name} gagne la partie` }}
+        <div class="hud-modal-title">{{ gameOverTitle }}</div>
+        <p v-if="game.stopped" class="go-sub">Partie arrêtée par un vote des joueurs</p>
+        <div class="go-actions">
+          <button class="chip wide" @click="emit('restart')">Rejouer</button>
+          <button class="chip wide go-quit" @click="emit('quit')">Quitter</button>
         </div>
-        <button class="chip wide" @click="emit('restart')">Rejouer</button>
       </div>
     </transition>
 
@@ -186,6 +199,11 @@ const totalBets = computed(() => props.game.players.reduce((s, p) => s + (p.bet 
 .timer-hint { font-size: 10px; font-weight: 600; opacity: 0.85; }
 @keyframes pulse { 50% { opacity: 0.45; } }
 
+.last-round {
+  margin: 2px auto 0; padding: 1px 8px; width: fit-content; border-radius: 999px;
+  background: rgba(168, 56, 44, .85); color: #ffe3d8;
+  font-size: 10.5px; font-weight: 700; letter-spacing: .04em;
+}
 .blind-tip {
   position: absolute; top: calc(max(10px, env(safe-area-inset-top)) + 58px); left: 50%; transform: translateX(-50%);
   font-size: 12px; padding: 4px 12px; border-radius: 12px;
@@ -229,6 +247,9 @@ const totalBets = computed(() => props.game.players.reduce((s, p) => s + (p.bet 
   pointer-events: auto;
 }
 .hud-modal-title { font-size: 18px; font-weight: 800; color: #f0cf7a; margin-bottom: 10px; }
+.go-sub { margin: -4px 0 10px; font-size: 12px; color: #d9b977; }
+.go-actions { display: flex; justify-content: center; gap: 10px; }
+.go-quit { background: rgba(0, 0, 0, .3); color: #f6ead2; box-shadow: 0 3px 0 rgba(0, 0, 0, .45); border: 1px solid rgba(212, 169, 78, .6); }
 table { border-collapse: collapse; width: 100%; font-size: 13px; }
 th { font-size: 10px; letter-spacing: 1px; color: #d9b977; font-weight: 600; padding: 2px 8px; }
 td { padding: 4px 8px; text-align: center; }

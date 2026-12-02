@@ -48,6 +48,13 @@ export const useGameStore = defineStore('game', {
     blindCards: {} as Record<string, Card>,
     // fin de l'affichage du pli en cours (horloge client, ms) : le bilan de manche attend après
     resolvingUntil: 0,
+    // vote en cours lu dans /state (reprise) ; ensuite suivi en direct par useTableVote
+    vote: null as any,
+    // arrêt voté pendant la manche : elle est la dernière (la partie s'arrête à son décompte)
+    lastRound: false,
+    // fin de partie : gagnants (plusieurs si égalité) et raison ('stopped' = arrêtée par un vote)
+    winnerIds: [] as string[],
+    gameOverReason: null as string | null,
     // échéance du tour courant, en horloge CLIENT (ms). 0 = pas de minuteur.
     turnEndsAt: 0,
     // room dont les données sont actuellement chargées (pour distinguer reprise vs nouvelle partie)
@@ -225,10 +232,25 @@ export const useGameStore = defineStore('game', {
         this.lastResults = data.results.map((r: any) => ({ ...r, id: String(r.id) }))
       }))
 
-      channel.listen('GameOver', () => afterTrickDisplay(() => {
+      channel.listen('GameOver', (data: any) => afterTrickDisplay(() => {
+        this.winnerIds = (data.winnerIds?.length ? data.winnerIds : data.winnerId != null ? [data.winnerId] : []).map(String)
+        this.gameOverReason = data.reason ?? null
         this.phase = Phase.GameOver
         this.turnEndsAt = 0
       }))
+
+      // Abandon définitif d'un joueur : l'IA joue à sa place jusqu'à son élimination
+      // (tout de suite entre deux manches, sinon à la fin de la manche en cours).
+      channel.listen('PlayerAbandoned', (data: any) => {
+        const player = this.players.find(p => sameId(p.id, data.playerId)) as any
+        if (!player) return
+        player.abandoned = true
+        player.away = true
+        if (data.eliminated) {
+          player.lives = 0
+          player.isAlive = false
+        }
+      })
 
       // Minuteur du tour : l'IA prend le relais à l'échéance.
       // On ancre la deadline sur l'horloge CLIENT via la durée restante côté serveur.
@@ -302,6 +324,13 @@ export const useGameStore = defineStore('game', {
       lobby.roomId = room.id
       lobby.roomCode = room.code
       lobby.myId = myId
+      this.vote = payload.vote ?? null
+      // partie terminée (refresh sur l'écran de fin) : gagnants enregistrés
+      if (payload.gameOver) {
+        const go = payload.gameOver
+        this.winnerIds = (go.winnerIds?.length ? go.winnerIds : go.winnerId != null ? [go.winnerId] : []).map(String)
+        this.gameOverReason = go.reason ?? null
+      }
       lobby.isHost = room.players?.find((p: any) => sameId(p.id, myId))?.pivot?.is_host ?? false
       this.loadedRoomId = String(room.id)
       this.loadedRoomCode = String(room.code)
@@ -334,6 +363,7 @@ export const useGameStore = defineStore('game', {
           isAlive: lives > 0,
           away: prevAway.get(pid) ?? false,
           isHost: !!p.pivot?.is_host,
+          abandoned: !!p.abandoned,
         }
       }) as any
 
@@ -342,6 +372,7 @@ export const useGameStore = defineStore('game', {
         this.dealer = state.dealerIndex ?? 0
         this.currentPlayerIndex = state.currentPlayerIndex ?? 0
         this.cardsPerPlayer = state.cardsPerPlayer ?? 0
+        this.lastRound = !!state.stopRequested
         // manche à 1 carte en cours d'annonce : cartes des autres visibles, la sienne cachée
         this.applyBlindCards(state.blindCards)
         this.phase = state.phase === 'finished' ? Phase.GameOver : (state.phase as Phase) ?? Phase.Dealing

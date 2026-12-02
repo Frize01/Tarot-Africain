@@ -33,6 +33,25 @@ class RoomPlayers
         return $id === null ? null : (string) $id;
     }
 
+    /** Ids des joueurs qui ont abandonné la partie (définitivement, ≠ quitter l'écran). */
+    public static function abandonedIds(string $roomId): array
+    {
+        return DB::table('room_player')->where('room_id', $roomId)->whereNotNull('abandoned_at')
+            ->pluck('user_id')->map(fn ($id) => (string) $id)->all();
+    }
+
+    public static function isAbandoned(string $roomId, string $userId): bool
+    {
+        return DB::table('room_player')->where('room_id', $roomId)->where('user_id', $userId)
+            ->whereNotNull('abandoned_at')->exists();
+    }
+
+    public static function markAbandoned(string $roomId, string $userId): void
+    {
+        DB::table('room_player')->where('room_id', $roomId)->where('user_id', $userId)
+            ->update(['abandoned_at' => now()]);
+    }
+
     public static function hostId(string $roomId): ?string
     {
         $id = DB::table('room_player')->where('room_id', $roomId)->where('is_host', true)->value('user_id');

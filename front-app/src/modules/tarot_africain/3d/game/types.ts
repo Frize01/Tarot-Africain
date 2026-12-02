@@ -20,6 +20,10 @@ export interface Player {
   away: boolean
   /** host de la partie (multijoueur) */
   isHost?: boolean
+  /** id du compte (multijoueur : votes) */
+  userId?: string
+  /** a abandonné la partie (définitif) : l'IA joue à sa place jusqu'à son élimination */
+  abandoned?: boolean
 }
 
 export interface TrickPlay {
@@ -64,6 +68,12 @@ export interface GameState {
   lastTrickWinner: number | null
   results: RoundResult[]
   winner: number | null
+  /** gagnants (sièges) : plusieurs en cas d'égalité (partie arrêtée par un vote) */
+  winners: number[]
+  /** partie arrêtée par un vote des joueurs */
+  stopped: boolean
+  /** arrêt voté pendant la manche : celle-ci est la dernière */
+  lastRound: boolean
   /** échéance du tour courant en horloge CLIENT (ms, 0 si aucun minuteur actif) */
   turnEndsAt: number
   /** vies au départ de la partie (nombre de cœurs affichés) */

@@ -3,7 +3,7 @@
 namespace App\Providers;
 
 use App\Game\GameRegistry;
-use App\Game\Support\{GameLock, GameResults, GameStateStore, Presence, TurnTimer};
+use App\Game\Support\{GameLock, GameResults, GameStateStore, Presence, TurnTimer, Votes};
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -19,6 +19,7 @@ class AppServiceProvider extends ServiceProvider
         Presence::class       => Presence::class,
         TurnTimer::class      => TurnTimer::class,
         GameResults::class    => GameResults::class,
+        Votes::class          => Votes::class,
     ];
 
     public function register(): void

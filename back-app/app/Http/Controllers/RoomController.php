@@ -7,7 +7,7 @@ use App\Enums\RoomStatus;
 use App\Game\GameRegistry;
 use App\Game\Events\GameStarted;
 use App\Game\Events\PlayerPresenceChanged;
-use App\Game\Support\Presence;
+use App\Game\Support\{Presence, RoomPlayers, Votes};
 use App\Models\GameLog;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -24,6 +24,7 @@ class RoomController extends Controller
     public function __construct(
         private readonly GameRegistry $games,
         private readonly Presence $presence,
+        private readonly Votes $votes,
     ) {}
 
 
@@ -196,10 +197,14 @@ class RoomController extends Controller
                     'lastname'  => $u->lastname,
                     'position'  => (int) $u->pivot->position,
                     'pivot'     => ['is_host' => (bool) $u->pivot->is_host],
+                    // a abandonné la partie (définitif) : l'IA joue à sa place
+                    'abandoned' => $u->pivot->abandoned_at !== null,
                 ]),
             ],
             'myId'  => (int) $userId,
             'state' => $this->games->forRoom($room)->playerView($room->id, $userId),
+            // vote en cours (arrêter la partie, passer un absent en IA), null s'il n'y en a pas
+            'vote'  => $this->votes->current($room->id),
             // partie terminée : résultat final (l'état de jeu est supprimé au GameOver)
             'gameOver' => $room->status === RoomStatus::Finished
                 ? GameLog::where('room_id', $room->id)->where('action_type', 'game_over')->latest('id')->first()?->action_data
@@ -242,6 +247,10 @@ class RoomController extends Controller
         }
 
         $away = $request->boolean('away');
+        // abandon définitif : il ne peut plus reprendre la main
+        if (!$away && RoomPlayers::isAbandoned($room->id, $userId)) {
+            return response()->json(['message' => 'Vous avez abandonné cette partie.'], 409);
+        }
         $set  = $this->presence->setAway($room->id, $userId, $away);
 
         broadcast(new PlayerPresenceChanged((string) $room->id, $userId, $away));
@@ -251,5 +260,44 @@ class RoomController extends Controller
         }
 
         return response()->json(['away' => $set]);
+    }
+
+    /* -----------------------------------------------------------------------
+     | Abandon et votes (tous les jeux)
+     * --------------------------------------------------------------------- */
+
+    /** Abandon définitif (≠ quitter l'écran) : éliminé, plus de retour possible, ne vote plus. */
+    public function abandon(Request $request, Room $room)
+    {
+        abort_unless($room->players()->where('user_id', $request->user()->id)->exists(), 403, "Vous ne faites pas partie de cette partie.");
+
+        $this->games->forRoom($room)->abandon($room->id, (string) $request->user()->id);
+
+        return response()->json(['message' => 'Partie abandonnée.']);
+    }
+
+    /** Propose un vote : 'stop' (arrêter la partie) ou 'ai' (passer l'absent target en IA). */
+    public function startVote(Request $request, Room $room)
+    {
+        $data = $request->validate([
+            'type'   => 'required|in:' . implode(',', Votes::TYPES),
+            'target' => 'required_if:type,ai|nullable',
+        ]);
+
+        $vote = $this->votes->start(
+            $room,
+            (string) $request->user()->id,
+            $data['type'],
+            isset($data['target']) ? (string) $data['target'] : null,
+        );
+
+        return response()->json(['vote' => $vote]);
+    }
+
+    public function castVote(Request $request, Room $room)
+    {
+        $data = $request->validate(['yes' => 'required|boolean']);
+
+        return response()->json(['vote' => $this->votes->cast($room, (string) $request->user()->id, $data['yes'])]);
     }
 }

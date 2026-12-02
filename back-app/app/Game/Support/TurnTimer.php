@@ -22,16 +22,20 @@ class TurnTimer
     /**
      * Démarre le tour du joueur $playerId (index de siège : $state['currentPlayerIndex']).
      * $delaySeconds décale le départ (ex. affichage du pli terminé côté front).
-     * Joueur absent : l'IA joue vite ; joueur présent : il garde son temps de réflexion.
+     * Joueur absent : l'IA joue vite (aussitôt s'il a été passé en IA par un vote) ;
+     * joueur présent : il garde son temps de réflexion.
      * Renvoie l'état mis à jour (déjà sauvegardé).
      */
     public function start(string $roomId, array $state, ?string $playerId, int $delaySeconds = 0): array
     {
         $now      = now()->getTimestampMs();
         $startsAt = $now + $delaySeconds * 1000;
-        $seconds  = $playerId !== null && $this->presence->isAway($roomId, $playerId)
-            ? config('game.away_turn_seconds', 5)
-            : config('game.turn_seconds', 20);
+        $seconds  = match (true) {
+            $playerId === null                               => config('game.turn_seconds', 20),
+            $this->presence->isAutoplay($roomId, $playerId)  => config('game.autoplay_turn_seconds', 1),
+            $this->presence->isAway($roomId, $playerId)      => config('game.away_turn_seconds', 5),
+            default                                          => config('game.turn_seconds', 20),
+        };
         $deadline = $startsAt + $seconds * 1000;
 
         $state['turnSeq']      = ($state['turnSeq'] ?? 0) + 1;

@@ -66,6 +66,9 @@ export function useTarotStoreGame() {
     lastTrickWinner: null,
     results: [],
     winner: null,
+    winners: [],
+    stopped: false,
+    lastRound: false,
     turnEndsAt: 0,
     maxLives: 10,
     isHost: false,
@@ -99,6 +102,8 @@ export function useTarotStoreGame() {
       isHuman: sameId(p.id, lobby.myId),
       away: !!p.away,
       isHost: !!p.isHost,
+      userId: String(p.id),
+      abandoned: !!p.abandoned,
     }))
     state.trick = store.trick.map((t: any) => {
       const isExcuse = t.card != null && t.card.value == null
@@ -121,10 +126,18 @@ export function useTarotStoreGame() {
       ? -1
       : players.findIndex((p) => sameId(p.id, store.lastTrickWinnerId))
     state.lastTrickWinner = winnerSeat >= 0 ? winnerSeat : null
-    state.winner =
-      store.phase === Phase.GameOver
-        ? players.findIndex((p) => p.isAlive ?? (p.lives ?? 0) > 0)
-        : null
+    // gagnants annoncés par le serveur (plusieurs si égalité) ; à défaut, le dernier en vie
+    const winnerSeats = store.winnerIds
+      .map((id) => players.findIndex((p) => sameId(p.id, id)))
+      .filter((i) => i >= 0)
+    if (store.phase === Phase.GameOver && !winnerSeats.length) {
+      const alive = players.findIndex((p) => p.isAlive ?? (p.lives ?? 0) > 0)
+      if (alive >= 0) winnerSeats.push(alive)
+    }
+    state.winners = store.phase === Phase.GameOver ? winnerSeats : []
+    state.winner = state.winners[0] ?? null
+    state.stopped = store.gameOverReason === 'stopped'
+    state.lastRound = store.lastRound && store.phase !== Phase.GameOver
     // Bilan de la manche (écran de fin de manche) : ordre des sièges
     state.results = store.lastResults
       .map((r) => ({
@@ -229,6 +242,15 @@ export function useTarotStoreGame() {
       return
     }
 
+    // Il a abandonné cette partie (définitif) : plus de retour possible
+    const mine = (store.players as any[]).find((p) => sameId(p.id, lobby.myId))
+    if (mine?.abandoned) {
+      activeGame.clear()
+      toast.info('Tu as abandonné cette partie.')
+      router.replace('/')
+      return
+    }
+
     markPresentAndResumable(roomCode)
     lookSync.start()
 
@@ -238,6 +260,22 @@ export function useTarotStoreGame() {
     // Filet anti-course : si on s'est abonné après la distribution (events ratés),
     // on resynchronise /state jusqu'à récupérer notre main.
     store.ensureDealt(roomCode)
+  }
+
+  /**
+   * Abandon définitif (≠ quitter) : éliminé (l'IA finit la manche en cours), plus de reprise possible.
+   * Renvoie true si c'est fait (la vue part alors vers l'accueil).
+   */
+  async function abandon(): Promise<boolean> {
+    const res = await roomsApi.abandon(lobby.roomId)
+    if (!res.success) {
+      toast.error(res.message || "Impossible d'abandonner la partie. Réessaie.")
+      return false
+    }
+    activeGame.clear()
+    lookSync.stop()
+    toast.info('Tu as abandonné la partie.')
+    return true
   }
 
   /** Le joueur quitte l'écran : l'IA prend le relais, sa plaque passe en icône robot chez les autres. */
@@ -272,5 +310,5 @@ export function useTarotStoreGame() {
 
   const canPlay = computed(() => state.phase === 'playing' && state.current === state.me)
 
-  return { state, forbiddenBet, placeBet, playCard, chooseExcuse, nextRound, nextRoundLoading, init, leave, leaveBeacon, canPlay, lookSync, dispose }
+  return { state, forbiddenBet, placeBet, playCard, chooseExcuse, nextRound, nextRoundLoading, init, leave, leaveBeacon, abandon, canPlay, lookSync, dispose }
 }

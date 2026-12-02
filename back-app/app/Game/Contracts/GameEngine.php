@@ -20,4 +20,18 @@ interface GameEngine
 
     /** Un joueur vient de quitter l'écran (cf. Presence) : raccourcir son tour, etc. */
     public function onPlayerAway(string $roomId, string $playerId): void;
+
+    /**
+     * Abandon définitif (≠ quitter l'écran) : le joueur est éliminé — à la fin de la manche en cours
+     * s'il en joue une (l'IA la termine à sa place), sinon tout de suite — et la partie se termine
+     * s'il ne reste qu'un joueur.
+     */
+    public function abandon(string $roomId, string $playerId): void;
+
+    /**
+     * Arrêt voté par les joueurs : la manche en cours (s'il y en a une) est menée à son terme,
+     * puis la partie s'arrête — classement sur la situation à ce moment, ex aequo en tête = gagnants.
+     * Un arrêt programmé se signale par $state['stopRequested'] = true (cf. Votes).
+     */
+    public function stop(string $roomId): void;
 }

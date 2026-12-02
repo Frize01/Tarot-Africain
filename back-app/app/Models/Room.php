@@ -39,7 +39,7 @@ class Room extends Model
     public function players(): BelongsToMany
     {
         return $this->belongsToMany(User::class, 'room_player')
-            ->withPivot('position', 'is_ready', 'is_host')
+            ->withPivot('position', 'is_ready', 'is_host', 'abandoned_at')
             ->using(RoomPlayer::class);
     }
 

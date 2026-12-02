@@ -15,7 +15,11 @@ import VLoader from '@/components/VLoader.vue'
 import { useTarotStoreGame } from '../3d/game/useStoreBridge'
 import { useViewPreference } from '@/composables/useViewPreference'
 import GameSettings from '@/core/table/GameSettings.vue'
+import VotePopup from '@/core/table/VotePopup.vue'
 import type { TableFact, TablePlayer } from '@/core/table/types'
+import { useTableVote } from '@/core/table/useTableVote'
+import { useLobbyStore } from '@/core/lobby/useLobbyStore'
+import { useGameStore } from '../stores/useGameStore'
 import { usePlayerSettings, vibrate } from '@/core/settings/usePlayerSettings'
 
 const route = useRoute()
@@ -28,6 +32,8 @@ const roomCode = route.params.gameId as string
 // Jeu réel (store Pinia + vrai backend via Reverb) exposé au format GameState
 const game = useTarotStoreGame()
 const { state, canPlay } = game
+const lobby = useLobbyStore()
+const store = useGameStore()
 
 function onPlay(id: string) {
   game.playCard(state.me, id)
@@ -52,13 +58,28 @@ const players = computed<TablePlayer[]>(() =>
     id: i,
     name: p.name,
     color: p.color,
+    userId: p.userId,
     isMe: i === state.me,
     isHost: p.isHost,
     away: p.away,
     eliminated: p.eliminated,
+    abandoned: p.abandoned,
     detail: `${p.lives} ♥`,
   })),
 )
+
+/* ---------- Votes (arrêter la partie, passer un absent en IA) et abandon ---------- */
+const votes = useTableVote({ roomId: () => String(lobby.roomId ?? ''), initial: () => store.vote })
+const myUserId = computed(() => String(lobby.myId ?? ''))
+// arrêt adopté pendant la manche : elle devient la dernière
+watch(() => votes.vote.value?.status, (status) => {
+  if (status === 'passed' && votes.vote.value?.type === 'stop') store.lastRound = true
+})
+
+// Abandon définitif (≠ quitter) : éliminé, la partie n'est plus reprenable
+async function onAbandon() {
+  if (await game.abandon()) router.push({ name: 'home' })
+}
 
 // Quitter la partie (rouage → Partie) : l'IA prend le relais (plaque → icône robot chez les autres),
 // mais la partie reste reprenable depuis le menu principal.
@@ -99,12 +120,19 @@ onUnmounted(() => {
         @bet="(n: number) => game.placeBet(state.me, n)"
         @excuse="game.chooseExcuse"
         @restart="() => {}"
+        @quit="router.push({ name: 'home' })"
         :next-loading="game.nextRoundLoading.value"
         @next="game.nextRound"
       />
     </template>
 
-    <GameSettings :room-code="roomCode" :facts="facts" :players="players" @quit="onQuit" />
+    <VotePopup :vote="votes.vote.value" :ends-at="votes.endsAt.value" :my-id="myUserId" :busy="votes.busy.value" @cast="votes.cast" />
+
+    <GameSettings
+      :room-code="roomCode" :facts="facts" :players="players" :vote-pending="votes.pending.value"
+      :stop-scheduled="state.lastRound"
+      @quit="onQuit" @abandon="onAbandon" @vote="votes.propose"
+    />
 
     <!-- Récupération de la partie auprès de l'API -->
     <Transition name="loader-fade">

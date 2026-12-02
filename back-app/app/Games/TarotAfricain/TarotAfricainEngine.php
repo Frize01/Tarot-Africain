@@ -3,7 +3,7 @@
 namespace App\Games\TarotAfricain;
 
 use App\Game\Contracts\GameEngine;
-use App\Game\Events\GameOver;
+use App\Game\Events\{GameOver, PlayerAbandoned, PlayerPresenceChanged};
 use App\Game\Support\{GameLock, GameResults, GameStateStore, Presence, RoomPlayers, TurnTimer};
 use App\Games\TarotAfricain\Events\{
     AllPlayersAnnounced, BlindRevealed, CardPlayed, CardsDealt, DealerSet,
@@ -216,6 +216,8 @@ class TarotAfricainEngine implements GameEngine
             'turnStartsAt'       => $state['turnStartsAt'] ?? null,
             'turnDeadline'       => $state['turnDeadline'] ?? null,
             'serverNow'          => now()->getTimestampMs(),
+            // arrêt voté : la manche en cours est la dernière
+            'stopRequested'      => !empty($state['stopRequested']),
         ];
     }
 
@@ -576,6 +578,11 @@ class TarotAfricainEngine implements GameEngine
             $lost       = abs($announced - $won);
             $before     = $state['lives'][$p['id']] ?? 0;
             $remaining  = max(0, $before - $lost);
+            // abandon pendant la manche : éliminé à la fin de celle-ci (l'IA l'a terminée à sa place)
+            if (!empty($state['abandoned'][$p['id']]) && $remaining > 0) {
+                $lost      = $before;
+                $remaining = 0;
+            }
 
             $state['lives'][$p['id']] = $remaining;
             // manche d'élimination : départage les éliminés au classement final
@@ -605,18 +612,13 @@ class TarotAfricainEngine implements GameEngine
 
         // ── Fin de partie ─────────────────────────────────────────────────
         if ($survivors->count() <= 1) {
-            $winner = $survivors->sortByDesc(fn($p) => $state['lives'][$p['id']])->first();
+            $this->finishGame($roomId, $state, $players);
+            return;
+        }
 
-            $this->log($roomId, $winner['id'] ?? 'system', 'game_over', [
-                'winnerId'  => $winner['id'] ?? null,
-                'survivors' => $survivors->pluck('id')->all(),
-            ]);
-
-            $this->results->record($roomId, $this->finalRankings($state, $players));
-            $this->store->forget($roomId);
-            Room::whereKey($roomId)->update(['status' => 'finished']);
-
-            broadcast(new GameOver($roomId, $winner['id'] ?? null, $survivors->pluck('id')->all()));
+        // ── Arrêt voté pendant cette manche : la partie s'arrête ici ─────────
+        if (!empty($state['stopRequested'])) {
+            $this->finishGame($roomId, $state, $players, 'stopped');
             return;
         }
 
@@ -634,8 +636,33 @@ class TarotAfricainEngine implements GameEngine
     }
 
     /**
-     * Classement final : le survivant d'abord (le plus de vies), puis les éliminés,
+     * Fin de partie : classement enregistré (stats, classements), état effacé, salon terminé.
+     * $reason = 'stopped' si la partie a été arrêtée par un vote des joueurs.
+     */
+    private function finishGame(string $roomId, array $state, array $players, ?string $reason = null): void
+    {
+        $rankings  = $this->finalRankings($state, $players);
+        $winnerIds = array_values(array_map(fn ($r) => $r['userId'], array_filter($rankings, fn ($r) => $r['isWinner'])));
+        $survivors = array_values(array_map(fn ($p) => $p['id'], array_filter($players, fn ($p) => ($state['lives'][$p['id']] ?? 0) > 0)));
+
+        $this->log($roomId, $winnerIds[0] ?? 'system', 'game_over', [
+            'winnerId'  => $winnerIds[0] ?? null,
+            'winnerIds' => $winnerIds,
+            'survivors' => $survivors,
+            'reason'    => $reason,
+        ]);
+
+        $this->results->record($roomId, $rankings);
+        $this->store->forget($roomId);
+        Room::whereKey($roomId)->update(['status' => 'finished']);
+
+        broadcast(new GameOver($roomId, $winnerIds[0] ?? null, $survivors, $winnerIds, $reason));
+    }
+
+    /**
+     * Classement final : les joueurs encore en vie d'abord (le plus de vies), puis les éliminés,
      * du dernier éliminé au premier ; éliminés à la même manche = ex aequo.
+     * Gagnants : les joueurs en vie classés 1ers (plusieurs en cas d'égalité, ex. partie arrêtée).
      * Score = vies restantes.
      */
     private function finalRankings(array $state, array $players): array
@@ -650,9 +677,89 @@ class TarotAfricainEngine implements GameEngine
         return array_map(fn ($p) => [
             'userId'   => $p['id'],
             'rank'     => $ranks[$p['id']],
-            'isWinner' => ($state['lives'][$p['id']] ?? 0) > 0,
+            'isWinner' => ($state['lives'][$p['id']] ?? 0) > 0 && $ranks[$p['id']] === 1,
             'score'    => $state['lives'][$p['id']] ?? 0,
         ], $players);
+    }
+
+    // =========================================================================
+    // Abandon définitif / arrêt voté (cf. App\Game\Support\Votes)
+    // =========================================================================
+
+    public function abandon(string $roomId, string $playerId): void
+    {
+        $this->lock->run($roomId, function () use ($roomId, $playerId) {
+            abort_unless($this->store->exists($roomId), 409, "La partie n'est pas en cours.");
+            abort_if(RoomPlayers::isAbandoned($roomId, $playerId), 409, 'Vous avez déjà abandonné cette partie.');
+
+            $room    = Room::with('players')->findOrFail($roomId);
+            $players = RoomPlayers::ordered($room);
+            $state   = $this->store->get($roomId);
+
+            RoomPlayers::markAbandoned($roomId, $playerId);
+            $this->presence->setAway($roomId, $playerId, true);
+            $this->presence->setAutoplay($roomId, $playerId, true); // l'IA joue ses tours sans attendre
+            $this->log($roomId, $playerId, 'abandoned', ['phase' => $state['phase']]);
+
+            $alive = ($state['lives'][$playerId] ?? 0) > 0;
+            // pendant une manche : l'IA la termine, élimination au décompte (cf. scoreRound)
+            $inRound = in_array($state['phase'] ?? null, self::TURN_PHASES, true);
+
+            if ($alive && !$inRound) {
+                // entre deux manches : éliminé tout de suite
+                $state['lives'][$playerId]           = 0;
+                $state['eliminatedRound'][$playerId] = $state['round'];
+            } elseif ($alive) {
+                $state['abandoned'][$playerId] = true;
+            }
+            $this->store->persist($roomId, $state);
+
+            broadcast(new PlayerAbandoned($roomId, $playerId, $alive && !$inRound));
+            broadcast(new PlayerPresenceChanged($roomId, $playerId, true));
+
+            if ($alive && !$inRound && count($this->alivePlayers($players, $state['lives'])) <= 1) {
+                $this->finishGame($roomId, $state, $players);
+                return;
+            }
+
+            // c'est à lui de jouer : son tour passe tout de suite en version IA rapide
+            if ($inRound && $this->currentPlayerId($roomId, $state) === $playerId) {
+                $this->startTurn($roomId, $state);
+            }
+        });
+    }
+
+    /**
+     * Arrêt voté : pendant une manche, on la termine (décompte des vies compris) puis la partie
+     * s'arrête au lieu d'enchaîner (cf. scoreRound) ; entre deux manches, elle s'arrête tout de suite.
+     */
+    public function stop(string $roomId): void
+    {
+        $this->lock->run($roomId, function () use ($roomId) {
+            if (!$this->store->exists($roomId)) {
+                return; // déjà terminée
+            }
+            $room    = Room::with('players')->findOrFail($roomId);
+            $players = RoomPlayers::ordered($room);
+            $state   = $this->store->get($roomId);
+
+            if (in_array($state['phase'] ?? null, self::TURN_PHASES, true)) {
+                $state['stopRequested'] = true;
+                $this->store->persist($roomId, $state);
+                $this->log($roomId, 'system', 'stop_requested', ['round' => $state['round']]);
+                return;
+            }
+
+            // ceux qui ont abandonné pendant la manche en cours sont éliminés
+            foreach (array_keys(array_filter($state['abandoned'] ?? [])) as $id) {
+                if (($state['lives'][$id] ?? 0) > 0) {
+                    $state['lives'][$id]           = 0;
+                    $state['eliminatedRound'][$id] = $state['round'];
+                }
+            }
+
+            $this->finishGame($roomId, $state, $players, 'stopped');
+        });
     }
 
     /** Programme le démarrage automatique de la manche suivante (filet si l'host ne clique pas). */

@@ -3,7 +3,9 @@
  * Rouage des paramètres en partie, commun à tous les jeux (coin haut gauche de la table).
  * Au clic, il s'agrandit en panneau à onglets :
  *  - Préférences : affichage 2D / 3D, qualité 3D, son, vibrations (réglages du navigateur) ;
- *  - Partie      : code, infos fournies par le jeu (manche…), joueurs, quitter la partie.
+ *  - Partie      : code, infos fournies par le jeu (manche…), joueurs, et les actions :
+ *      quitter (reprenable), proposer un vote (arrêter la partie, passer un absent en IA),
+ *      abandonner (définitif).
  */
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useViewPreference } from '@/composables/useViewPreference'
@@ -14,12 +16,17 @@ const props = defineProps<{
   roomCode: string
   facts: TableFact[]
   players: TablePlayer[]
+  /** un vote est déjà en cours (un seul à la fois) */
+  votePending?: boolean
+  /** l'arrêt est déjà voté : la partie s'arrête à la fin de la manche */
+  stopScheduled?: boolean
 }>()
-const emit = defineEmits<{ quit: [] }>()
+const emit = defineEmits<{ quit: []; abandon: []; vote: [type: 'stop' | 'ai', target?: string] }>()
 
 const open = ref(false)
 const tab = ref<'prefs' | 'partie'>('prefs')
-const confirmQuit = ref(false)
+// action en attente de confirmation (une seule à la fois)
+const confirming = ref<'quit' | 'stop' | 'abandon' | null>(null)
 
 const settings = usePlayerSettings()
 const { mode, setMode } = useViewPreference()
@@ -36,8 +43,8 @@ function toggle() {
 function close() {
   open.value = false
 }
-// on referme : la confirmation de départ repart de zéro
-watch(open, (v) => { if (!v) confirmQuit.value = false })
+// on referme : les confirmations repartent de zéro
+watch(open, (v) => { if (!v) confirming.value = null })
 
 function onKey(e: KeyboardEvent) {
   if (e.key === 'Escape' && open.value) close()
@@ -56,6 +63,17 @@ async function copyCode() {
 }
 
 const alive = computed(() => props.players.filter((p) => !p.eliminated).length)
+const me = computed(() => props.players.find((p) => p.isMe))
+// proposer un vote : il faut être à table (pas après un abandon), un seul vote à la fois
+const canPropose = computed(() => !!me.value && !me.value.abandoned && !props.votePending)
+// absents qu'on peut passer en IA (ceux qui ont abandonné y sont déjà)
+const canTargetAi = (p: TablePlayer) => !!p.away && !p.isMe && !p.abandoned && !p.eliminated && !!p.userId
+
+/** Lance le vote puis referme le panneau : le bandeau du vote s'affiche au-dessus de la table. */
+function propose(type: 'stop' | 'ai', target?: string) {
+  emit('vote', type, target)
+  close()
+}
 </script>
 
 <template>
@@ -159,22 +177,59 @@ const alive = computed(() => props.players.filter((p) => !p.eliminated).length)
                   <span class="gs-name">{{ p.name }}</span>
                   <span v-if="p.isMe" class="gs-tag">Toi</span>
                   <span v-if="p.isHost" class="gs-tag gold">Host</span>
-                  <span v-if="p.away && !p.eliminated" class="gs-tag grey" title="A quitté l'écran : l'IA joue à sa place">IA</span>
-                  <span v-if="p.eliminated" class="gs-tag red">Éliminé</span>
+                  <span v-if="p.abandoned" class="gs-tag red">Abandon</span>
+                  <span v-else-if="p.away && !p.eliminated" class="gs-tag grey" title="A quitté l'écran : l'IA joue à sa place">IA</span>
+                  <span v-if="p.eliminated && !p.abandoned" class="gs-tag red">Éliminé</span>
                   <span v-if="p.detail" class="gs-detail">{{ p.detail }}</span>
+                  <button
+                    v-if="canTargetAi(p)" class="gs-mini" :disabled="!canPropose"
+                    :title="`Proposer aux joueurs présents de laisser l'IA jouer pour ${p.name} sans attendre`"
+                    @click="propose('ai', p.userId)"
+                  >Passer en IA</button>
                 </li>
               </ul>
+              <p v-if="votePending" class="gs-hint gs-note">Un vote est en cours.</p>
             </div>
 
             <div class="gs-danger">
-              <button v-if="!confirmQuit" class="gs-btn wide" @click="confirmQuit = true">Quitter la partie</button>
-              <div v-else class="gs-confirm" role="alertdialog" aria-label="Quitter la partie">
+              <!-- Quitter : on sort, l'IA joue à notre place, partie reprenable depuis l'accueil -->
+              <div v-if="confirming === 'quit'" class="gs-confirm" role="alertdialog" aria-label="Quitter la partie">
                 <p>L'IA jouera à ta place, tu pourras revenir depuis l'accueil.</p>
                 <div class="gs-confirm-actions">
-                  <button class="gs-btn" @click="confirmQuit = false">Annuler</button>
+                  <button class="gs-btn" @click="confirming = null">Annuler</button>
                   <button class="gs-btn primary" @click="emit('quit')">Quitter</button>
                 </div>
               </div>
+              <button v-else class="gs-btn wide" @click="confirming = 'quit'">
+                Quitter la partie
+                <small>L'IA joue à ta place, tu peux revenir</small>
+              </button>
+
+              <!-- Arrêter : proposé au vote des joueurs présents -->
+              <div v-if="confirming === 'stop'" class="gs-confirm" role="alertdialog" aria-label="Arrêter la partie">
+                <p>Les joueurs présents vont voter. Si la majorité accepte, la manche en cours se termine puis la partie s'arrête ; le classement se fait sur les vies à ce moment-là.</p>
+                <div class="gs-confirm-actions">
+                  <button class="gs-btn" @click="confirming = null">Annuler</button>
+                  <button class="gs-btn primary" @click="propose('stop')">Lancer le vote</button>
+                </div>
+              </div>
+              <button v-else class="gs-btn wide" :disabled="!canPropose || stopScheduled" @click="confirming = 'stop'">
+                Arrêter la partie
+                <small>{{ stopScheduled ? 'Voté : fin de la partie à la fin de la manche' : 'Soumis au vote des joueurs' }}</small>
+              </button>
+
+              <!-- Abandonner : définitif -->
+              <div v-if="confirming === 'abandon'" class="gs-confirm danger" role="alertdialog" aria-label="Abandonner la partie">
+                <p><b>C'est définitif.</b> Tu seras éliminé (l'IA finit la manche en cours à ta place), la défaite compte dans tes stats et tu ne pourras pas revenir dans cette partie.</p>
+                <div class="gs-confirm-actions">
+                  <button class="gs-btn" @click="confirming = null">Annuler</button>
+                  <button class="gs-btn danger" @click="emit('abandon')">Abandonner définitivement</button>
+                </div>
+              </div>
+              <button v-else-if="!me?.abandoned" class="gs-btn wide danger-ghost" @click="confirming = 'abandon'">
+                Abandonner
+                <small>Définitif : tu es éliminé</small>
+              </button>
             </div>
           </div>
         </div>
@@ -339,6 +394,20 @@ const alive = computed(() => props.players.filter((p) => !p.eliminated).length)
 .gs-btn:hover { background: rgba(212, 169, 78, .15); }
 .gs-btn.wide { width: 100%; padding: 10px; }
 .gs-btn.primary { background: linear-gradient(180deg, #f3d88a, #c9a24a); color: #3a1c0c; border-color: transparent; }
+.gs-btn.danger { background: #a8382c; color: #fff; border-color: transparent; }
+.gs-btn.danger-ghost { border-color: rgba(220, 110, 95, .55); color: #f0a898; }
+.gs-btn.danger-ghost:hover { background: rgba(200, 60, 60, .15); }
+.gs-btn:disabled { opacity: .5; cursor: not-allowed; }
+.gs-btn.wide { display: flex; flex-direction: column; align-items: center; gap: 1px; }
+.gs-btn small { font-size: 11px; font-weight: 500; color: var(--gs-muted); }
+.gs-btn.danger-ghost small { color: rgba(240, 168, 152, .75); }
+.gs-mini {
+  flex-shrink: 0; padding: 3px 8px; border-radius: 8px;
+  border: 1px solid rgba(212, 169, 78, .5); background: rgba(0, 0, 0, .25);
+  color: var(--gs-gold-soft); font: inherit; font-size: 11px; font-weight: 700; cursor: pointer;
+}
+.gs-mini:disabled { opacity: .5; cursor: not-allowed; }
+.gs-note { margin: 6px 2px 0; }
 
 /* onglet Partie */
 .gs-code { margin-top: 2px; font-size: 20px; font-weight: 800; letter-spacing: .18em; color: var(--gs-gold-soft); }
@@ -362,7 +431,8 @@ const alive = computed(() => props.players.filter((p) => !p.eliminated).length)
 .gs-tag.red { background: rgba(200, 60, 60, .35); color: #ffb3a8; }
 .gs-detail { margin-left: auto; flex-shrink: 0; font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; }
 
-.gs-danger { margin-top: 4px; padding-top: 12px; border-top: 1px solid rgba(212, 169, 78, .2); }
+.gs-danger { display: flex; flex-direction: column; gap: 8px; margin-top: 4px; padding-top: 12px; border-top: 1px solid rgba(212, 169, 78, .2); }
+.gs-confirm.danger { border-color: rgba(220, 110, 95, .6); }
 .gs-confirm { padding: 12px; border-radius: 12px; background: rgba(0, 0, 0, .3); border: 1px solid rgba(212, 169, 78, .35); }
 .gs-confirm p { font-size: 13px; line-height: 1.4; }
 .gs-confirm-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 10px; }

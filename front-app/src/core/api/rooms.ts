@@ -54,4 +54,18 @@ export default {
   initGame(roomId: string | number) {
     return apiHandler('post', `/api/rooms/${roomId}/game/init`)
   },
+
+  /** abandon définitif (≠ quitter l'écran) : éliminé, plus de retour possible */
+  abandon(roomId: string | number) {
+    return apiHandler('post', `/api/rooms/${roomId}/abandon`)
+  },
+
+  /** propose un vote : 'stop' (arrêter la partie) ou 'ai' (passer l'absent `target` en IA) */
+  startVote(roomId: string | number, type: 'stop' | 'ai', target?: string) {
+    return apiHandler('post', `/api/rooms/${roomId}/votes`, { type, target })
+  },
+
+  castVote(roomId: string | number, yes: boolean) {
+    return apiHandler('post', `/api/rooms/${roomId}/votes/current`, { yes })
+  },
 }
