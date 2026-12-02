@@ -4,7 +4,7 @@ namespace App\Games\TarotAfricain;
 
 use App\Game\Contracts\GameEngine;
 use App\Game\Events\{GameOver, PlayerAbandoned, PlayerPresenceChanged};
-use App\Game\Support\{GameLock, GameResults, GameStateStore, Presence, RoomPlayers, TurnTimer};
+use App\Game\Support\{GameLock, GameResults, GameStateStore, GameSummaries, Presence, RoomPlayers, TurnTimer};
 use App\Games\TarotAfricain\Events\{
     AllPlayersAnnounced, BlindRevealed, CardPlayed, CardsDealt, DealerSet,
     PlayerAnnounced, RoundScored, TrickResolved
@@ -31,6 +31,7 @@ class TarotAfricainEngine implements GameEngine
         private readonly GameResults $results,
         private readonly TarotDeck $deck,
         private readonly TarotBot $bot,
+        private readonly GameSummaries $summaries,
     ) {}
 
     // =========================================================================
@@ -258,6 +259,10 @@ class TarotAfricainEngine implements GameEngine
             'dealerIndex'         => $dealerIndex,
             'currentPlayerIndex'  => $nextPlayerIndex,
             'cardsPerPlayer'      => $config['startCards'],
+            'startLives'          => $config['lives'],
+            'startedAt'           => now()->getTimestampMs(),
+            // une entrée par manche terminée : base du bilan de fin de partie (courbes des vies, stats)
+            'history'             => [],
         ];
 
         $this->store->persist($roomId, $state);
@@ -572,7 +577,8 @@ class TarotAfricainEngine implements GameEngine
 
     private function scoreRound(string $roomId, array $state, array $players): void
     {
-        $results = collect($players)->map(function ($p) use (&$state) {
+        $played  = []; // joueurs encore en vie au début de la manche (historique)
+        $results = collect($players)->map(function ($p) use (&$state, &$played) {
             $announced  = $state['announcements'][$p['id']] ?? 0;
             $won        = $state['tricksWon'][$p['id']] ?? 0;
             $lost       = abs($announced - $won);
@@ -585,6 +591,13 @@ class TarotAfricainEngine implements GameEngine
             }
 
             $state['lives'][$p['id']] = $remaining;
+            if ($before > 0) {
+                $played[] = [
+                    'id' => $p['id'], 'announced' => $announced, 'tricksWon' => $won, 'livesLost' => $lost, 'lives' => $remaining,
+                    // abandon : vies retirées d'office, hors statistiques
+                    'abandoned' => !empty($state['abandoned'][$p['id']]),
+                ];
+            }
             // manche d'élimination : départage les éliminés au classement final
             if ($before > 0 && $remaining === 0) {
                 $state['eliminatedRound'][$p['id']] = $state['round'];
@@ -598,6 +611,8 @@ class TarotAfricainEngine implements GameEngine
                 'livesRemaining'  => $remaining,
             ];
         })->all();
+
+        $state['history'][] = ['round' => $state['round'], 'cards' => $state['cardsPerPlayer'], 'results' => $played];
 
         $state['phase']        = 'scoring';
         $state['turnDeadline'] = null; // plus de minuteur jusqu'à la prochaine distribution
@@ -653,6 +668,8 @@ class TarotAfricainEngine implements GameEngine
         ]);
 
         $this->results->record($roomId, $rankings);
+        // bilan calculé une seule fois ici ; l'écran de fin le relit tel quel (GET /rooms/{id}/summary)
+        $this->summaries->record($roomId, TarotSummary::build($state, $players, $rankings, $reason));
         $this->store->forget($roomId);
         Room::whereKey($roomId)->update(['status' => 'finished']);
 

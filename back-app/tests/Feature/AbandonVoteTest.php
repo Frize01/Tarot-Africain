@@ -247,3 +247,24 @@ it("adopte tout de suite un vote si le proposant est le seul votant", function (
         ->assertJsonPath('vote.needed', 1)->assertJsonPath('vote.status', 'passed');
     expect($room->fresh()->status->value)->toBe('finished');
 });
+
+it("ajoute une colonne « Fin » au bilan quand les vies changent hors manche (arrêt voté)", function () {
+    [$room, $p] = startedGame();
+    as_($p[2]);
+    $this->postJson("/api/rooms/{$room->id}/abandon")->assertOk(); // éliminé entre deux manches
+    as_($p[0]);
+    $this->postJson("/api/rooms/{$room->id}/votes", ['type' => 'stop'])->assertOk();
+    as_($p[1]);
+    $this->postJson("/api/rooms/{$room->id}/votes/current", ['yes' => true])->assertOk();
+
+    $summary = $this->getJson("/api/rooms/{$room->id}/summary")->assertOk()->json();
+    $start   = $summary['startLives'];
+    $byId    = collect($summary['players'])->keyBy('id');
+    expect($summary['reason'])->toBe('stopped')
+        ->and($summary['rounds'])->toBe(0)
+        ->and(array_column($summary['columns'], 'label'))->toBe(['Départ', 'Fin'])
+        ->and($byId[(string) $p[2]->id]['lives'])->toBe([$start, 0])
+        ->and($byId[(string) $p[0]->id]['lives'])->toBe([$start, $start])
+        // l'abandon ne compte pas dans les statistiques
+        ->and($byId[(string) $p[2]->id]['stats']['livesLost'])->toBe(0);
+});

@@ -68,4 +68,9 @@ export default {
   castVote(roomId: string | number, yes: boolean) {
     return apiHandler('post', `/api/rooms/${roomId}/votes/current`, { yes })
   },
+
+  /** bilan de fin de partie (courbes, stats, distinctions) ; son contenu est propre à chaque jeu */
+  getSummary(roomId: string | number) {
+    return apiHandler('get', `/api/rooms/${roomId}/summary`)
+  },
 }

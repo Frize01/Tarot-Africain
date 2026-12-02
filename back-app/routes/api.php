@@ -42,6 +42,8 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/rooms/{room}/abandon', [RoomController::class, 'abandon']);
     Route::post('/rooms/{room}/votes', [RoomController::class, 'startVote']);
     Route::post('/rooms/{room}/votes/current', [RoomController::class, 'castVote']);
+    // Bilan de fin de partie (tous les jeux)
+    Route::get('/rooms/{room}/summary', [RoomController::class, 'summary']);
     // ancienne adresse (front pas encore rechargé après un déploiement) — à retirer
     Route::post('/rooms/{room}/dealer', [RoomController::class, 'initGame']);
 

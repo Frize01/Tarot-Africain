@@ -645,6 +645,33 @@ it("joue une partie complète uniquement avec l'IA (aucun coup refusé)", functi
     }
 
     expect($room->fresh()->status->value)->toBe('finished');
+
+    // bilan de fin de partie : calculé une fois, relu par les joueurs (même salon supprimé)
+    $room->delete();
+    $summary = $this->getJson("/api/rooms/{$room->id}/summary")->assertOk()->json();
+    $rounds  = $summary['rounds'];
+    expect($rounds)->toBeGreaterThan(0)
+        ->and($summary['columns'])->toHaveCount($rounds + 1)
+        ->and($summary['columns'][0]['label'])->toBe('Départ')
+        ->and($summary['players'])->toHaveCount(4)
+        ->and($summary['players'][0]['rank'])->toBe(1)
+        ->and($summary['players'][0]['isWinner'])->toBeTrue();
+    foreach ($summary['players'] as $pl) {
+        // une valeur de vies par colonne, qui ne remonte jamais, et cohérente avec le résultat final
+        expect($pl['lives'])->toHaveCount($rounds + 1)
+            ->and($pl['lives'][0])->toBe($summary['startLives'])
+            ->and($pl['lives'][$rounds])->toBe($pl['final'])
+            ->and($pl['stats']['roundsPlayed'])->toBeLessThanOrEqual($rounds)
+            ->and($pl['stats']['perfectRounds'])->toBeLessThanOrEqual($pl['stats']['roundsPlayed']);
+        for ($i = 1; $i <= $rounds; $i++) {
+            expect($pl['lives'][$i])->toBeLessThanOrEqual($pl['lives'][$i - 1]);
+        }
+        expect($pl['stats']['livesLost'])->toBe($summary['startLives'] - $pl['final']);
+    }
+
+    // réservé aux joueurs de la partie
+    as_(makeUsers(1)[0]);
+    $this->getJson("/api/rooms/{$room->id}/summary")->assertForbidden();
 });
 
 // Régression (logs prod « Undefined array key » dans autoPlay) : un joueur qui quitte une partie

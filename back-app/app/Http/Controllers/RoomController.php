@@ -7,7 +7,7 @@ use App\Enums\RoomStatus;
 use App\Game\GameRegistry;
 use App\Game\Events\GameStarted;
 use App\Game\Events\PlayerPresenceChanged;
-use App\Game\Support\{Presence, RoomPlayers, Votes};
+use App\Game\Support\{GameSummaries, Presence, RoomPlayers, Votes};
 use App\Models\GameLog;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -25,6 +25,7 @@ class RoomController extends Controller
         private readonly GameRegistry $games,
         private readonly Presence $presence,
         private readonly Votes $votes,
+        private readonly GameSummaries $summaries,
     ) {}
 
 
@@ -265,6 +266,21 @@ class RoomController extends Controller
     /* -----------------------------------------------------------------------
      | Abandon et votes (tous les jeux)
      * --------------------------------------------------------------------- */
+
+    /**
+     * Bilan de fin de partie (courbes, stats, distinctions), calculé une fois par le moteur à la fin.
+     * Réservé aux joueurs de la partie ; le salon peut déjà avoir été supprimé (suppression douce).
+     */
+    public function summary(Request $request, string $room)
+    {
+        $room = Room::withTrashed()->findOrFail($room);
+        abort_unless($room->players()->where('user_id', $request->user()->id)->exists(), 403, "Vous ne faites pas partie de cette partie.");
+
+        $data = $this->summaries->get($room->id);
+        abort_if($data === null, 404, "Pas encore de bilan pour cette partie.");
+
+        return response()->json($data);
+    }
 
     /** Abandon définitif (≠ quitter l'écran) : éliminé, plus de retour possible, ne vote plus. */
     public function abandon(Request $request, Room $room)

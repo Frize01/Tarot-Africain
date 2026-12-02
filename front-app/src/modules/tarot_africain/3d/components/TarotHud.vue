@@ -143,9 +143,11 @@ const totalBets = computed(() => props.game.players.reduce((s, p) => s + (p.bet 
     </transition>
 
     <transition name="pop">
-      <div v-if="game.phase === 'gameOver'" class="hud-modal">
-        <div class="hud-modal-title">{{ gameOverTitle }}</div>
+      <div v-if="game.phase === 'gameOver'" class="hud-modal game-over" role="dialog" aria-labelledby="go-title">
+        <div id="go-title" class="hud-modal-title">{{ gameOverTitle }}</div>
         <p v-if="game.stopped" class="go-sub">Partie arrêtée par un vote des joueurs</p>
+        <!-- bilan de la partie (courbes, stats), fourni par la vue -->
+        <slot name="game-over" />
         <div class="go-actions">
           <button class="chip wide" @click="emit('restart')">Rejouer</button>
           <button class="chip wide go-quit" @click="emit('quit')">Quitter</button>
@@ -249,6 +251,8 @@ const totalBets = computed(() => props.game.players.reduce((s, p) => s + (p.bet 
 .hud-modal-title { font-size: 18px; font-weight: 800; color: #f0cf7a; margin-bottom: 10px; }
 .go-sub { margin: -4px 0 10px; font-size: 12px; color: #d9b977; }
 .go-actions { display: flex; justify-content: center; gap: 10px; }
+.game-over { width: min(94vw, 580px); max-height: 88vh; overflow-y: auto; top: 50%; padding: 16px 16px 14px; }
+.game-over .go-actions { position: sticky; bottom: -14px; padding: 10px 0 14px; margin-bottom: -14px; background: linear-gradient(180deg, rgba(46, 24, 11, 0), #2e180b 30%); }
 .go-quit { background: rgba(0, 0, 0, .3); color: #f6ead2; box-shadow: 0 3px 0 rgba(0, 0, 0, .45); border: 1px solid rgba(212, 169, 78, .6); }
 table { border-collapse: collapse; width: 100%; font-size: 13px; }
 th { font-size: 10px; letter-spacing: 1px; color: #d9b977; font-weight: 600; padding: 2px 8px; }

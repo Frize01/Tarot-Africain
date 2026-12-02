@@ -12,6 +12,7 @@ import TarotTable3D from '../3d/components/TarotTable3D.vue'
 import TarotTable2D from '../2d/TarotTable2D.vue'
 import TarotHud from '../3d/components/TarotHud.vue'
 import VLoader from '@/components/VLoader.vue'
+import TarotGameSummary from '../components/TarotGameSummary.vue'
 import { useTarotStoreGame } from '../3d/game/useStoreBridge'
 import { useViewPreference } from '@/composables/useViewPreference'
 import GameSettings from '@/core/table/GameSettings.vue'
@@ -68,6 +69,10 @@ const players = computed<TablePlayer[]>(() =>
   })),
 )
 
+/* ---------- Bilan de fin de partie : couleur de chaque joueur (par id utilisateur) ---------- */
+const summaryColors = computed(() =>
+  Object.fromEntries(state.players.filter((p) => p.userId).map((p) => [String(p.userId), p.color])))
+
 /* ---------- Votes (arrêter la partie, passer un absent en IA) et abandon ---------- */
 const votes = useTableVote({ roomId: () => String(lobby.roomId ?? ''), initial: () => store.vote })
 const myUserId = computed(() => String(lobby.myId ?? ''))
@@ -123,7 +128,11 @@ onUnmounted(() => {
         @quit="router.push({ name: 'home' })"
         :next-loading="game.nextRoundLoading.value"
         @next="game.nextRound"
-      />
+      >
+        <template #game-over>
+          <TarotGameSummary v-if="lobby.roomId" :room-id="String(lobby.roomId)" :colors="summaryColors" :my-id="myUserId" />
+        </template>
+      </TarotHud>
     </template>
 
     <VotePopup :vote="votes.vote.value" :ends-at="votes.endsAt.value" :my-id="myUserId" :busy="votes.busy.value" @cast="votes.cast" />
