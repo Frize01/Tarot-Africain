@@ -79,6 +79,15 @@ class RoomController extends Controller
     }
 
     public function create(Request $request) {
+        // jeu désigné par son slug ; game_id accepté pour l'ancien front (à retirer après déploiement)
+        $request->validate([
+            'game'    => 'required_without:game_id|string|exists:games,slug',
+            'game_id' => 'required_without:game|integer|exists:games,id',
+        ]);
+        $game = $request->filled('game')
+            ? Game::where('slug', $request->input('game'))->firstOrFail()
+            : Game::findOrFail($request->input('game_id'));
+
         $user = $request->user();
 
         $this->leaveOtherLobbies($user->id);
@@ -86,7 +95,7 @@ class RoomController extends Controller
         $room = Room::create([
             'code' => strtoupper(Str::random(6)),
             'status' => 'waiting',
-            'game_id' => $request->input('game_id'),
+            'game_id' => $game->id,
             'is_public' => $request->boolean('is_public', false),
         ]);
 
@@ -106,8 +115,9 @@ class RoomController extends Controller
 
         $user = $request->user();
 
+        // (le jeu est renvoyé : un code saisi peut être celui d'une partie d'un autre jeu)
         if ($room->players()->where('user_id', $user->id)->exists()) {
-            return response()->json($room->load('players'));
+            return response()->json($room->load('players', 'game'));
         }
 
         $this->leaveOtherLobbies($user->id);
@@ -118,7 +128,7 @@ class RoomController extends Controller
             'is_host' => false
         ]);
 
-        return response()->json($room->load('players'));
+        return response()->json($room->load('players', 'game'));
     }
 
     public function start(Request $request, Room $room) {

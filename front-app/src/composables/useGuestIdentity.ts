@@ -1,5 +1,5 @@
 import { ref } from 'vue'
-import apiMethods from '@/api'
+import apiMethods from '@/api/appApi'
 import { useAuth } from '@/composables/useAuth'
 import { useToast } from 'vue-toastification'
 import router from '@/router'

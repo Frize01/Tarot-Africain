@@ -10,7 +10,7 @@
 import { computed } from 'vue'
 import type { CardId, GameState } from '../3d/game/types'
 import { isHidden } from '../3d/game/types'
-import { GAMES_DATA } from '../data/games'
+import { TAROT_CARDS } from '../data/cards'
 import { BACK_IMAGE, faceUrl } from '../3d/three/cardArt'
 
 const props = defineProps<{ game: GameState; canPlay: boolean }>()
@@ -19,7 +19,7 @@ const emit = defineEmits<{ play: [id: string] }>()
 /* ---------------- Cartes : identifiant → illustration ----------------
    Faces : même dessin que la vue 3D (cardArt.ts) ; dos : image dos.webp (commun aux 2 vues). */
 const byValue = new Map<number | null, string>(
-  GAMES_DATA.tarot_africain.cards.map((c) => [c.value, c.name]),
+  TAROT_CARDS.map((c) => [c.value, c.name]),
 )
 
 type CardView = { src: string; name: string }

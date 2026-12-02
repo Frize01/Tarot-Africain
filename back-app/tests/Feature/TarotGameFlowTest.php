@@ -42,7 +42,7 @@ function as_(User $u): void
 function setupRoom(array $users, bool $start = true): Room
 {
     as_($users[0]);
-    $room = test()->postJson('/api/rooms', ['game_id' => $GLOBALS['gameId']])->assertCreated()->json();
+    $room = test()->postJson('/api/rooms', ['game' => 'tarot_africain'])->assertCreated()->json();
     foreach (array_slice($users, 1) as $u) {
         as_($u);
         test()->postJson("/api/rooms/{$room['code']}/join")->assertOk();
@@ -643,7 +643,7 @@ it('garde le joueur dans sa partie en cours quand il crée ou rejoint un autre s
 
     // P2 crée un nouveau salon, P3 le rejoint
     as_($users[1]);
-    $other = test()->postJson('/api/rooms', ['game_id' => $GLOBALS['gameId']])->assertCreated()->json();
+    $other = test()->postJson('/api/rooms', ['game' => 'tarot_africain'])->assertCreated()->json();
     as_($users[2]);
     test()->postJson("/api/rooms/{$other['code']}/join")->assertOk();
 
@@ -652,7 +652,7 @@ it('garde le joueur dans sa partie en cours quand il crée ou rejoint un autre s
     // En revanche, quitter un salon d'ATTENTE pour un autre retire bien du premier
     as_($users[3]);
     test()->postJson("/api/rooms/{$other['code']}/join")->assertOk();
-    $third = test()->postJson('/api/rooms', ['game_id' => $GLOBALS['gameId']])->assertCreated()->json();
+    $third = test()->postJson('/api/rooms', ['game' => 'tarot_africain'])->assertCreated()->json();
     expect(Room::findOrFail($other['id'])->players()->pluck('users.id')->all())->not->toContain($users[3]->id);
 });
 
@@ -754,4 +754,21 @@ it("lance la manche suivante après 5 s si l'host a quitté l'écran de fin de m
     $this->getJson("/api/rooms/{$room->code}/state")->assertOk()
         ->assertJsonPath('state.phase', 'scoring')
         ->assertJsonCount(3, 'state.lastResults');
+});
+
+// ----- Catalogue et salons (communs à tous les jeux) ---------------------------
+
+it('désigne les jeux par leur slug (fiche, salons publics, création de salon)', function () {
+    $users = makeUsers(1);
+    as_($users[0]);
+
+    $this->getJson('/api/games/tarot_africain')->assertOk()->assertJsonPath('slug', 'tarot_africain');
+    $this->getJson('/api/games/inconnu')->assertNotFound();
+
+    $this->postJson('/api/rooms', ['game' => 'inconnu'])->assertUnprocessable();
+    $room = $this->postJson('/api/rooms', ['game' => 'tarot_africain', 'is_public' => true])->assertCreated()->json();
+    expect($room['game_id'])->toBe($GLOBALS['gameId']);
+
+    $this->getJson('/api/games/tarot_africain/rooms')->assertOk()->assertJsonCount(1)
+        ->assertJsonPath('0.code', $room['code']);
 });

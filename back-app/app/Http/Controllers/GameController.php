@@ -12,11 +12,7 @@ class GameController extends Controller
         return response()->json($games, 200);
     }
 
-    public function getGameDetails($id) {
-        $game = Game::with('tags')->find($id);
-        if (!$game) {
-            return response()->json(['message' => 'Jeu non trouvé'], 404);
-        }
-        return response()->json($game, 200);
+    public function getGameDetails(Game $game) {
+        return response()->json($game->load('tags'), 200);
     }
 }

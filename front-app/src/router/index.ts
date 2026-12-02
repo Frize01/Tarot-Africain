@@ -1,4 +1,9 @@
-import { createRouter, createWebHistory } from 'vue-router'
+import { createRouter, createWebHistory, type RouteLocationNormalized } from 'vue-router'
+import { gameRoutes, getGameModule } from '@/core/games/registry'
+
+/** Jeu inconnu dans l'URL (/jeux/<slug>/…) → accueil */
+const requireKnownGame = (to: RouteLocationNormalized) =>
+  getGameModule(String(to.params.slug)) ? true : { name: 'home' }
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -23,33 +28,26 @@ const router = createRouter({
       component: () => import('@/views/AccountView.vue'),
       // meta: { transition: true, transitionType: 'split', transitionColor: '#14863a' }
     },
+
+    // ---- Communs à tous les jeux : fiche du jeu (salons publics, création) et lobby ----
     {
-      path: '/tarot_africain/informations',
-      name: 'TarotAfricain',
-      component: () => import('@/modules/tarot_africain/views/GameReview.vue'),
-      props: { gameId: 'tarot_africain' },
+      path: '/jeux/:slug',
+      name: 'GameDetails',
+      component: () => import('@/core/lobby/GameDetails.vue'),
+      props: true,
+      beforeEnter: requireKnownGame,
       meta: { transition: true, transitionType: 'split', transitionColor: '#130303' }
     },
     {
-      path: '/tarot_africain/lobby/:gameId',
-      name: 'TarotAfricainLobby',
-      component: () => import('@/modules/tarot_africain/views/Lobby.vue'),
+      path: '/jeux/:slug/salon/:code',
+      name: 'Lobby',
+      component: () => import('@/core/lobby/Lobby.vue'),
+      props: true,
+      beforeEnter: requireKnownGame,
     },
-    {
-      // Partie en cours : vue 2D ou 3D selon la préférence du joueur (cf. useViewPreference)
-      path: '/tarot_africain/partie/:gameId',
-      name: 'TarotAfricainPartie',
-      component: () => import('@/modules/tarot_africain/views/TarotGame.vue'),
-      props: true
-    },
-    {
-      // Ancienne adresse (liens « Reprendre » déjà enregistrés) → nouvelle route
-      path: '/tarot_africain/game3d/:gameId?',
-      name: 'TarotAfricainGame3D',
-      redirect: (to) => (to.params.gameId
-        ? { name: 'TarotAfricainPartie', params: { gameId: to.params.gameId } }
-        : { name: 'home' }),
-    },
+
+    // ---- Routes propres à chaque jeu (table de jeu…) : src/modules/<jeu>/index.ts ----
+    ...gameRoutes,
   ],
 })
 

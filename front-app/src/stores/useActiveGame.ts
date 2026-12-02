@@ -12,7 +12,7 @@ export interface ActiveGameSession {
   gameSlug: string   // identifiant du jeu (ex: 'tarot_africain')
   gameName: string   // libellé affiché (ex: 'Tarot Africain')
   roomCode: string   // code de la room (pour réafficher / rejoindre)
-  resumePath: string // route pour revenir dans la partie (ex: '/tarot_africain/partie/ABC123')
+  resumePath: string // route pour revenir dans la partie (ex: '/jeux/tarot_africain/partie/ABC123')
   startedAt: number
 }
 

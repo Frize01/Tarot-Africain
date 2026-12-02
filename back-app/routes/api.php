@@ -47,11 +47,13 @@ Route::middleware('auth:sanctum')->group(function () {
 
 
 
+// Catalogue : un jeu est désigné par son slug (ex. tarot_africain), comme dans les URL du front
 Route::get('/games', [GameController::class, 'getAllGames']);
-Route::get('/games/{id}', [GameController::class, 'getGameDetails']);
-
-// Route::get('/rooms/tarot_africain/available', [GameController::class, 'getAvailableAfricanTarotRooms']);
-Route::get('/rooms/{game}/available-rooms/{room:id?}', [RoomController::class, 'getAvailableRooms']);
+Route::get('/games/{game:slug}/rooms/{room:id?}', [RoomController::class, 'getAvailableRooms']);
+// anciennes adresses par id (front pas encore rechargé après un déploiement) — à retirer
+Route::get('/games/{game:id}', [GameController::class, 'getGameDetails'])->whereNumber('game');
+Route::get('/rooms/{game:id}/available-rooms/{room:id?}', [RoomController::class, 'getAvailableRooms']);
+Route::get('/games/{game:slug}', [GameController::class, 'getGameDetails']);
 
 // Limites par IP : contre le test de mots de passe en boucle et la création de comptes / invités en masse
 Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:10,1');

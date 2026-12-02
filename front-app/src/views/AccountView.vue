@@ -3,7 +3,7 @@ import { computed, ref, watch, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAuth } from '@/composables/useAuth'
 import { useViewPreference } from '@/composables/useViewPreference'
-import apiMethods from '@/api'
+import apiMethods from '@/api/appApi'
 import { useToast } from 'vue-toastification'
 
 import AppNavbar from '@/components/AppNavbar.vue'

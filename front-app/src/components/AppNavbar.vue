@@ -7,7 +7,7 @@ import VButton from '@/components/VButton.vue'
 import VInput from '@/components/VInput.vue'
 
 import { useAuth } from '@/composables/useAuth'
-import apiMethods from '@/api'
+import apiMethods from '@/api/appApi'
 
 import logoEmblem from '@/asset/logo_emblem.webp'
 

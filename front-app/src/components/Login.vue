@@ -8,7 +8,7 @@
   import { useAuth } from '@/composables/useAuth'
 
 
-  import apiMethods from '@/api'
+  import apiMethods from '@/api/appApi'
   import { markSessionFresh } from '@/api/session'
 
   const { loginUser } = useAuth()

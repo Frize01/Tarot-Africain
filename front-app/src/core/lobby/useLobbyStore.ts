@@ -2,11 +2,19 @@ import { defineStore } from 'pinia'
 import { echo } from '@/api/echo'
 import { useToast } from 'vue-toastification'
 import router from '@/router'
+import { gamePath } from '@/core/games/registry'
 
 const toast = useToast()
 
+/**
+ * Salon d'attente (lobby), commun à tous les jeux, et identité du joueur dans la room
+ * (roomId, myId, isHost) — réutilisée par les tables de jeu une fois la partie lancée.
+ */
 export const useLobbyStore = defineStore('lobby', {
   state: () => ({
+    // jeu du salon (slug, ex. 'tarot_africain') et nombre de joueurs requis pour lancer
+    gameSlug: '',
+    minPlayers: 2,
     roomId: '',
     roomCode: '',
     players: [] as any[],
@@ -62,10 +70,11 @@ export const useLobbyStore = defineStore('lobby', {
           if (user.isHost) {
             toast.error("L'hôte a fermé le salon. Vous avez été éjecté.")
 
+            const slug = this.gameSlug
             echo.leave(`lobby.${this.roomId}`)
             this.$reset()
 
-            router.push('/tarot_africain/informations')
+            router.push(slug ? gamePath(slug) : '/')
             return
           }
 
@@ -81,7 +90,7 @@ export const useLobbyStore = defineStore('lobby', {
     },
 
     checkStatus() {
-      if (this.players.length >= 3) {
+      if (this.players.length >= this.minPlayers) {
         this.status = 'ready'
       } else {
         this.status = 'waiting'

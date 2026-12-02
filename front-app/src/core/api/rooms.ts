@@ -1,0 +1,52 @@
+import { apiHandler } from '@/api/utils'
+
+/**
+ * Catalogue, salons et parties : communs à tous les jeux.
+ * Un jeu est désigné par son slug (ex. 'tarot_africain'), une room par son id (uuid) ou son code.
+ * Les actions propres à un jeu sont dans son module (ex. modules/tarot_africain/api.ts).
+ */
+export default {
+  // ---- catalogue ----
+  getGame(slug: string) {
+    return apiHandler('get', `/api/games/${slug}`)
+  },
+
+  /** salons publics en attente de joueurs */
+  getAvailableRooms(slug: string) {
+    return apiHandler('get', `/api/games/${slug}/rooms`)
+  },
+
+  // ---- salon (lobby) ----
+  createRoom(slug: string) {
+    return apiHandler('post', '/api/rooms', { game: slug })
+  },
+
+  joinRoom(roomCode: string) {
+    return apiHandler('post', `/api/rooms/${roomCode}/join`)
+  },
+
+  makeRoomPublic(roomId: string) {
+    return apiHandler('post', `/api/rooms/${roomId}/open-room`)
+  },
+
+  /** (host) ferme le salon : les joueurs sont éjectés */
+  destroyRoom(roomId: string | number) {
+    return apiHandler('delete', `/api/rooms/${roomId}`)
+  },
+
+  /** (host) lance la partie : tout le monde part vers la table */
+  startGame(roomId: string) {
+    return apiHandler('post', `/api/rooms/${roomId}/start`)
+  },
+
+  // ---- partie en cours ----
+  /** état complet de la partie vu par ce joueur (reprise / hydratation) — par CODE de room */
+  getState(roomCode: string) {
+    return apiHandler('get', `/api/rooms/${roomCode}/state`)
+  },
+
+  /** (host) arrivé sur la table : le moteur du jeu initialise la partie */
+  initGame(roomId: string | number) {
+    return apiHandler('post', `/api/rooms/${roomId}/game/init`)
+  },
+}

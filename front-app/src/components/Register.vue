@@ -4,7 +4,7 @@
   import VButton from '@/components/VButton.vue'
   import VInput from '@/components/VInput.vue'
   import { useRouter } from 'vue-router'
-  import apiMethods from '@/api'
+  import apiMethods from '@/api/appApi'
   import { useAuth } from '@/composables/useAuth'
   import { markSessionFresh } from '@/api/session'
 

@@ -9,9 +9,6 @@ export default {
   getGames() {
     return apiHandler('get', '/api/games');
   },
-  getGameDetails(id: number) {
-    return apiHandler('get', `/api/games/${id}`);
-  },
 
   getCsrfCookie() {
     return apiHandler('get', '/sanctum/csrf-cookie');

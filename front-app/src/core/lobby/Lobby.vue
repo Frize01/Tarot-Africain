@@ -1,9 +1,14 @@
 <script setup lang="ts">
-import { ref, watch, onMounted, onUnmounted } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
-import { GAMES_DATA } from '../data/games'
-import { useLobbyStore } from '../stores/useLobbyStore'
-import apiMethods from '@/api'
+/**
+ * Lobby d'une room, commun à tous les jeux (/jeux/:slug/salon/:code) : QR code d'invitation,
+ * joueurs connectés, lancement par l'host, puis départ vers la table du jeu (GameModule.playPath).
+ */
+import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
+import { useRouter } from 'vue-router'
+import { useLobbyStore } from './useLobbyStore'
+import roomsApi from '@/core/api/rooms'
+import { gamePath, getGameModule, lobbyPath } from '@/core/games/registry'
+import type { GameInfo } from '@/types/game'
 import { useAuth } from '@/composables/useAuth'
 import { useGuestIdentity } from '@/composables/useGuestIdentity'
 import { echo } from '@/api/echo'
@@ -15,17 +20,20 @@ import VButton from '@/components/VButton.vue'
 import VSkeleton from '@/components/VSkeleton.vue'
 import { useToast } from 'vue-toastification'
 
+const props = defineProps<{ slug: string; code: string }>()
+
 const toast = useToast()
-const route = useRoute()
 const router = useRouter()
 const lobbyStore = useLobbyStore()
 const { user } = useAuth()
 const { ensureIdentity } = useGuestIdentity()
 
-const roomCodeUrl = route.params.gameId as string
-const qrUrl = ref(`${window.location.origin}/tarot_africain/lobby/${roomCodeUrl}`)
+const roomCodeUrl = props.code
+const qrUrl = `${window.location.origin}${lobbyPath(props.slug, roomCodeUrl)}`
 
-const game = GAMES_DATA['tarot_africain']
+// fiche du jeu (nombre de joueurs) ; en attendant, 0 place vide affichée
+const game = ref<GameInfo | null>(null)
+const maxPlayers = computed(() => game.value?.max_players ?? 0)
 
 // Actions en cours : spinner sur le bouton + verrou contre les clics répétés
 const makingPublic = ref(false)
@@ -39,7 +47,7 @@ const makeRoomPublic = async () => {
   }
   makingPublic.value = true
   try {
-    const response = await apiMethods.makeRoomPublic(lobbyStore.roomId)
+    const response = await roomsApi.makeRoomPublic(lobbyStore.roomId)
     if (response.success) {
       lobbyStore.isPublic = true
       toast.success(`Le salon est désormais public !`)
@@ -57,7 +65,7 @@ const goToGame = () => {
   navigated = true
   lobbyStore.status = 'starting'
   stopStartedWatch()
-  router.push(`/tarot_africain/partie/${roomCodeUrl}`)
+  router.push(getGameModule(props.slug)?.playPath(roomCodeUrl) ?? '/')
 }
 
 /* ───────── Filet de secours : la partie a-t-elle été lancée ? ─────────
@@ -79,7 +87,7 @@ async function checkStarted() {
   if (checking || navigated) return
   checking = true
   try {
-    const res = await apiMethods.getState(roomCodeUrl)
+    const res = await roomsApi.getState(roomCodeUrl)
     const status = res.success ? res.data?.room?.status : undefined
     if (status && status !== 'waiting') goToGame()
   } catch {
@@ -128,7 +136,7 @@ function stopStartedWatch() {
 const handleStartGame = async () => {
   if (!lobbyStore.roomId || startingGame.value) return
   startingGame.value = true
-  const response = await apiMethods.startTarotGame(lobbyStore.roomId)
+  const response = await roomsApi.startGame(lobbyStore.roomId)
   if (response.success) {
     // évite que onUnmounted (host) ne détruise la room qu'on vient de lancer
     lobbyStore.status = 'starting'
@@ -145,15 +153,25 @@ watch(() => lobbyStore.status, (status) => {
   if (status === 'starting') goToGame()
 })
 
+async function loadGame() {
+  const res = await roomsApi.getGame(props.slug)
+  if (!res.success) return
+  game.value = res.data
+  lobbyStore.minPlayers = res.data.min_players
+  lobbyStore.checkStatus()
+}
+
 onMounted(async () => {
+  lobbyStore.gameSlug = props.slug
+  loadGame()
   try {
     // Invité : si on arrive via lien partagé sans être connecté, on demande le prénom.
     if (!(await ensureIdentity())) {
-      router.push('/tarot_africain/informations')
+      router.push(gamePath(props.slug))
       return
     }
 
-    const response = await apiMethods.joinTarotRoom(roomCodeUrl)
+    const response = await roomsApi.joinRoom(roomCodeUrl)
 
     if (response.success) {
       const currentUserId = user.value?.id
@@ -168,7 +186,7 @@ onMounted(async () => {
       startStartedWatch()
     } else {
       toast.error("Impossible de rejoindre la salle :", response.message)
-      router.push('/tarot_africain/informations')
+      router.push(gamePath(props.slug))
     }
   } catch (error) {
     console.error("Erreur au chargement du composant Lobby :", error)
@@ -181,7 +199,7 @@ onUnmounted(async () => {
     try {
       console.log("L'host quitte le lobby, fermeture du salon et kick des joueurs...");
 
-      await apiMethods.destroyTarotRoom(lobbyStore.roomId)
+      await roomsApi.destroyRoom(lobbyStore.roomId)
 
       lobbyStore.$reset()
     } catch (error) {
@@ -211,7 +229,7 @@ onUnmounted(async () => {
             Partagez ce QR code pour inviter vos amis !
           </p>
 
-          <ReturnBtn route-name="TarotAfricain" class="absolute left-4 top-4 "/>
+          <ReturnBtn :to="gamePath(slug)" class="absolute left-4 top-4 "/>
 
           <VButton
             v-if="lobbyStore.isHost"
@@ -228,7 +246,7 @@ onUnmounted(async () => {
           <div class="flex justify-between items-center mb-2">
             <h2 class="text-2xl font-bold tracking-wider uppercase">Joueurs</h2>
             <span class="bg-amber-500/20 text-sm font-bold px-3 py-1 rounded-full border border-amber-500/30">
-              {{ lobbyStore.players.length }} / {{ game.playerCount.max }}
+              {{ lobbyStore.players.length }} / {{ maxPlayers || '…' }}
             </span>
           </div>
 
@@ -259,7 +277,7 @@ onUnmounted(async () => {
             </template>
 
             <!-- (2 = nombre de squelettes affichés tant que la liste est vide) -->
-            <div v-for="i in (game.playerCount.max - (lobbyStore.players.length || 2))" :key="'empty-' + i"
+            <div v-for="i in Math.max(0, maxPlayers - (lobbyStore.players.length || 2))" :key="'empty-' + i"
                 class="flex items-center justify-center p-4 rounded-lg bg-black/30 border border-dashed border-white/20 text-gray-500 italic text-sm">
               En attente de connexion...
             </div>

@@ -1,24 +1,31 @@
 <script setup lang="ts">
+/**
+ * Fiche d'un jeu, commune à tous les jeux (/jeux/:slug) : présentation, salons publics,
+ * création d'un salon et accès par code. Mène au lobby (/jeux/:slug/salon/:code).
+ */
 import { ref, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 
 import AppNavbar from '@/components/AppNavbar.vue'
-// import GameLeaderboard from '@/modules/components/Leaderboard.vue'
-import RoomsAvailable from '@/modules/components/RoomsAvailable.vue'
+// import GameLeaderboard from './Leaderboard.vue'
+import RoomsAvailable from './RoomsAvailable.vue'
 
 import DungeonSection from '@/components/DungeonSection.vue'
 import ReturnBtn from '@/components/ReturnBtn.vue'
 import VSkeleton from '@/components/VSkeleton.vue'
 
-import { useLobbyStore } from '../stores/useLobbyStore'
+import { useLobbyStore } from './useLobbyStore'
 import { useGuestIdentity } from '@/composables/useGuestIdentity'
 import { useToast } from 'vue-toastification'
+
+const props = defineProps<{ slug: string }>()
 
 const router = useRouter()
 const lobbyStore = useLobbyStore()
 const { ensureIdentity } = useGuestIdentity()
 const toast = useToast()
-import apiMethods from '@/api'
+import roomsApi from '@/core/api/rooms'
+import { lobbyPath } from '@/core/games/registry'
 import type { GameInfo } from '@/types/game'
 
 const game = ref<GameInfo | null>(null)
@@ -26,10 +33,10 @@ const rooms = ref([])
 const gameLoading = ref(true)
 const roomsLoading = ref(true)
 
-// information du tarot afriacain
+// présentation du jeu
 const getGameDetails = async () => {
   try {
-    const response = await apiMethods.getGameDetails(1)
+    const response = await roomsApi.getGame(props.slug)
     game.value = response.data
   } catch (error) {
     console.error('Erreur lors de la récupération des jeux :', error)
@@ -42,7 +49,7 @@ const getGameDetails = async () => {
 const getAvailableRooms = async () => {
   roomsLoading.value = true
   try {
-    const response = await apiMethods.getAvailableRooms(1)
+    const response = await roomsApi.getAvailableRooms(props.slug)
     rooms.value = response.data
   } catch (error) {
     console.error('Erreur lors de la récupération des salles disponibles :', error)
@@ -59,7 +66,7 @@ async function handleCreateRoom() {
   creatingRoom.value = true
   try {
     if (!(await ensureIdentity())) { creatingRoom.value = false; return }
-    const response = await apiMethods.createTarotRoom(1)
+    const response = await roomsApi.createRoom(props.slug)
 
     if (response.success) {
       console.log('infos reçues du back :', response.data)
@@ -67,7 +74,7 @@ async function handleCreateRoom() {
       lobbyStore.roomId = response.data.id
       lobbyStore.roomCode = response.data.code
 
-      router.push(`/tarot_africain/lobby/${response.data.code}`)
+      router.push(lobbyPath(props.slug, response.data.code))
       return // verrou conservé : on quitte la page (transition en cours)
     } else {
       toast.error("Impossible de créer la partie. Réessaie.")
@@ -89,11 +96,12 @@ async function handleJoinRoomWithCode(joinCode: string) {
     if (!(await ensureIdentity())) return
     const code = joinCode.trim().toUpperCase()
 
-    const response = await apiMethods.joinTarotRoom(code)
+    const response = await roomsApi.joinRoom(code)
     if (response.success) {
       lobbyStore.roomId = response.data.id
       lobbyStore.roomCode = response.data.code
-      router.push(`/tarot_africain/lobby/${code}`)
+      // le code peut être celui d'une partie d'un autre jeu : on va au lobby de son jeu
+      router.push(lobbyPath(response.data.game?.slug ?? props.slug, code))
       return // verrou conservé : on quitte la page
     }
     toast.error(`La partie « ${code} » n'existe pas ou n'est plus disponible.`)
@@ -111,7 +119,7 @@ async function handleJoinPublicRoom(code: string) {
   if (joiningRoom.value) return
   joiningRoom.value = code
   if (!(await ensureIdentity())) { joiningRoom.value = null; return }
-  await router.push(`/tarot_africain/lobby/${code}`)
+  await router.push(lobbyPath(props.slug, code))
   joiningRoom.value = null // (navigation refusée : on libère)
 }
 

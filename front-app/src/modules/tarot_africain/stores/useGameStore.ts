@@ -6,8 +6,9 @@ import { Phase } from '../models/Phase'
 
 import { echo } from '@/api/echo'
 import apiTarot from '../api'
+import roomsApi from '@/core/api/rooms'
 import appApi from '@/api/appApi'
-import { useLobbyStore } from './useLobbyStore'
+import { useLobbyStore } from '@/core/lobby/useLobbyStore'
 
 // Palette de secours (le backend ne renvoie pas toujours de couleur par joueur)
 const PLAYER_COLORS = ['#29a8e0', '#f0435f', '#3fb56b', '#f29a2e', '#9b5de5']
@@ -363,7 +364,7 @@ export const useGameStore = defineStore('game', {
 
     /** Récupère /state et l'applique (sans toucher aux abonnements). */
     async fetchState(roomCode: string) {
-      const res = await apiTarot.getState(roomCode)
+      const res = await roomsApi.getState(roomCode)
       if (!res.success) {
         console.error('[game] /state a échoué', res.message)
         return false

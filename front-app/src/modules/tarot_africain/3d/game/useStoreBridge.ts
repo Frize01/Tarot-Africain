@@ -10,10 +10,11 @@ import { useRouter } from 'vue-router'
 import { useToast } from 'vue-toastification'
 import type { GameState, CardId } from './types'
 import { useGameStore } from '../../stores/useGameStore'
-import { useLobbyStore } from '../../stores/useLobbyStore'
+import { useLobbyStore } from '@/core/lobby/useLobbyStore'
 import { useActiveGame } from '@/stores/useActiveGame'
 import { Phase } from '../../models/Phase'
-import apiTarot from '../../api'
+import roomsApi from '@/core/api/rooms'
+import tarotAfricain from '../../index'
 import appApi from '@/api/appApi'
 import { useLookSync } from './useLookSync'
 
@@ -180,17 +181,17 @@ export function useTarotStoreGame() {
 
   /**
    * Branche la scène 3D sur la VRAIE partie multijoueur.
-   * `roomCode` vient de la route (/tarot_africain/partie/:gameId).
+   * `roomCode` vient de la route (/jeux/tarot_africain/partie/:gameId).
    * Hydrate l'état depuis le backend, abonne aux events, puis (si host) lance la donne.
    */
   // (Ré)enregistre la session reprenable + se signale "présent". Idempotent (OK à la reprise).
   function markPresentAndResumable(roomCode: string) {
     if (store.phase !== Phase.GameOver) {
       activeGame.set({
-        gameSlug: 'tarot_africain',
-        gameName: 'Tarot Africain',
+        gameSlug: tarotAfricain.slug,
+        gameName: tarotAfricain.name,
         roomCode,
-        resumePath: `/tarot_africain/partie/${roomCode}`,
+        resumePath: tarotAfricain.playPath(roomCode),
       })
     }
     if (lobby.roomId) {
@@ -231,7 +232,7 @@ export function useTarotStoreGame() {
     lookSync.start()
 
     // Le host désigne le donneur → le backend distribue et diffuse les events à tous.
-    if (lobby.isHost) await apiTarot.setDealer(lobby.roomId)
+    if (lobby.isHost) await roomsApi.initGame(lobby.roomId)
 
     // Filet anti-course : si on s'est abonné après la distribution (events ratés),
     // on resynchronise /state jusqu'à récupérer notre main.

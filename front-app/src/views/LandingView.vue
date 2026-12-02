@@ -13,7 +13,8 @@ import bushCastle from '@/asset/bushCastle.webp'
 import only_castle from '@/asset/only_castle.webp'
 import only_background from '@/asset/only_background.webp'
 
-import apiMethods from '@/api'
+import apiMethods from '@/api/appApi'
+import { gamePath } from '@/core/games/registry'
 import type { GameInfo } from '@/types/game'
 import { useActiveGame } from '@/stores/useActiveGame'
 
@@ -124,7 +125,7 @@ onMounted(() => {
           <p class="hero-sub text-white text-center">
             La plateforme de jeu en ligne
           </p>
-          <VButton class="hero-cta rounded-lg text-base" @click="router.push('/tarot_africain/informations')">
+          <VButton class="hero-cta rounded-lg text-base" @click="router.push(gamePath('tarot_africain'))">
             COMMENCER MAINTENANT
           </VButton>
         </div>
@@ -161,7 +162,7 @@ onMounted(() => {
               :description="game.description"
               :tags="game.tags"
               class="game-card"
-              @click="router.push(`${game.url}/informations`)"
+              @click="router.push(gamePath(game.slug))"
             />
           </div>
         </div>
