@@ -1,5 +1,5 @@
 import { ref, shallowRef } from 'vue'
-import { useRouter, type RouteLocationNormalized } from 'vue-router'
+import { useRouter, type RouteLocationNormalized, type RouteLocationRaw } from 'vue-router'
 
 const transitionImporters: Record<string, () => Promise<any>> = {
   split: () => import('@/transitions/template/SplitRowsTransition.vue'),
@@ -18,8 +18,13 @@ export function useRouteTransition() {
 
   const router = useRouter()
 
+  const push = router.push.bind(router)
+  const replace = router.replace.bind(router)
+  router.push = (to: RouteLocationRaw) => (isAnimating.value ? Promise.resolve(undefined) : push(to))
+  router.replace = (to: RouteLocationRaw) => (isAnimating.value ? Promise.resolve(undefined) : replace(to))
+
   router.beforeEach(async (to) => {
-    // Une transition est en cours (ex. clics répétés sur un bouton) : on ignore la navigation
+    // Filet de sécurité (bouton retour du navigateur pendant l'animation…)
     if (isAnimating.value) return false
 
     if (!to.meta.transition) return true
