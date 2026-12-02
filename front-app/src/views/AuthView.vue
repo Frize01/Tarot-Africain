@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import logoEmblem from '@/asset/logo_emblem.webp'
 import { ref } from 'vue'
 
 import Login from '@/components/Login.vue'
@@ -28,7 +29,7 @@ const tab = ref<Tab>('signup')
           <RouterLink to="/" class="absolute -top-10 left-1/2 -translate-x-1/2 sm:-top-12">
             <div class="avatar">
               <div class="w-20 h-20 rounded-full ring ring-base-100 ring-offset-base-100 ring-offset-2 shadow-2xl">
-                <img src="https://img.daisyui.com/images/store/large/auth/auth@2-4.webp" alt="Logo" />
+                <img :src="logoEmblem" alt="Carte sur table" />
               </div>
             </div>
           </RouterLink>

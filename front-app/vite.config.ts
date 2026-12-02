@@ -11,13 +11,14 @@ export default defineConfig({
     vueDevTools(),
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['favicon.ico', 'apple-touch-icon.png', 'masked-icon.svg'],
+      includeAssets: ['favicon.ico', 'apple-touch-icon.png'],
       manifest: {
-        name: 'Tarot Africain',
-        short_name: 'TA',
-        description: 'Application web proposant différents jeux dont le tarot africain',
-        theme_color: '#050505',
-        background_color: '#050505',
+        name: 'Carte sur table',
+        short_name: 'Carte sur table',
+        description: 'Jeux de cartes à plusieurs, dont le Tarot Africain',
+        lang: 'fr',
+        theme_color: '#120201',
+        background_color: '#120201',
         display: 'standalone',
         icons: [
           {
@@ -31,10 +32,11 @@ export default defineConfig({
             type: 'image/png'
           },
           {
-            src: 'pwa-512x512.png',
+            // Marges élargies : Android découpe l'icône (cercle, goutte…) sans rogner l'emblème
+            src: 'pwa-maskable-512x512.png',
             sizes: '512x512',
             type: 'image/png',
-            purpose: 'any maskable'
+            purpose: 'maskable'
           }
         ]
       },

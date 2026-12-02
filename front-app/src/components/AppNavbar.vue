@@ -9,7 +9,7 @@ import VInput from '@/components/VInput.vue'
 import { useAuth } from '@/composables/useAuth'
 import apiMethods from '@/api'
 
-import logo from '@/asset/logo_app.webp'
+import logoEmblem from '@/asset/logo_emblem.webp'
 
 const { isLoggedIn, isGuest, isAuthenticated, user, logoutUser } = useAuth()
 const router = useRouter()
@@ -114,10 +114,10 @@ onUnmounted(() => {
           </ul>
         </div>
 
-        <RouterLink to="/" class="btn btn-ghost text-xl text-white normal-case">LOGO</RouterLink>
-        <!-- <RouterLink to="/" class="flex items-center gap-2">
-          <img :src="logo" alt="Logo" class="h-32 w-48" />
-        </RouterLink> -->
+        <RouterLink to="/" class="btn btn-ghost gap-2 px-2 text-white normal-case" aria-label="Carte sur table — accueil">
+          <img :src="logoEmblem" alt="" class="h-9 w-9 rounded-full" />
+          <span class="text-lg font-bold tracking-wide">Carte sur table</span>
+        </RouterLink>
 
       </div>
 
