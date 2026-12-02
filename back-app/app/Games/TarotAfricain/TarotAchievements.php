@@ -85,4 +85,10 @@ class TarotAchievements implements AchievementSet
 
         return false;
     }
+
+    /** Titres seuls (sans succès) : voir AchievementSet. */
+    public function titles(): array
+    {
+        return [];
+    }
 }

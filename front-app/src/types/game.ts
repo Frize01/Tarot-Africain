@@ -45,6 +45,8 @@ export interface PlayerTitle {
   earned: boolean
   /** succès qui le débloque */
   from: string | null
+  /** titre sans succès : comment l'obtenir */
+  how: string | null
 }
 
 export interface MyAchievements {

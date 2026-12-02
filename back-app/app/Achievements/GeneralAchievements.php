@@ -44,4 +44,13 @@ class GeneralAchievements implements AchievementSet
             ],
         ];
     }
+
+    /** Titres seuls (sans succès) : voir AchievementSet. */
+    public function titles(): array
+    {
+        return [
+            // attribué à la main aux bêta-testeurs (titles:grant ou SQL, voir README)
+            ['code' => 'beta_tester', 'label' => "L'Immortel", 'description' => 'Réservé aux bêta-testeurs'],
+        ];
+    }
 }

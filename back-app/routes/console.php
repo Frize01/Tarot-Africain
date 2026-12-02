@@ -158,3 +158,28 @@ Artisan::command('stats:rebuild', function (
 
     $this->info(count($rooms) . ' partie(s) rejouée(s), ' . DB::table('player_stats')->count() . ' ligne(s) de compteurs.');
 })->purpose("Reconstruit les compteurs des joueurs et attribue les succès à partir de l'historique");
+
+/*
+ | Titres attribués à la main (titres seuls sans condition, cf. AchievementSet::titles()).
+ |   php artisan titles:grant joueur@mail.fr pioneer
+ |   php artisan titles:revoke joueur@mail.fr pioneer
+ */
+Artisan::command('titles:grant {email} {code}', function (\App\Achievements\AchievementService $achievements) {
+    $user = User::where('email', $this->argument('email'))->first();
+    if (!$user) {
+        $this->error('Aucun joueur avec cet email.');
+        return 1;
+    }
+    $added = $achievements->grantTitleByCode($user, $this->argument('code'));
+    $this->info($added ? "Titre attribué à {$user->firstname}." : "{$user->firstname} avait déjà ce titre.");
+})->purpose('Attribue un titre à un joueur');
+
+Artisan::command('titles:revoke {email} {code}', function (\App\Achievements\AchievementService $achievements) {
+    $user = User::where('email', $this->argument('email'))->first();
+    if (!$user) {
+        $this->error('Aucun joueur avec cet email.');
+        return 1;
+    }
+    $removed = $achievements->revokeTitleByCode($user, $this->argument('code'));
+    $this->info($removed ? "Titre retiré à {$user->firstname}." : "{$user->firstname} n'avait pas ce titre.");
+})->purpose('Retire un titre à un joueur');
