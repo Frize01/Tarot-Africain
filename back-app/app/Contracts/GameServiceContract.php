@@ -11,4 +11,5 @@ interface GameServiceContract
     public function playCard(string $roomId, string $playerId, int $cardId, ?int $excuseValue): void;
     public function playerView(string $roomId, string $playerId): ?array;
     public function autoPlay(string $roomId, int $turnSeq): void;
+    public function onPlayerAway(string $roomId, string $playerId): void;
 }

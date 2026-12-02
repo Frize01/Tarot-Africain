@@ -1,9 +1,14 @@
 <?php
 
+use App\Enums\RoomStatus;
+use App\Models\Room;
 use App\Models\User;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Broadcast;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schedule;
 
 Artisan::command('inspire', function () {
@@ -40,3 +45,79 @@ Artisan::command('guests:prune {--days=30} {--dry-run}', function () {
 })->purpose('Supprime les comptes invités inactifs et sans historique');
 
 Schedule::command('guests:prune')->daily();
+
+/*
+ | Suppression des rooms que plus personne n'occupe.
+ | On demande à Reverb la liste des canaux occupés : une room est « habitée » tant que
+ | quelqu'un est abonné à l'un de ses canaux (lobby.{id}, table.{id} ou game.{id}).
+ | Pour ne pas supprimer une room pendant un simple refresh / changement de page,
+ | elle doit être vue vide à deux passages espacés d'au moins {grace} secondes.
+ | Si Reverb ne répond pas, on ne supprime RIEN (on ne sait pas qui est connecté).
+ |  - salon d'attente : joueurs détachés puis room supprimée (comme quand l'hôte ferme) ;
+ |  - partie en cours : suppression douce (SoftDeletes) → l'historique reste en base
+ |    et l'IA s'arrête (les jobs ne trouvent plus la room).
+ */
+Artisan::command('rooms:prune-empty {--grace=120} {--dry-run}', function () {
+    if (config('broadcasting.default') !== 'reverb') {
+        $this->warn('Broadcast ≠ reverb : impossible de savoir qui est connecté, rien à faire.');
+        return;
+    }
+
+    try {
+        $occupied = array_keys(Broadcast::connection('reverb')->getPusher()->getChannels()->channels);
+    } catch (\Throwable $e) {
+        Log::warning('rooms:prune-empty : Reverb injoignable (' . $e->getMessage() . '), aucune suppression.');
+        $this->error('Reverb injoignable, aucune suppression.');
+        return;
+    }
+
+    // "presence-lobby.<id>" / "presence-table.<id>" / "game.<id>" → <id>
+    $busy = [];
+    foreach ($occupied as $name) {
+        if (preg_match('/^(?:presence-|private-)?(?:lobby|table|game)\.(.+)$/', $name, $m)) {
+            $busy[$m[1]] = true;
+        }
+    }
+
+    $grace   = (int) $this->option('grace');
+    $dryRun  = (bool) $this->option('dry-run');
+    $deleted = 0;
+
+    Room::whereIn('status', [RoomStatus::Waiting, RoomStatus::Ready, RoomStatus::Starting])
+        ->where('created_at', '<', now()->subSeconds($grace))
+        ->get()
+        ->each(function (Room $room) use ($busy, $grace, $dryRun, &$deleted) {
+            $key = "room:{$room->id}:empty_since";
+
+            if (isset($busy[$room->id])) {
+                Cache::forget($key);
+                return;
+            }
+
+            $since = Cache::get($key);
+            if ($since === null) {
+                Cache::put($key, now()->timestamp, now()->addHour());
+                return; // 1er constat : on attend un passage suivant
+            }
+            if (now()->timestamp - $since < $grace) {
+                return;
+            }
+
+            if ($dryRun) {
+                $this->line("[dry-run] {$room->code} ({$room->status->value}) serait supprimée.");
+                return;
+            }
+
+            if ($room->status !== RoomStatus::Starting) {
+                $room->players()->detach();
+            }
+            $room->delete();
+            Cache::forget($key);
+            $deleted++;
+            Log::info("rooms:prune-empty : room {$room->code} ({$room->status->value}) supprimée, plus personne de connecté.");
+        });
+
+    $this->info("{$deleted} room(s) vide(s) supprimée(s).");
+})->purpose('Supprime les rooms où plus aucun joueur n\'est connecté');
+
+Schedule::command('rooms:prune-empty')->everyMinute()->withoutOverlapping();

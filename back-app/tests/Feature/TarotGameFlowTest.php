@@ -493,3 +493,68 @@ it("refuse de détruire une partie déjà lancée", function () {
     test()->deleteJson("/api/rooms/{$game->id}")->assertStatus(409);
     expect($game->fresh()->players()->count())->toBe(3);
 });
+
+it("donne 5 s à l'IA quand le joueur courant quitte l'écran, 20 s sinon", function () {
+    $users = makeUsers(3);
+    $byId  = collect($users)->keyBy(fn ($u) => (string) $u->id)->all();
+    $room  = setupRoom($users);
+
+    as_($users[0]);
+    $this->postJson("/api/rooms/{$room->id}/dealer")->assertOk();
+    dealAll($room, $users);
+
+    $s = state($room);
+    expect($s['phase'])->toBe('announcing')
+        ->and($s['turnDeadline'] - $s['turnStartsAt'])->toBe(20_000);
+
+    // Le joueur dont c'est le tour quitte l'écran → son tour est relancé à 5 s
+    $cur = (string) orderedPlayers($room)[$s['currentPlayerIndex']]->id;
+    as_($byId[$cur]);
+    $this->postJson("/api/rooms/{$room->id}/presence", ['away' => true])->assertOk();
+
+    $s2 = state($room);
+    expect($s2['turnSeq'])->toBe($s['turnSeq'] + 1)
+        ->and($s2['turnDeadline'] - $s2['turnStartsAt'])->toBe(5_000);
+});
+
+it('supprime les rooms où plus personne n\'est connecté', function () {
+    $users   = makeUsers(9);
+    $busy    = setupRoom(array_slice($users, 0, 3), start: false);
+    $empty   = setupRoom(array_slice($users, 3, 3), start: false);
+    $started = setupRoom(array_slice($users, 6, 3));
+
+    config(['broadcasting.default' => 'reverb']);
+    Illuminate\Support\Facades\Broadcast::shouldReceive('connection->getPusher->getChannels')
+        ->andReturn((object) ['channels' => ["presence-lobby.{$busy->id}" => new stdClass()]]);
+
+    $this->travel(3)->minutes();
+    $this->artisan('rooms:prune-empty')->assertSuccessful();
+    // 1er passage : simple constat, rien n'est supprimé (un refresh ne doit pas tuer la room)
+    expect(Room::count())->toBe(3);
+
+    $this->travel(3)->minutes();
+    $this->artisan('rooms:prune-empty')->assertSuccessful();
+
+    expect(Room::find($busy->id))->not->toBeNull()
+        ->and(Room::find($empty->id))->toBeNull()
+        ->and($empty->players()->count())->toBe(0)
+        // partie en cours : suppression douce, l'historique des joueurs reste
+        ->and(Room::find($started->id))->toBeNull()
+        ->and(Room::withTrashed()->find($started->id))->not->toBeNull()
+        ->and($started->players()->count())->toBe(3);
+});
+
+it("ne supprime rien si Reverb ne répond pas", function () {
+    $room = setupRoom(makeUsers(3), start: false);
+
+    config(['broadcasting.default' => 'reverb']);
+    Illuminate\Support\Facades\Broadcast::shouldReceive('connection->getPusher->getChannels')
+        ->andThrow(new RuntimeException('down'));
+
+    $this->travel(10)->minutes();
+    $this->artisan('rooms:prune-empty');
+    $this->travel(10)->minutes();
+    $this->artisan('rooms:prune-empty');
+
+    expect(Room::find($room->id))->not->toBeNull();
+});

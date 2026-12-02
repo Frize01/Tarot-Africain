@@ -6,6 +6,8 @@
  * et émet ses actions (annonce / jeu) vers le store, exactement comme la vue 2D.
  */
 import { reactive, ref, computed, watchEffect } from 'vue'
+import { useRouter } from 'vue-router'
+import { useToast } from 'vue-toastification'
 import type { GameState, CardId } from './types'
 import { useGameStore } from '../../stores/useGameStore'
 import { useLobbyStore } from '../../stores/useLobbyStore'
@@ -34,6 +36,8 @@ export function useTarotStoreGame() {
   const store = useGameStore()
   const lobby = useLobbyStore()
   const activeGame = useActiveGame()
+  const router = useRouter()
+  const toast = useToast()
 
   // Regard synchronisé : la tête de chaque avatar suit le regard réel du joueur (souris / doigt).
   // Les sièges de la scène 3D suivent l'ordre de store.players.
@@ -195,7 +199,14 @@ export function useTarotStoreGame() {
     }
 
     const ok = await store.hydrate(roomCode)
-    if (!ok) return
+    if (!ok) {
+      // Partie introuvable (supprimée faute de joueurs connectés, ou terminée) :
+      // on oublie la reprise et on revient à l'accueil au lieu d'afficher une table vide.
+      activeGame.clear()
+      toast.info("Cette partie n'existe plus.")
+      router.replace('/')
+      return
+    }
 
     markPresentAndResumable(roomCode)
     lookSync.start()

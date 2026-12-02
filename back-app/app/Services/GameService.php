@@ -10,7 +10,7 @@ use App\Events\{
 };
 use App\Jobs\{BroadcastNextDealer, TurnTimeout};
 use App\Models\{GameLog, GameState, Room};
-use Illuminate\Support\Facades\{Cache, Log};
+use Illuminate\Support\Facades\{Broadcast, Cache, DB, Log};
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
 
@@ -123,7 +123,11 @@ class GameService implements GameServiceContract
     {
         $now      = now()->getTimestampMs();
         $startsAt = $now + $delaySeconds * 1000;
-        $deadline = $startsAt + config('game.turn_seconds', 20) * 1000;
+        // Joueur absent : l'IA joue vite (3 s) ; joueur présent : il garde son temps de réflexion (20 s)
+        $seconds  = $this->isCurrentPlayerAway($roomId, $state)
+            ? config('game.away_turn_seconds', 3)
+            : config('game.turn_seconds', 20);
+        $deadline = $startsAt + $seconds * 1000;
 
         $state['turnSeq']      = ($state['turnSeq'] ?? 0) + 1;
         $state['turnStartsAt'] = $startsAt;
@@ -135,6 +139,68 @@ class GameService implements GameServiceContract
         // +1 s de marge : le job ne doit pas passer avant l'échéance (sinon il ne fait rien)
         TurnTimeout::dispatch($roomId, $state['turnSeq'])
             ->delay(now()->addMilliseconds($deadline - $now + 1000));
+    }
+
+    /** Id du joueur à l'index courant (mêmes index que formatPlayers : tri par position). */
+    private function currentPlayerId(string $roomId, array $state): ?string
+    {
+        $id = DB::table('room_player')->where('room_id', $roomId)
+            ->orderBy('position')->pluck('user_id')
+            ->get($state['currentPlayerIndex'] ?? -1);
+
+        return $id === null ? null : (string) $id;
+    }
+
+    /**
+     * Le joueur courant est-il absent ? Soit il a quitté l'écran de jeu (« away », cf. RoomController),
+     * soit il n'est plus abonné au canal de présence de la table (onglet fermé, réseau coupé).
+     * En cas de doute (Reverb injoignable), on le considère présent : il garde son temps normal.
+     */
+    private function isCurrentPlayerAway(string $roomId, array $state): bool
+    {
+        $playerId = $this->currentPlayerId($roomId, $state);
+        if ($playerId === null) {
+            return false;
+        }
+
+        if (in_array($playerId, Cache::get("room:{$roomId}:away", []), true)) {
+            return true;
+        }
+
+        if (config('broadcasting.default') !== 'reverb') {
+            return false;
+        }
+
+        try {
+            $users = Broadcast::connection('reverb')->getPusher()
+                ->getPresenceUsers("presence-table.{$roomId}")->users ?? [];
+            $connected = array_map(fn ($u) => (string) $u->id, $users);
+
+            return !in_array($playerId, $connected, true);
+        } catch (\Throwable) {
+            return false;
+        }
+    }
+
+    /**
+     * Un joueur vient de quitter l'écran : si c'est à lui de jouer, on raccourcit son tour
+     * (relance du minuteur à 3 s) au lieu de faire attendre les autres jusqu'au bout des 20 s.
+     */
+    public function onPlayerAway(string $roomId, string $playerId): void
+    {
+        try {
+            $this->withGameLock($roomId, function () use ($roomId, $playerId) {
+                $state = Cache::get($this->cacheKey($roomId));
+                if ($state === null
+                    || !in_array($state['phase'] ?? null, ['announcing', 'playing'], true)
+                    || $this->currentPlayerId($roomId, $state) !== $playerId) {
+                    return;
+                }
+                $this->startTurn($roomId, $state);
+            });
+        } catch (\Illuminate\Contracts\Cache\LockTimeoutException) {
+            // une action est en cours : le prochain tour tiendra compte de l'absence
+        }
     }
 
     /** Le tour $turnSeq est-il toujours en cours et son délai dépassé ? */
@@ -153,6 +219,11 @@ class GameService implements GameServiceContract
         // 1re vérification sans verrou : en file « sync » (tests), le job est exécuté
         // pendant l'action qui l'a programmé, donc verrou déjà pris → on sort tout de suite.
         if (!$this->isTurnExpired($roomId, $turnSeq)) {
+            return;
+        }
+
+        // Room supprimée entre-temps (ex. plus personne de connecté, cf. rooms:prune-empty) : l'IA s'arrête
+        if (!Room::whereKey($roomId)->exists()) {
             return;
         }
 

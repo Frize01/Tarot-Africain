@@ -10,6 +10,8 @@ return [
 
     // Minuteur de tour : au-delà, l'IA (TarotBot) joue à la place du joueur absent.
     'turn_seconds' => 20,
+    // Joueur absent (écran quitté, onglet fermé) : l'IA joue à sa place au bout de ce délai.
+    'away_turn_seconds' => 5,
     // Pause d'affichage du pli terminé côté front avant que le gagnant ne rejoue.
     'trick_display_seconds' => 2,
 

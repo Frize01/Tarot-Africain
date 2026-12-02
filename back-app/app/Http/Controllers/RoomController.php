@@ -192,6 +192,10 @@ class RoomController extends Controller
 
         broadcast(new PlayerPresenceChanged((string) $room->id, $userId, $away));
 
+        if ($away) {
+            $this->gameService->onPlayerAway((string) $room->id, $userId);
+        }
+
         return response()->json(['away' => $set]);
     }
 }
