@@ -9,6 +9,7 @@
 
 
   import apiMethods from '@/api'
+  import { markSessionFresh } from '@/api/session'
 
   const { loginUser } = useAuth()
 
@@ -27,6 +28,7 @@
 
     if (result.success) {
       loginUser(result.data.user);
+      markSessionFresh();
       router.push('/');
     } else {
       errorMessage.value = result.message;

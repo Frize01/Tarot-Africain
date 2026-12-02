@@ -15,6 +15,9 @@ use App\Http\Controllers\TarotAfricainController;
 
 Route::middleware('auth:sanctum')->group(function () {
 
+    // Utilisateur de la session courante : le front s'en sert pour vérifier que la session est encore valide
+    Route::get('/user', [AuthController::class, 'me']);
+
     // Profil / sécurité
     Route::put('/profile', [ProfileController::class, 'update']);
     Route::put('/password', [ProfileController::class, 'updatePassword']);
@@ -45,7 +48,8 @@ Route::get('/games/{id}', [GameController::class, 'getGameDetails']);
 // Route::get('/rooms/tarot_africain/available', [GameController::class, 'getAvailableAfricanTarotRooms']);
 Route::get('/rooms/{game}/available-rooms/{room:id?}', [RoomController::class, 'getAvailableRooms']);
 
-Route::post('/register', [AuthController::class, 'register']);
-Route::post('/login', [AuthController::class, 'login']);
-Route::post('/guest', [AuthController::class, 'guest']);
+// Limites par IP : contre le test de mots de passe en boucle et la création de comptes / invités en masse
+Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:10,1');
+Route::post('/register', [AuthController::class, 'register'])->middleware('throttle:5,1');
+Route::post('/guest', [AuthController::class, 'guest'])->middleware('throttle:10,1');
 Route::post('/logout', [AuthController::class, 'logout']);

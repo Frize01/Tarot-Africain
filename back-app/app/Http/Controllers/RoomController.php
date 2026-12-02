@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Room;
+use App\Enums\RoomStatus;
 use App\Contracts\GameServiceContract;
 use App\Events\PlayerJoined;
 use App\Events\GameStarted;
@@ -54,10 +55,24 @@ class RoomController extends Controller
         return response()->json(['message' => 'Salle rendue publique']);
     }
 
+    /**
+     * Retire le joueur des salons d'ATTENTE où il se trouvait (un seul lobby à la fois).
+     * Surtout pas des parties en cours ou terminées : les joueurs y sont repérés par leur position,
+     * en retirer un décale tout le monde (l'IA plantait sur « Undefined array key »)
+     * et effacerait le joueur de l'historique. Une partie quittée continue avec l'IA à sa place.
+     */
+    private function leaveOtherLobbies(int $userId): void
+    {
+        DB::table('room_player')
+            ->where('user_id', $userId)
+            ->whereIn('room_id', Room::where('status', RoomStatus::Waiting)->select('id'))
+            ->delete();
+    }
+
     public function create(Request $request) {
         $user = $request->user();
 
-        DB::table('room_player')->where('user_id', $user->id)->delete();
+        $this->leaveOtherLobbies($user->id);
 
         $room = Room::create([
             'code' => strtoupper(Str::random(6)),
@@ -86,7 +101,7 @@ class RoomController extends Controller
             return response()->json($room->load('players'));
         }
 
-        DB::table('room_player')->where('user_id', $user->id)->delete();
+        $this->leaveOtherLobbies($user->id);
 
         $room->players()->attach($user->id, [
             'position' => $room->players()->count(),
@@ -123,6 +138,11 @@ class RoomController extends Controller
         $isHost = $room->players()->where('user_id', $user->id)->wherePivot('is_host', true)->exists();
         if (!$isHost) {
             return response()->json(['message' => 'Seul le host peut détruire ce salon'], 403);
+        }
+
+        // Une partie lancée ne se détruit pas (ex. l'hôte qui quitte le lobby au moment du lancement)
+        if ($room->status !== RoomStatus::Waiting) {
+            return response()->json(['message' => 'La partie a déjà commencé.'], 409);
         }
 
         $room->players()->detach();

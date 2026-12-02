@@ -2,6 +2,8 @@ import { ref } from 'vue'
 import apiMethods from '@/api'
 import { useAuth } from '@/composables/useAuth'
 import { useToast } from 'vue-toastification'
+import router from '@/router'
+import { markSessionFresh, verifySession } from '@/api/session'
 
 /**
  * Identité "invité" — permet de jouer sans compte.
@@ -15,11 +17,20 @@ const submitting = ref(false)
 let resolver: ((ok: boolean) => void) | null = null
 
 export function useGuestIdentity() {
-  const { isLoggedIn, loginUser } = useAuth()
+  const { isLoggedIn, isGuest, loginUser } = useAuth()
   const toast = useToast()
 
-  function ensureIdentity(): Promise<boolean> {
-    if (isLoggedIn.value) return Promise.resolve(true)
+  async function ensureIdentity(): Promise<boolean> {
+    if (isLoggedIn.value) {
+      const wasGuest = isGuest.value
+      // check localstorage and session validity
+      if (await verifySession()) return true
+      if (!wasGuest) {
+        toast.warning('Ta session a expiré, reconnecte-toi pour continuer.')
+        router.push('/auth')
+        return false
+      }
+    }
     firstname.value = ''
     showModal.value = true
     return new Promise((resolve) => {
@@ -40,6 +51,7 @@ export function useGuestIdentity() {
       const res = await apiMethods.guestLogin(name)
       if (res.success) {
         loginUser(res.data.user)
+        markSessionFresh()
         showModal.value = false
         resolver?.(true)
         resolver = null

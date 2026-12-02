@@ -156,14 +156,10 @@ async function handleLogout() {
   if (loggingOut.value) return
   loggingOut.value = true
   try {
-    const result = await apiMethods.logout()
-    if (result.success) {
-      logoutUser()
-      toast.success('À bientôt !')
-      router.push('/')
-    } else {
-      toast.error(result.message || 'Erreur lors de la déconnexion')
-    }
+    await apiMethods.logout()
+    logoutUser()
+    toast.success('À bientôt !')
+    router.push('/')
   } finally {
     loggingOut.value = false
   }

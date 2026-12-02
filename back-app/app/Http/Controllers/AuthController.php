@@ -27,11 +27,19 @@ class AuthController extends Controller
         ]);
 
         Auth::login($user);
+        // Nouvel identifiant de session après connexion (anti fixation de session)
+        $request->session()->regenerate();
 
         return response()->json([
             'success' => true,
             'user' => $user
         ], 201);
+    }
+
+    // Utilisateur de la session courante (401 si la session a expiré)
+    public function me(Request $request)
+    {
+        return response()->json(['user' => $request->user()]);
     }
 
     public function login(Request $request)
@@ -71,7 +79,10 @@ class AuthController extends Controller
             'is_guest'  => true,
         ]);
 
-        Auth::login($user);
+        // « Se souvenir de moi » : un invité n'a pas de mot de passe. Sans ce cookie, il perdrait
+        // son identité (et ses parties en cours) dès que sa session expire.
+        Auth::login($user, true);
+        $request->session()->regenerate();
 
         return response()->json([
             'success' => true,

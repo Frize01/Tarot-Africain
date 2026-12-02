@@ -5,6 +5,7 @@ import './asset/main.css'
 
 import App from './App.vue'
 import router from './router'
+import { verifySession } from './api/session'
 
 import Toast, { POSITION, type PluginOptions } from "vue-toastification"
 import "vue-toastification/dist/index.css"
@@ -25,3 +26,6 @@ app.use(router)
 app.use(Toast, options)
 
 app.mount('#app')
+
+// verify session on app start to avoid showing expired session errors on first request
+verifySession(true)

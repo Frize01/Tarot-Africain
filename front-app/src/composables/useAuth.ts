@@ -1,8 +1,47 @@
 import { ref, computed } from 'vue'
 
-const userState = ref<any>(
-  localStorage.getItem('user') ? JSON.parse(localStorage.getItem('user')!) : null
-)
+/** Utilisateur renvoyé par le back (modèle User, sans mot de passe ni remember_token). */
+export type AuthUser = {
+  id: number
+  firstname: string
+  lastname: string | null
+  email: string | null
+  is_guest: boolean
+  created_at?: string
+  updated_at?: string
+}
+
+/**
+ * Utilisateur connecté (compte ou invité).
+ * Copie locale (localStorage) pour l'affichage immédiat au chargement ; ce n'est qu'un cache :
+ * c'est la session Laravel qui fait foi (cf. api/session.ts → verifySession).
+ */
+function readStored(): AuthUser | null {
+  try {
+    const raw = localStorage.getItem('user')
+    return raw ? JSON.parse(raw) : null
+  } catch {
+    return null
+  }
+}
+
+const userState = ref<AuthUser | null>(readStored())
+
+function setUser(userData: AuthUser) {
+  userState.value = userData
+  try { localStorage.setItem('user', JSON.stringify(userData)) } catch { /* ignore */ }
+}
+
+/** Oublie l'utilisateur côté front (état en mémoire ET localStorage). */
+export function clearUser() {
+  userState.value = null
+  try { localStorage.removeItem('user') } catch { /* ignore */ }
+}
+
+/** Lecture hors composant (intercepteur axios…). */
+export function currentUser(): AuthUser | null {
+  return userState.value
+}
 
 export function useAuth() {
   // isLoggedIn = a une session (invité OU vrai compte) → sert au flux de jeu
@@ -14,22 +53,12 @@ export function useAuth() {
 
   const user = computed(() => userState.value)
 
-  function loginUser(userData: any) {
-    userState.value = userData
-    localStorage.setItem('user', JSON.stringify(userData))
-  }
-
-  function logoutUser() {
-    userState.value = null
-    localStorage.removeItem('user')
-  }
-
   return {
     user,
     isLoggedIn,
     isGuest,
     isAuthenticated,
-    loginUser,
-    logoutUser
+    loginUser: setUser,
+    logoutUser: clearUser,
   }
 }

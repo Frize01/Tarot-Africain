@@ -165,6 +165,13 @@ class GameService implements GameServiceContract
                 $room     = Room::with('players')->findOrFail($roomId);
                 $players  = $this->formatPlayers($room);
                 $state    = $this->getState($roomId);
+
+                // Garde-fou : liste des joueurs incohérente avec l'état (ne devrait plus arriver)
+                if (!isset($players[$state['currentPlayerIndex']])) {
+                    Log::warning("autoPlay {$roomId} : aucun joueur à l'index {$state['currentPlayerIndex']} (" . count($players) . ' joueur(s) dans la room)');
+                    return;
+                }
+
                 $playerId = $players[$state['currentPlayerIndex']]['id'];
                 $hand     = $state['hands'][$playerId] ?? [];
                 $alive    = $this->alivePlayers($players, $state['lives']);

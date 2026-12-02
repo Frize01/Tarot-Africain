@@ -62,6 +62,16 @@ services:
     depends_on:
       - backend
 
+  # Tâches planifiées (nettoyage quotidien des invités inactifs…)
+  scheduler:
+    build: ./back-app
+    container_name: tarot-scheduler
+    command: ["scheduler"]
+    volumes:
+      - ./back-app:/var/www/html
+    depends_on:
+      - backend
+
   # ---------------------------------------------------------------------------
   # Front Vue 3 + Vite (hot reload) -> http://localhost:9999
   # ---------------------------------------------------------------------------

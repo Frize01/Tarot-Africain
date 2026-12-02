@@ -6,6 +6,7 @@
   import { useRouter } from 'vue-router'
   import apiMethods from '@/api'
   import { useAuth } from '@/composables/useAuth'
+  import { markSessionFresh } from '@/api/session'
 
   const { loginUser } = useAuth()
 
@@ -31,14 +32,10 @@
     );
 
     if (result.success) {
-      const loginResult = await apiMethods.login(email.value, password.value, false);
-
-      if (loginResult.success) {
-        loginUser(loginResult.data.user);
-        router.push('/');
-      } else {
-        errorMessage.value = loginResult.message;
-      }
+      // L'inscription ouvre déjà la session côté serveur : pas besoin d'un second login
+      loginUser(result.data.user);
+      markSessionFresh();
+      router.push('/');
     } else {
       errorMessage.value = result.message;
     }

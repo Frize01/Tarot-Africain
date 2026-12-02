@@ -463,3 +463,33 @@ it("joue une partie complète uniquement avec l'IA (aucun coup refusé)", functi
 
     expect($room->fresh()->status->value)->toBe('finished');
 });
+
+// Régression (logs prod « Undefined array key » dans autoPlay) : un joueur qui quitte une partie
+// en cours pour créer / rejoindre un autre salon ne doit pas être retiré de la partie en cours.
+it('garde le joueur dans sa partie en cours quand il crée ou rejoint un autre salon', function () {
+    $users = makeUsers(4);
+    $game  = setupRoom(array_slice($users, 0, 3));
+
+    // P2 crée un nouveau salon, P3 le rejoint
+    as_($users[1]);
+    $other = test()->postJson('/api/rooms', ['game_id' => $GLOBALS['gameId']])->assertCreated()->json();
+    as_($users[2]);
+    test()->postJson("/api/rooms/{$other['code']}/join")->assertOk();
+
+    expect($game->fresh()->players()->count())->toBe(3);
+
+    // En revanche, quitter un salon d'ATTENTE pour un autre retire bien du premier
+    as_($users[3]);
+    test()->postJson("/api/rooms/{$other['code']}/join")->assertOk();
+    $third = test()->postJson('/api/rooms', ['game_id' => $GLOBALS['gameId']])->assertCreated()->json();
+    expect(Room::findOrFail($other['id'])->players()->pluck('users.id')->all())->not->toContain($users[3]->id);
+});
+
+it("refuse de détruire une partie déjà lancée", function () {
+    $users = makeUsers(3);
+    $game  = setupRoom($users);
+
+    as_($users[0]);
+    test()->deleteJson("/api/rooms/{$game->id}")->assertStatus(409);
+    expect($game->fresh()->players()->count())->toBe(3);
+});
