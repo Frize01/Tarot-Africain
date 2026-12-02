@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia'
 import { echo } from '@/api/echo'
 import { useToast } from 'vue-toastification'
+import router from '@/router'
 
 const toast = useToast()
 
@@ -53,6 +54,10 @@ export const useLobbyStore = defineStore('lobby', {
 
         .leaving((user: any) => {
           console.log(`${user.firstname} a quitté le salon.`)
+
+          // L'hôte qui part vers la table au lancement quitte aussi ce canal : ce n'est pas
+          // une fermeture du salon, on ne fait rien (les invités suivent via GameStarted).
+          if (user.isHost && this.status === 'starting') return
 
           if (user.isHost) {
             toast.error("L'hôte a fermé le salon. Vous avez été éjecté.")

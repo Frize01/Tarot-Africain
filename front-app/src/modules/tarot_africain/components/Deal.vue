@@ -1,11 +1,7 @@
 <script setup lang="ts">
 import VButton from '@/components/VButton.vue';
 
-import { useBreakpoint } from '@/composables/useBreakpoint'
-import { useOrientation } from '@/composables/useOrientation'
 
-const { isLandscape } = useOrientation()
-const { isDesktop, isMobile } = useBreakpoint()
 
 defineProps<{
   cardsCount: number

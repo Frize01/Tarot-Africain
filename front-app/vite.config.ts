@@ -13,8 +13,8 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['favicon.ico', 'apple-touch-icon.png'],
       manifest: {
-        name: 'Carte sur table',
-        short_name: 'Carte sur table',
+        name: 'Cartes sur Table',
+        short_name: 'Cartes sur Table',
         description: 'Jeux de cartes à plusieurs, dont le Tarot Africain',
         lang: 'fr',
         theme_color: '#120201',

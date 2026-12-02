@@ -1,0 +1,3 @@
+# Scripts shell toujours en LF : ils tournent sous Linux (VPS, conteneurs Docker).
+# Avec des fins de ligne Windows (CRLF), bash échoue (« $'\r': command not found »).
+*.sh text eol=lf

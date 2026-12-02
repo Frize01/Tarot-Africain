@@ -72,9 +72,8 @@ import MyFelt from '@/modules/components/MyFelt.vue'
 import { useBreakpoint } from '@/composables/useBreakpoint'
 import Avatar from '@/components/Avatar.vue'
 import TrickOnPlaying from '../components/TrickOnPlaying.vue'
-import OpponentHand from '@/modules/components/OpponentHand.vue'
 
-const { isMobile, isPortrait, isDesktop } = useBreakpoint()
+const { isMobile, isPortrait } = useBreakpoint()
 
 const props = defineProps<{
   numPlayers: number

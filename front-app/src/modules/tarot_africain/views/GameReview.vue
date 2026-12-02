@@ -3,8 +3,6 @@ import { ref, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 
 import AppNavbar from '@/components/AppNavbar.vue'
-import AppFooter from '@/components/AppFooter.vue'
-import VButton from '@/components/VButton.vue'
 // import GameLeaderboard from '@/modules/components/Leaderboard.vue'
 import RoomsAvailable from '@/modules/components/RoomsAvailable.vue'
 
@@ -21,8 +19,9 @@ const lobbyStore = useLobbyStore()
 const { ensureIdentity } = useGuestIdentity()
 const toast = useToast()
 import apiMethods from '@/api'
+import type { GameInfo } from '@/types/game'
 
-const game = ref([])
+const game = ref<GameInfo | null>(null)
 const rooms = ref([])
 const gameLoading = ref(true)
 const roomsLoading = ref(true)
@@ -148,7 +147,7 @@ onMounted(() => {
           </template>
 
           <template v-else>
-          <h1 class="font-luckiest text-6xl md:text-8xl leading-none drop-shadow-2xl">{{ game.name }}</h1>
+          <h1 class="font-luckiest text-6xl md:text-8xl leading-none drop-shadow-2xl">{{ game?.name }}</h1>
 
           <div class="flex items-center gap-4 mt-6">
             <span v-for="tag in game?.tags" :key="tag.id"
@@ -159,7 +158,7 @@ onMounted(() => {
             </span>
           </div>
 
-          <p class="mt-8 text-white leading-relaxed italic max-w-xl">{{ game.description }}</p>
+          <p class="mt-8 text-white leading-relaxed italic max-w-xl">{{ game?.description }}</p>
           </template>
 
         </section>

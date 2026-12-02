@@ -1,7 +1,5 @@
 <script setup lang="ts">
-import { useBreakpoint } from '@/composables/useBreakpoint'
 
-const { isMobile, isTablet } = useBreakpoint()
 
 defineProps<{
   value: number | string | null

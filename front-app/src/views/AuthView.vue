@@ -29,7 +29,7 @@ const tab = ref<Tab>('signup')
           <RouterLink to="/" class="absolute -top-10 left-1/2 -translate-x-1/2 sm:-top-12">
             <div class="avatar">
               <div class="w-20 h-20 rounded-full ring ring-base-100 ring-offset-base-100 ring-offset-2 shadow-2xl">
-                <img :src="logoEmblem" alt="Carte sur table" />
+                <img :src="logoEmblem" alt="Cartes sur Table" />
               </div>
             </div>
           </RouterLink>

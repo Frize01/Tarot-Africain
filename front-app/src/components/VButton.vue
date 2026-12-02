@@ -34,8 +34,8 @@ withDefaults(defineProps<Props>(), {
 })
 
 defineSlots<{
-  icon?: () => any
-  default?: () => any
+  icon?: () => unknown
+  default?: () => unknown
 }>()
 </script>
 

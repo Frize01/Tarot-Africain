@@ -4,7 +4,6 @@ import { useGameStore } from '../stores/useGameStore'
 import { useLobbyStore } from '../stores/useLobbyStore'
 import { api } from '@/api/mockApi'
 
-import GameTable from '@/modules/components/GameTable.vue'
 import Test from './test.vue'
 
 import DevControlPanel from '../components/DevControlPanel.vue'

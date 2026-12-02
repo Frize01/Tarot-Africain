@@ -11,7 +11,7 @@ import apiMethods from '@/api'
 
 import logoEmblem from '@/asset/logo_emblem.webp'
 
-const { isLoggedIn, isGuest, isAuthenticated, user, logoutUser } = useAuth()
+const { isLoggedIn, isGuest, user, logoutUser } = useAuth()
 const router = useRouter()
 const search = ref('')
 
@@ -114,9 +114,9 @@ onUnmounted(() => {
           </ul>
         </div>
 
-        <RouterLink to="/" class="btn btn-ghost gap-2 px-2 text-white normal-case" aria-label="Carte sur table — accueil">
+        <RouterLink to="/" class="btn btn-ghost gap-2 px-2 text-white normal-case" aria-label="Cartes sur Table — accueil">
           <img :src="logoEmblem" alt="" class="h-9 w-9 rounded-full" />
-          <span class="hidden whitespace-nowrap text-lg font-bold tracking-wide sm:inline">Carte sur table</span>
+          <span class="hidden whitespace-nowrap text-lg font-bold tracking-wide sm:inline">Cartes sur Table</span>
         </RouterLink>
 
       </div>

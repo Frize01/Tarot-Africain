@@ -14,11 +14,12 @@ import only_castle from '@/asset/only_castle.webp'
 import only_background from '@/asset/only_background.webp'
 
 import apiMethods from '@/api'
+import type { GameInfo } from '@/types/game'
 import { useActiveGame } from '@/stores/useActiveGame'
 
 const activeGame = useActiveGame()
 
-const games = ref([])
+const games = ref<GameInfo[]>([])
 const gamesLoading = ref(true)
 
 const getGames = async () => {
@@ -123,7 +124,7 @@ onMounted(() => {
           <p class="hero-sub text-white text-center">
             La plateforme de jeu en ligne
           </p>
-          <VButton class="hero-cta rounded-lg text-base" @click="router.push('test')">
+          <VButton class="hero-cta rounded-lg text-base" @click="router.push('/tarot_africain/informations')">
             COMMENCER MAINTENANT
           </VButton>
         </div>

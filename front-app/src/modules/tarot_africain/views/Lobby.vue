@@ -8,8 +8,6 @@ import { useAuth } from '@/composables/useAuth'
 import { useGuestIdentity } from '@/composables/useGuestIdentity'
 import { echo } from '@/api/echo'
 
-import AppNavbar from '@/components/AppNavbar.vue'
-import AppFooter from '@/components/AppFooter.vue'
 import QrcodeVue from 'qrcode.vue'
 import DungeonSection from '@/components/DungeonSection.vue'
 import ReturnBtn from '@/components/ReturnBtn.vue'

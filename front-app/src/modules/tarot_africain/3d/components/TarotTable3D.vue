@@ -7,7 +7,7 @@
  * La scène lit l'état de jeu (props.game) à chaque frame et place chaque carte
  * (main, pli en cours, plis gagnés). Elle n'émet qu'un événement : `play`.
  */
-import { ref, reactive, computed, onMounted, onBeforeUnmount } from 'vue'
+import { ref, reactive, onMounted, onBeforeUnmount } from 'vue'
 import * as THREE from 'three'
 import type { GameState } from '../game/types'
 import type { LookSync } from '../game/useLookSync'

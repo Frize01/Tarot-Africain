@@ -102,7 +102,7 @@
 <script setup lang="ts">
 
 
-const props = withDefaults(
+withDefaults(
   defineProps<{
     name?: string
     color?: string
