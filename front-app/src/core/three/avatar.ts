@@ -11,7 +11,7 @@ import { buildRig } from './vendor/secret-table/characters/skeleton'
 import type { CharacterRig } from './vendor/secret-table/characters/skeleton'
 import { BLINK_MS, FaceTexture, blinkLid, nextBlinkDelay } from './vendor/secret-table/characters/face'
 import { SPEC, characterSpec, skinTones } from './vendor/secret-table/characters/spec'
-import type { CharacterSpec, ExpressionName, SkinId } from './vendor/secret-table/characters/spec'
+import type { CharacterSpec, ExpressionName, SkinId, Tier } from './vendor/secret-table/characters/spec'
 
 export const SEAT_OFFSET_Y = SPEC.frame.seatTopWorldY
 const CHANNEL = SPEC.skin.headChannel
@@ -32,7 +32,7 @@ export class Avatar {
   target = { yaw: 0, pitch: 0 }
   private alive = true
 
-  constructor(readonly character: string, readonly skin: SkinId, maxAnisotropy = 8) {
+  constructor(readonly character: string, readonly skin: SkinId, maxAnisotropy = 8, maxTier: Tier = 'standard') {
     this.spec = characterSpec(character)
     this.rig = buildRig(this.spec)
     this.mood = this.spec.face.defaultExpression
@@ -49,12 +49,14 @@ export class Avatar {
     this.root.add(this.rig.root, this.mesh)
     this.mesh.bind(this.rig.skeleton, new Matrix4())
     // §g : qualité « low » d'abord, puis « standard » — toutes deux générées dans un Web Worker
+    // (qualité 3D basse : on s'arrête à « low »)
     loadCharacterGeometry(character, skin, 'low')
       .then((low) => {
         this.applyGeometry(low)
-        return loadCharacterGeometry(character, skin, 'standard')
+        if (maxTier === 'standard') {
+          return loadCharacterGeometry(character, skin, 'standard').then((standard) => this.applyGeometry(standard))
+        }
       })
-      .then((standard) => this.applyGeometry(standard))
   }
 
   private applyGeometry(next: CharacterMesh) {

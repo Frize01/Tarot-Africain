@@ -121,8 +121,8 @@ async function loadStats() {
 
 const stats = computed(() => [
   { key: 'played', label: 'Parties', value: myStats.value?.played ?? 0 },
-  { key: 'wins', label: 'Victoires', value: myStats.value?.wins ?? 0 },
-  { key: 'winRate', label: '% victoires', value: myStats.value?.winRate ?? 0 },
+  { key: 'wins', label: 'Gagnées', value: myStats.value?.wins ?? 0 },
+  { key: 'winRate', label: 'Victoires', value: myStats.value?.winRate ?? 0 },
 ])
 
 const dateFmt = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
@@ -153,7 +153,7 @@ const selectedAchievement = ref<(typeof achievements.value)[number] | null>(null
 
 const fmt = (n: number) => n.toLocaleString('fr-FR')
 
-/* ───────── Navigation (onglets + indicateur glissant) ───────── */
+/* ───────── Navigation (onglets + pastille glissante) ───────── */
 const activeNav = ref('dashboard')
 const nav = [
   { key: 'dashboard', label: 'Aperçu', icon: ['M3 10.5 12 3l9 7.5', 'M5 9v11h5v-6h4v6h5V9'] },
@@ -189,15 +189,24 @@ async function handleLogout() {
   }
 }
 
-/* ───────── Styles partagés (alignés sur la page /auth) ───────── */
-// Verre fumé (comme la navbar transparente) + une seule couleur d'accent : le bleu-gris du ciel du fond (#283946).
-const panel = 'rounded-2xl border border-white/10 bg-neutral-950/55 shadow-2xl shadow-black/40 backdrop-blur-md'
-const tile = 'rounded-xl border border-white/10 bg-white/[0.03]'
-const caption = 'text-[11px] font-medium uppercase tracking-[0.18em] text-neutral-500'
-const label = 'mb-1.5 block text-xs font-medium text-neutral-400'
-const input = 'w-full rounded-md border border-neutral-500/60 bg-transparent px-3.5 py-2.5 text-sm text-white placeholder-neutral-400 outline-none transition focus:border-white'
-const btnPrimary = 'rounded-md bg-white text-sm font-semibold text-neutral-900 transition hover:bg-neutral-200 disabled:cursor-not-allowed disabled:opacity-50'
-const btnOutline = 'rounded-md border border-neutral-500/60 text-xs font-semibold text-white transition hover:border-white hover:bg-white hover:text-neutral-900'
+/* ───────── Onglets en éventail (main de cartes) ───────── */
+function fanStyle(i: number) {
+  const mid = (nav.length - 1) / 2
+  if (i === activeIndex.value) return { transform: 'translateY(-14px) rotate(0deg)', zIndex: 10 }
+  return {
+    transform: `translateY(${Math.abs(i - mid) * 5}px) rotate(${(i - mid) * 6}deg)`,
+    zIndex: nav.length - Math.abs(Math.round(i - mid)),
+  }
+}
+
+/* ───────── Styles partagés (univers « Cartes sur Table ») ─────────
+   Matières plutôt qu'interface : carte à jouer en parchemin, table en bois + tapis bleu nuit,
+   sceaux de cire, blasons, boutons « jeu vidéo » épais qui s'enfoncent au clic.        */
+const display = 'font-display' // ⚠️ remplace par la classe de la police du titre du hero
+const inkLabel = 'mb-1 block text-[11px] font-bold uppercase tracking-[0.18em] text-[#8a5a2b]'
+const inkInput = 'w-full border-0 border-b-2 border-dashed border-[#b8925f] bg-transparent px-1 py-2 text-base font-semibold text-[#2b1d0e] placeholder-[#a88a63] outline-none transition focus:border-solid focus:border-[#7a4a1f]'
+const btnGold = 'rounded-xl border-b-4 border-[#9a5a1c] bg-[#f2a65a] px-6 py-3 text-sm font-black uppercase tracking-wider text-[#2a1606] shadow-[0_6px_14px_-4px_rgba(0,0,0,0.6)] transition hover:brightness-110 active:translate-y-[3px] active:border-b disabled:pointer-events-none disabled:opacity-40'
+const btnNight = 'rounded-xl border-b-4 border-black/70 bg-[#1f2a3a] px-6 py-3 text-sm font-black uppercase tracking-wider text-white shadow-[0_6px_14px_-4px_rgba(0,0,0,0.6)] transition hover:bg-[#26344a] active:translate-y-[3px] active:border-b'
 </script>
 
 <template>
@@ -208,257 +217,317 @@ const btnOutline = 'rounded-md border border-neutral-500/60 text-xs font-semibol
     <img :src="only_background" alt="" class="absolute inset-0 h-full w-full object-cover object-bottom" />
     <img :src="only_castle" alt="" class="absolute inset-0 h-full w-full object-cover object-bottom brightness-75" />
     <img :src="bushCastle" alt="" class="absolute inset-0 h-full w-full object-cover object-bottom brightness-10" />
+    <div class="absolute inset-0 bg-gradient-to-b from-transparent via-[#0d1420]/20 to-[#05080d]/80" />
   </div>
 
   <main class="relative min-h-screen text-white">
-    <div class="mx-auto max-w-4xl px-3 pb-16 pt-20 sm:px-4 sm:pt-24">
-      <div :class="panel" class="overflow-hidden">
+    <div class="mx-auto grid max-w-6xl items-start gap-8 px-3 pb-20 pt-24 sm:px-6 sm:pt-28 lg:grid-cols-[300px_1fr] lg:gap-10">
 
-        <!-- ═════════ En-tête profil ═════════ -->
-        <header class="relative">
-          <!-- Bande de couverture : trame de points + léger dégradé -->
-          <div
-            class="h-20 bg-[radial-gradient(rgba(255,255,255,0.10)_1px,transparent_1px)] bg-[length:14px_14px] sm:h-28"
-            aria-hidden="true"
-          >
-            <div class="h-full w-full bg-[radial-gradient(ellipse_at_top_left,rgba(74,106,133,0.45),transparent_60%)]" />
-          </div>
+      <!-- ═════════ La carte du joueur ═════════ -->
+      <aside class="lg:sticky lg:top-28">
+        <div class="player-card group relative mx-auto w-full max-w-[250px] -rotate-2 rounded-[22px] p-2 transition duration-300 hover:rotate-0 sm:max-w-[290px]">
+          <div class="parchment relative flex aspect-[5/7] flex-col items-center rounded-[16px] border-2 border-[#b5823f] px-4 pb-4 pt-9 text-[#2b1d0e]">
+            <!-- Coins façon carte à jouer -->
+            <div class="absolute left-2.5 top-2 flex flex-col items-center leading-none text-[#8a2f22]">
+              <span :class="display" class="text-lg">{{ initials }}</span><span class="text-sm">♥</span>
+            </div>
+            <div class="absolute bottom-2 right-2.5 flex rotate-180 flex-col items-center leading-none text-[#8a2f22]">
+              <span :class="display" class="text-lg">{{ initials }}</span><span class="text-sm">♥</span>
+            </div>
 
-          <!-- Déconnexion -->
-          <button
-            class="absolute right-3 top-3 flex items-center gap-2 rounded-full border border-white/10 bg-black/30 px-3 py-1.5 text-xs font-semibold text-neutral-300 backdrop-blur transition hover:border-red-400/40 hover:text-red-300 disabled:opacity-50"
-            :disabled="loggingOut"
-            aria-label="Déconnexion"
-            @click="handleLogout"
-          >
-            <span v-if="loggingOut" class="h-3.5 w-3.5 animate-spin rounded-full border-2 border-current border-r-transparent" aria-hidden="true" />
-            <svg v-else viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-3.5 w-3.5">
-              <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" /><path d="m16 17 5-5-5-5" /><path d="M21 12H9" />
-            </svg>
-            <span class="hidden sm:inline">{{ loggingOut ? 'Déconnexion…' : 'Déconnexion' }}</span>
-          </button>
-
-          <div class="-mt-10 flex flex-col gap-5 px-4 pb-5 sm:-mt-12 sm:flex-row sm:items-end sm:justify-between sm:px-8 sm:pb-6">
-            <!-- Identité -->
-            <div class="flex items-end gap-4">
-              <div class="grid h-20 w-20 shrink-0 place-items-center rounded-2xl border border-[#5b7d99]/50 bg-neutral-900 bg-gradient-to-br from-[#3d5a73]/80 via-[#283946]/40 to-transparent text-2xl font-bold tracking-tight text-white shadow-xl shadow-black/40 sm:h-24 sm:w-24 sm:text-3xl">
+            <!-- Emblème -->
+            <div class="rounded-full bg-gradient-to-br from-[#f8d594] via-[#c98a35] to-[#6e4219] p-[3px] shadow-lg shadow-black/40">
+              <div :class="display" class="grid h-20 w-20 place-items-center rounded-full bg-[radial-gradient(circle_at_30%_25%,#2b3a4f,#111924_70%)] text-3xl text-[#f6c27f] sm:h-24 sm:w-24 sm:text-4xl">
                 {{ initials }}
-              </div>
-              <div class="min-w-0 pb-1">
-                <p :class="caption">Mon compte</p>
-                <h1 class="truncate text-2xl font-bold leading-tight tracking-tight sm:text-3xl">{{ fullName }}</h1>
-                <!-- Titre du joueur -->
-                <p class="mt-0.5 truncate text-sm text-[#a9c2d6]">Chevalier des Cartes</p>
               </div>
             </div>
 
-            <!-- Statistiques : grands chiffres, séparateurs fins -->
-            <dl class="grid grid-cols-3 divide-x divide-white/10 rounded-xl border border-white/10 sm:min-w-[300px]">
-              <div v-for="s in stats" :key="s.key" class="px-3 py-2.5 text-center">
-                <dd class="text-xl font-bold tabular-nums sm:text-2xl">{{ fmt(s.value) }}</dd>
-                <dt class="mt-0.5 text-[10px] font-medium uppercase tracking-wider text-neutral-400">{{ s.label }}</dt>
+            <h1 :class="display" class="mt-3 w-full truncate text-center text-2xl leading-tight sm:text-3xl">{{ fullName }}</h1>
+            <p class="text-sm italic text-[#7a5530]">Chevalier des Cartes</p>
+
+            <div class="my-3 flex w-full items-center gap-2 text-[#b5823f]" aria-hidden="true">
+              <span class="h-px flex-1 bg-current" /><span class="text-xs">♦</span><span class="h-px flex-1 bg-current" />
+            </div>
+
+            <dl class="grid w-full grid-cols-3 text-center">
+              <div v-for="s in stats" :key="s.key">
+                <dd :class="display" class="text-xl tabular-nums sm:text-2xl">{{ fmt(s.value) }}{{ s.key === 'winRate' ? '%' : '' }}</dd>
+                <dt class="text-[10px] font-bold uppercase tracking-wider text-[#8a5a2b]">{{ s.label }}</dt>
               </div>
             </dl>
-          </div>
 
-          <!-- ═════════ Onglets avec indicateur glissant ═════════ -->
-          <nav class="relative grid grid-cols-4 border-y border-white/10" aria-label="Sections du compte">
-            <span
-              class="absolute bottom-0 left-0 h-0.5 w-1/4 bg-[#6f93b0] transition-transform duration-300 ease-out"
-              :style="{ transform: `translateX(${activeIndex * 100}%)` }"
-              aria-hidden="true"
-            />
             <button
-              v-for="item in nav"
-              :key="item.key"
-              class="flex min-w-0 flex-col items-center justify-center gap-1 py-3 text-[11px] font-semibold transition-colors sm:flex-row sm:gap-2 sm:text-sm"
-              :class="activeNav === item.key ? 'text-white' : 'text-neutral-400 hover:text-neutral-200'"
-              :aria-current="activeNav === item.key ? 'page' : undefined"
-              @click="selectNav(item.key)"
+              class="mt-auto flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#8a5a2b] underline-offset-4 transition hover:text-[#8a2f22] hover:underline disabled:opacity-50"
+              :disabled="loggingOut"
+              @click="handleLogout"
             >
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4 shrink-0">
-                <path v-for="(d, i) in item.icon" :key="i" :d="d" />
-              </svg>
-              <span class="truncate">{{ item.label }}</span>
+              <span v-if="loggingOut" class="h-3 w-3 animate-spin rounded-full border-2 border-current border-r-transparent" aria-hidden="true" />
+              {{ loggingOut ? 'Déconnexion…' : 'Quitter la table' }}
             </button>
-          </nav>
-        </header>
-
-        <!-- ═════════ Contenu ═════════ -->
-        <div class="p-3 sm:p-6">
-          <!-- Titre de la section active -->
-          <div class="mb-4 px-1 sm:mb-5 sm:px-0">
-            <h2 class="flex items-center gap-2.5 text-xl font-bold tracking-tight sm:text-2xl">
-              <span class="h-5 w-1 rounded-full bg-[#6f93b0]" aria-hidden="true" />
-              {{ section.title }}
-            </h2>
-            <p class="mt-1 pl-3.5 text-xs text-neutral-400 sm:text-sm">{{ section.desc }}</p>
           </div>
+        </div>
+      </aside>
 
-          <!-- ───── Aperçu ───── -->
-          <div v-if="activeNav === 'dashboard'" class="grid gap-3 sm:gap-4 md:grid-cols-5">
-            <!-- Dernières parties -->
-            <section :class="tile" class="p-4 sm:p-5 md:col-span-3">
-              <div class="mb-4 flex items-baseline justify-between">
-                <h2 class="text-base font-bold">Dernières parties</h2>
-                <span :class="caption">Historique</span>
-              </div>
+      <div class="min-w-0">
+        <!-- ═════════ Onglets : une main de cartes ═════════ -->
+        <nav class="relative z-10 -mb-6 flex items-end justify-center gap-1.5 sm:gap-3" aria-label="Sections du compte">
+          <button
+            v-for="(item, i) in nav"
+            :key="item.key"
+            class="flex h-24 w-[4.6rem] origin-bottom flex-col items-center justify-center gap-2 rounded-xl border-2 shadow-[0_10px_20px_-6px_rgba(0,0,0,0.7)] transition-all duration-300 ease-out sm:h-28 sm:w-24"
+            :class="activeNav === item.key
+              ? 'parchment border-[#b5823f] text-[#2b1d0e]'
+              : 'border-[#3a4a60] bg-[#1a2433] text-[#9fb1c2] hover:-translate-y-1 hover:text-white'"
+            :style="fanStyle(i)"
+            :aria-current="activeNav === item.key ? 'page' : undefined"
+            @click="selectNav(item.key)"
+          >
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-6 w-6" :class="activeNav === item.key ? 'text-[#8a2f22]' : ''">
+              <path v-for="(d, j) in item.icon" :key="j" :d="d" />
+            </svg>
+            <span class="text-[10px] font-black uppercase tracking-wider sm:text-xs">{{ item.label }}</span>
+          </button>
+        </nav>
 
-              <ul v-if="recentGames.length" class="flex flex-col divide-y divide-white/5">
-                <li v-for="(g, i) in recentGames" :key="i" class="flex items-center gap-3 py-3">
-                  <span class="h-8 w-1 shrink-0 rounded-full" :class="g.win ? 'bg-emerald-400' : 'bg-red-400'" aria-hidden="true" />
-                  <div class="min-w-0 flex-1">
-                    <p class="truncate text-sm font-semibold">{{ g.title }}</p>
-                    <p class="text-xs text-neutral-400">{{ g.date }} · {{ g.win ? 'Victoire' : 'Défaite' }}</p>
-                  </div>
-                  <span class="text-sm font-bold tabular-nums" :class="g.win ? 'text-emerald-400' : 'text-red-400'">
-                    {{ g.place }}
-                  </span>
-                  <button :class="btnOutline" class="shrink-0 px-2.5 py-1.5" aria-label="Revoir les détails" @click="toast.info('Fonctionnalité à venir 🙂')">
-                    <span class="hidden sm:inline">Détails</span>
-                    <span class="sm:hidden" aria-hidden="true">›</span>
-                  </button>
-                </li>
-              </ul>
+        <!-- ═════════ La table : cadre bois + tapis ═════════ -->
+        <div class="wood rounded-[28px] p-2.5 shadow-[0_30px_60px_-20px_rgba(0,0,0,0.8)] sm:p-3">
+          <div class="felt rounded-[20px] px-3 pb-5 pt-10 sm:px-6 sm:pb-7 sm:pt-12">
 
-              <div v-else class="flex flex-col items-center rounded-lg border border-dashed border-white/15 px-4 py-10 text-center">
-                <span class="mb-3 grid h-11 w-11 place-items-center rounded-full bg-white/5 text-neutral-400" aria-hidden="true">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-5 w-5">
-                    <path d="M5 3l14 9-14 9V3Z" />
-                  </svg>
-                </span>
-                <p class="text-sm font-semibold">Aucune partie pour l'instant</p>
-                <p class="mt-1 text-xs text-neutral-400">Lance ta première partie pour remplir ton historique.</p>
-                <button :class="btnPrimary" class="mt-4 px-5 py-2.5" @click="router.push('/')">Lancer une partie</button>
-              </div>
-            </section>
+            <div class="mb-6 text-center">
+              <h2 :class="display" class="flex items-center justify-center gap-3 text-2xl text-[#f6e3bd] [text-shadow:0_3px_0_rgba(0,0,0,0.4)] sm:text-4xl">
+                <span class="text-base text-[#d9a441]" aria-hidden="true">♠</span>
+                {{ section.title }}
+                <span class="text-base text-[#d9a441]" aria-hidden="true">♣</span>
+              </h2>
+              <p class="mt-1 text-sm text-[#9fb1c2]">{{ section.desc }}</p>
+            </div>
 
-            <!-- Succès -->
-            <section :class="tile" class="p-4 sm:p-5 md:col-span-2">
-              <div class="mb-3 flex items-baseline justify-between">
-                <h2 class="text-base font-bold">Succès</h2>
-                <span class="text-xs tabular-nums text-neutral-400">{{ unlockedCount }} / {{ achievements.length }}</span>
-              </div>
-              <!-- Progression en segments (un par succès) -->
-              <div class="mb-4 flex gap-1" aria-hidden="true">
-                <span v-for="a in achievements" :key="a.title" class="h-1 flex-1 rounded-full" :class="a.unlocked ? 'bg-[#6f93b0]' : 'bg-white/10'" />
-              </div>
+            <!-- ───── Aperçu ───── -->
+            <div v-if="activeNav === 'dashboard'" class="grid gap-5 xl:grid-cols-5">
+              <!-- Registre des parties -->
+              <section class="parchment rounded-lg p-4 text-[#2b1d0e] sm:p-5 xl:col-span-3">
+                <h3 :class="display" class="mb-2 text-xl">Registre des parties</h3>
 
-              <div class="grid grid-cols-6 gap-1.5 sm:gap-2 md:grid-cols-3">
-                <button
-                  v-for="a in achievements"
-                  :key="a.title"
-                  type="button"
-                  class="group relative grid aspect-square place-items-center rounded-full border transition hover:border-white/30"
-                  :class="[
-                    a.unlocked ? 'border-[#5b7d99]/60 bg-[#283946]/60' : 'border-white/10 bg-white/[0.04]',
-                    selectedAchievement?.title === a.title ? '!border-[#6f93b0] ring-2 ring-[#5b7d99]/30' : '',
-                  ]"
-                  :title="`${a.title} — ${a.desc}`"
-                  :aria-label="`${a.title} : ${a.desc}${a.unlocked ? '' : ' (verrouillé)'}`"
-                  :aria-pressed="selectedAchievement?.title === a.title"
-                  @click="selectedAchievement = selectedAchievement?.title === a.title ? null : a"
-                >
-                  <span class="text-lg transition group-hover:scale-110 sm:text-2xl" :class="a.unlocked ? '' : 'opacity-50 grayscale'">{{ a.emoji }}</span>
-                </button>
-              </div>
+                <ul v-if="recentGames.length">
+                  <li
+                    v-for="(g, i) in recentGames"
+                    :key="i"
+                    class="flex items-center gap-3 border-b border-dashed border-[#c4a272] py-2.5 last:border-0"
+                  >
+                    <span
+                      class="seal grid h-10 w-10 shrink-0 place-items-center text-sm font-black text-white/90"
+                      :class="g.win ? 'seal-gold' : 'seal-red'"
+                      :title="g.win ? 'Victoire' : 'Défaite'"
+                    >{{ g.win ? 'V' : 'D' }}</span>
+                    <div class="min-w-0 flex-1">
+                      <p class="truncate font-bold">{{ g.title }}</p>
+                      <p class="text-xs text-[#7a5530]">{{ g.date }} · {{ g.win ? 'Victoire' : 'Défaite' }}</p>
+                    </div>
+                    <span :class="display" class="text-lg tabular-nums">{{ g.place }}</span>
+                    <button
+                      class="shrink-0 rounded-md px-2 py-1 text-xs font-bold uppercase tracking-wider text-[#8a5a2b] transition hover:bg-[#8a5a2b]/10"
+                      aria-label="Revoir les détails"
+                      @click="toast.info('Fonctionnalité à venir 🙂')"
+                    >Détails ›</button>
+                  </li>
+                </ul>
 
-              <p v-if="selectedAchievement" class="mt-4 text-center text-xs text-neutral-300">
-                <span class="font-semibold text-white">{{ selectedAchievement.title }}</span> — {{ selectedAchievement.desc }}
-              </p>
-              <p v-else class="mt-4 text-center text-xs text-neutral-500">Touche un succès pour voir comment le débloquer.</p>
-            </section>
-          </div>
-
-          <!-- ───── Profil ───── -->
-          <div v-else-if="activeNav === 'profile'" class="grid gap-3 sm:gap-4 md:grid-cols-5">
-            <section :class="tile" class="p-5 sm:p-6 md:col-span-3">
-              <h2 class="mb-1 text-base font-bold">Informations personnelles</h2>
-              <p class="mb-5 text-xs text-neutral-400">Ces informations te représentent auprès des autres joueurs.</p>
-
-              <form class="flex flex-col gap-4" @submit.prevent="saveProfile">
-                <div class="grid gap-4 sm:grid-cols-2">
-                  <div>
-                    <label for="acc-firstname" :class="label">Prénom</label>
-                    <input id="acc-firstname" v-model="firstname" type="text" autocomplete="given-name" :class="input" />
-                  </div>
-                  <div>
-                    <label for="acc-lastname" :class="label">Nom</label>
-                    <input id="acc-lastname" v-model="lastname" type="text" autocomplete="family-name" :class="input" />
-                  </div>
+                <div v-else class="flex flex-col items-center py-8 text-center">
+                  <span class="mb-2 text-4xl" aria-hidden="true">🂠</span>
+                  <p :class="display" class="text-lg">La table est encore vide</p>
+                  <p class="mt-1 text-sm text-[#7a5530]">Lance ta première partie pour écrire la première ligne du registre.</p>
+                  <button :class="btnNight" class="mt-5" @click="router.push('/')">Commencer maintenant</button>
                 </div>
+              </section>
+
+              <!-- Blasons -->
+              <section class="xl:col-span-2">
+                <div class="mb-3 flex items-baseline justify-between px-1">
+                  <h3 :class="display" class="text-xl text-[#f6e3bd]">Blasons</h3>
+                  <span class="text-xs font-bold tabular-nums text-[#d9a441]">{{ unlockedCount }} / {{ achievements.length }}</span>
+                </div>
+
+                <div class="grid grid-cols-3 gap-3 sm:grid-cols-6 xl:grid-cols-3">
+                  <button
+                    v-for="a in achievements"
+                    :key="a.title"
+                    type="button"
+                    class="group relative mx-auto w-full max-w-[84px] transition hover:-translate-y-1"
+                    :title="`${a.title} — ${a.desc}`"
+                    :aria-label="`${a.title} : ${a.desc}${a.unlocked ? '' : ' (verrouillé)'}`"
+                    :aria-pressed="selectedAchievement?.title === a.title"
+                    @click="selectedAchievement = selectedAchievement?.title === a.title ? null : a"
+                  >
+                    <span
+                      class="shield block p-[3px]"
+                      :class="[
+                        a.unlocked ? 'bg-gradient-to-b from-[#f8d594] to-[#9a5a1c]' : 'bg-[#3a4a60]',
+                        selectedAchievement?.title === a.title ? 'drop-shadow-[0_0_10px_rgba(242,166,90,0.8)]' : '',
+                      ]"
+                    >
+                      <span
+                        class="shield grid aspect-[5/6] place-items-center pb-2 text-2xl"
+                        :class="a.unlocked ? 'bg-[radial-gradient(circle_at_50%_30%,#2f4058,#121b28)]' : 'bg-[#1a2433]'"
+                      >
+                        <span :class="a.unlocked ? '' : 'opacity-35 grayscale'">{{ a.emoji }}</span>
+                      </span>
+                    </span>
+                  </button>
+                </div>
+
+                <p class="mt-4 min-h-[2.5rem] text-center text-sm text-[#9fb1c2]">
+                  <template v-if="selectedAchievement">
+                    <span class="font-bold text-[#f6c27f]">{{ selectedAchievement.title }}</span> — {{ selectedAchievement.desc }}
+                  </template>
+                  <template v-else>Touche un blason pour voir comment le gagner.</template>
+                </p>
+              </section>
+            </div>
+
+            <!-- ───── Profil ───── -->
+            <div v-else-if="activeNav === 'profile'" class="grid gap-5 xl:grid-cols-5">
+              <section class="parchment rounded-lg p-5 text-[#2b1d0e] sm:p-6 xl:col-span-3">
+                <h3 :class="display" class="text-xl">Informations personnelles</h3>
+                <p class="mb-5 text-sm text-[#7a5530]">Ces informations te représentent auprès des autres joueurs.</p>
+
+                <form class="flex flex-col gap-5" @submit.prevent="saveProfile">
+                  <div class="grid gap-5 sm:grid-cols-2">
+                    <div>
+                      <label for="acc-firstname" :class="inkLabel">Prénom</label>
+                      <input id="acc-firstname" v-model="firstname" type="text" autocomplete="given-name" :class="inkInput" />
+                    </div>
+                    <div>
+                      <label for="acc-lastname" :class="inkLabel">Nom</label>
+                      <input id="acc-lastname" v-model="lastname" type="text" autocomplete="family-name" :class="inkInput" />
+                    </div>
+                  </div>
+                  <div>
+                    <label for="acc-email" :class="inkLabel">Email</label>
+                    <input id="acc-email" v-model="email" type="email" autocomplete="email" :class="inkInput" />
+                  </div>
+
+                  <div class="mt-1 flex flex-wrap items-center gap-4">
+                    <button type="submit" :class="btnGold" class="flex items-center gap-2" :disabled="!isProfileDirty || savingProfile">
+                      <span v-if="savingProfile" class="h-4 w-4 animate-spin rounded-full border-2 border-current border-r-transparent" aria-hidden="true" />
+                      {{ savingProfile ? 'Enregistrement…' : 'Enregistrer' }}
+                    </button>
+                    <span v-if="isProfileDirty" class="text-xs italic text-[#8a2f22]">Modifications non enregistrées</span>
+                  </div>
+                </form>
+              </section>
+
+              <section class="xl:col-span-2">
+                <h3 :class="display" class="px-1 text-xl text-[#f6e3bd]">Vue de la table</h3>
+                <p class="mb-4 px-1 text-sm text-[#9fb1c2]">Appliquée à partir de ta prochaine partie.</p>
+
+                <div class="grid grid-cols-2 gap-3" role="radiogroup" aria-label="Vue de la table">
+                  <button
+                    v-for="opt in [{ v: true, t: '3D', d: 'Immersive' }, { v: false, t: '2D', d: 'Légère' }]"
+                    :key="opt.t"
+                    type="button"
+                    role="radio"
+                    :aria-checked="is3D === opt.v"
+                    class="flex aspect-[5/6] flex-col items-center justify-center rounded-xl border-2 transition-all duration-300"
+                    :class="is3D === opt.v
+                      ? 'parchment -translate-y-1.5 border-[#b5823f] text-[#2b1d0e] shadow-[0_14px_24px_-8px_rgba(0,0,0,0.8)]'
+                      : 'border-[#3a4a60] bg-[#1a2433] text-[#9fb1c2] hover:text-white'"
+                    @click="is3D = opt.v"
+                  >
+                    <span :class="display" class="text-4xl">{{ opt.t }}</span>
+                    <span class="mt-1 text-xs font-bold uppercase tracking-wider">{{ opt.d }}</span>
+                  </button>
+                </div>
+                <p class="mt-4 px-1 text-sm text-[#9fb1c2]">
+                  {{ is3D ? 'Table en 3D, plus immersive.' : 'Table en 2D, idéale sur mobile ou petit ordinateur.' }}
+                  Tu peux jouer avec des joueurs dans l'autre vue.
+                </p>
+              </section>
+            </div>
+
+            <!-- ───── Sécurité ───── -->
+            <section v-else-if="activeNav === 'security'" class="parchment mx-auto max-w-xl rounded-lg p-5 text-[#2b1d0e] sm:p-7">
+              <div class="mb-5 flex items-center gap-3">
+                <span class="seal seal-red grid h-11 w-11 shrink-0 place-items-center text-lg" aria-hidden="true">🔒</span>
                 <div>
-                  <label for="acc-email" :class="label">Email</label>
-                  <input id="acc-email" v-model="email" type="email" autocomplete="email" :class="input" />
+                  <h3 :class="display" class="text-xl">Changer le mot de passe</h3>
+                  <p class="text-sm text-[#7a5530]">Au moins 8 caractères. Tu resteras connecté après le changement.</p>
+                </div>
+              </div>
+
+              <form class="flex flex-col gap-5" @submit.prevent="savePassword">
+                <div>
+                  <label for="acc-current" :class="inkLabel">Mot de passe actuel</label>
+                  <input id="acc-current" v-model="currentPassword" type="password" autocomplete="current-password" :class="inkInput" />
+                </div>
+                <div class="grid gap-5 sm:grid-cols-2">
+                  <div>
+                    <label for="acc-new" :class="inkLabel">Nouveau mot de passe</label>
+                    <input id="acc-new" v-model="newPassword" type="password" autocomplete="new-password" :class="inkInput" />
+                  </div>
+                  <div>
+                    <label for="acc-confirm" :class="inkLabel">Confirmation</label>
+                    <input id="acc-confirm" v-model="confirmPassword" type="password" autocomplete="new-password" :class="inkInput" />
+                  </div>
                 </div>
 
-                <div class="mt-1 flex flex-wrap items-center gap-3">
-                  <button type="submit" :class="btnPrimary" class="flex items-center gap-2 px-5 py-2.5" :disabled="!isProfileDirty || savingProfile">
-                    <span v-if="savingProfile" class="h-4 w-4 animate-spin rounded-full border-2 border-current border-r-transparent" aria-hidden="true" />
-                    {{ savingProfile ? 'Enregistrement…' : 'Enregistrer' }}
-                  </button>
-                  <span v-if="isProfileDirty" class="flex items-center gap-1.5 text-xs text-neutral-400">
-                    <span class="h-1.5 w-1.5 rounded-full bg-white" aria-hidden="true" /> Modifications non enregistrées
-                  </span>
-                </div>
+                <button type="submit" :class="btnGold" class="flex w-full items-center justify-center gap-2 sm:w-fit" :disabled="savingPassword">
+                  <span v-if="savingPassword" class="h-4 w-4 animate-spin rounded-full border-2 border-current border-r-transparent" aria-hidden="true" />
+                  {{ savingPassword ? 'Mise à jour…' : 'Sceller le nouveau mot de passe' }}
+                </button>
               </form>
             </section>
-
-            <section :class="tile" class="self-start p-5 sm:p-6 md:col-span-2">
-              <h2 class="mb-1 text-base font-bold">Préférences de jeu</h2>
-              <p class="mb-4 text-xs text-neutral-400">Appliquées à partir de ta prochaine partie.</p>
-
-              <!-- Sélecteur segmenté 3D / 2D -->
-              <div class="grid grid-cols-2 gap-1 rounded-lg bg-neutral-900/60 p-1" role="radiogroup" aria-label="Vue de la table">
-                <button
-                  v-for="opt in [{ v: true, t: 'Vue 3D' }, { v: false, t: 'Vue 2D' }]"
-                  :key="opt.t"
-                  type="button"
-                  role="radio"
-                  :aria-checked="is3D === opt.v"
-                  class="rounded-md py-2 text-sm font-semibold transition"
-                  :class="is3D === opt.v ? 'bg-white text-neutral-900 shadow' : 'text-neutral-400 hover:text-white'"
-                  @click="is3D = opt.v"
-                >
-                  {{ opt.t }}
-                </button>
-              </div>
-              <p class="mt-3 text-xs text-neutral-400">
-                {{ is3D ? 'Table en 3D, plus immersive.' : 'Table en 2D, plus légère : idéale sur mobile ou petit ordinateur.' }}
-                Tu peux jouer avec des joueurs dans l'autre vue.
-              </p>
-            </section>
           </div>
-
-          <!-- ───── Sécurité ───── -->
-          <section v-else-if="activeNav === 'security'" :class="tile" class="mx-auto max-w-xl p-5 sm:p-6">
-            <h2 class="mb-1 text-base font-bold">Changer le mot de passe</h2>
-            <p class="mb-5 text-xs text-neutral-400">Au moins 8 caractères. Tu resteras connecté après le changement.</p>
-
-            <form class="flex flex-col gap-4" @submit.prevent="savePassword">
-              <div>
-                <label for="acc-current" :class="label">Mot de passe actuel</label>
-                <input id="acc-current" v-model="currentPassword" type="password" autocomplete="current-password" :class="input" />
-              </div>
-              <div class="grid gap-4 sm:grid-cols-2">
-                <div>
-                  <label for="acc-new" :class="label">Nouveau mot de passe</label>
-                  <input id="acc-new" v-model="newPassword" type="password" autocomplete="new-password" :class="input" />
-                </div>
-                <div>
-                  <label for="acc-confirm" :class="label">Confirmation</label>
-                  <input id="acc-confirm" v-model="confirmPassword" type="password" autocomplete="new-password" :class="input" />
-                </div>
-              </div>
-
-              <button type="submit" :class="btnPrimary" class="flex w-full items-center justify-center gap-2 px-5 py-2.5 sm:w-fit" :disabled="savingPassword">
-                <span v-if="savingPassword" class="h-4 w-4 animate-spin rounded-full border-2 border-current border-r-transparent" aria-hidden="true" />
-                {{ savingPassword ? 'Mise à jour…' : 'Mettre à jour le mot de passe' }}
-              </button>
-            </form>
-          </section>
         </div>
       </div>
     </div>
   </main>
 </template>
+
+<style scoped>
+/* Papier vieilli : dégradé chaud + vignette intérieure */
+.parchment {
+  background:
+    radial-gradient(circle at 18% 12%, rgba(255, 250, 235, 0.7), transparent 45%),
+    radial-gradient(circle at 85% 90%, rgba(170, 120, 60, 0.18), transparent 50%),
+    linear-gradient(160deg, #f4e7c9, #e7d3a8 60%, #dcc290);
+  box-shadow: inset 0 0 36px rgba(120, 80, 30, 0.28);
+}
+
+/* Carte du joueur : liseré doré extérieur + ombre portée de carte posée */
+.player-card {
+  background: linear-gradient(145deg, #f8d594, #b5823f 45%, #6e4219);
+  box-shadow: 0 30px 50px -18px rgba(0, 0, 0, 0.85), 0 0 0 1px rgba(0, 0, 0, 0.4);
+}
+
+/* Cadre de table en bois (veinage en dégradés répétés) */
+.wood {
+  background:
+    repeating-linear-gradient(92deg, rgba(0, 0, 0, 0.12) 0 2px, transparent 2px 9px),
+    repeating-linear-gradient(88deg, rgba(255, 210, 150, 0.06) 0 1px, transparent 1px 13px),
+    linear-gradient(180deg, #7a4c27, #4a2c15);
+  box-shadow: inset 0 2px 0 rgba(255, 210, 150, 0.25), inset 0 -3px 0 rgba(0, 0, 0, 0.4);
+}
+
+/* Tapis de jeu bleu nuit, avec le reflet orangé du ciel */
+.felt {
+  background:
+    radial-gradient(ellipse 80% 50% at 50% 0%, rgba(242, 166, 90, 0.14), transparent 70%),
+    radial-gradient(ellipse at 50% 120%, rgba(0, 0, 0, 0.45), transparent 60%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.07'/%3E%3C/svg%3E"),
+    #142131;
+  box-shadow: inset 0 0 50px rgba(0, 0, 0, 0.6);
+}
+
+/* Sceaux de cire */
+.seal {
+  border-radius: 46% 54% 50% 50% / 52% 48% 52% 48%;
+  box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.25), inset 0 2px 0 rgba(255, 255, 255, 0.25), 0 2px 4px rgba(0, 0, 0, 0.35);
+}
+.seal-gold { background: radial-gradient(circle at 35% 30%, #f0c46a, #b07a24 70%); }
+.seal-red  { background: radial-gradient(circle at 35% 30%, #c4483c, #7d1f1a 70%); }
+
+/* Blason */
+.shield {
+  clip-path: polygon(0 0, 100% 0, 100% 62%, 50% 100%, 0 62%);
+}
+</style>

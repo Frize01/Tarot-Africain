@@ -21,6 +21,7 @@ import { OpponentHand, restingHands } from '@/core/three/hands'
 import { FirstPersonRig } from '@/core/three/firstPerson'
 import { cardFactory, setGlow, type CardObject } from '@/core/three/cards'
 import { cardTexture } from '../three/textures'
+import type { Quality3D } from '@/core/settings/usePlayerSettings'
 
 // cartes 3D aux illustrations du Tarot (dessin commun avec la 2D : three/cardArt.ts)
 const { createCard, disposeCard } = cardFactory(cardTexture)
@@ -28,6 +29,8 @@ const { createCard, disposeCard } = cardFactory(cardTexture)
 const props = defineProps<{
   game: GameState
   canPlay: boolean
+  /** qualité 3D (rouage → Perso) ; un changement recrée la scène (cf. :key dans TarotGame) */
+  quality?: Quality3D
   /** Regard synchronisé entre joueurs (absent en mode local/démo) */
   lookSync?: LookSync
 }>()
@@ -115,12 +118,14 @@ function seatAngle(i: number) {
 
 function init() {
   const el = mount.value!
-  renderer = new THREE.WebGLRenderer({ antialias: true })
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1))
+  const quality = props.quality ?? 'medium'
+  renderer = new THREE.WebGLRenderer({ antialias: quality !== 'low' })
+  // résolution : basse = 3/4 de pixel CSS, moyenne = 1, haute = résolution réelle de l'écran (max 2)
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, { low: .75, medium: 1, high: 2 }[quality]))
   // Les vérifications d'erreurs de shaders forcent des appels GL synchrones (getProgramInfoLog…) :
   // utiles en dev, coûteuses en prod.
   renderer.debug.checkShaderErrors = import.meta.env.DEV
-  renderer.shadowMap.enabled = true
+  renderer.shadowMap.enabled = quality !== 'low'
   renderer.shadowMap.type = THREE.PCFShadowMap
   renderer.toneMapping = THREE.ACESFilmicToneMapping
   renderer.toneMappingExposure = .78
@@ -145,7 +150,7 @@ function init() {
   pool.position.set(0, 2.05, .2)
   pool.target.position.set(0, 0, .2)
   pool.castShadow = true
-  pool.shadow.mapSize.set(1024, 1024)
+  pool.shadow.mapSize.setScalar(quality === 'high' ? 2048 : 1024)
   pool.shadow.bias = -.0003
   scene.add(pool, pool.target)
 
@@ -169,7 +174,7 @@ function init() {
       chairMesh.position.copy(chair)
       chairMesh.rotation.y = a
       scene.add(chairMesh)
-      const avatar = new Avatar(character, skin, renderer.capabilities.getMaxAnisotropy())
+      const avatar = new Avatar(character, skin, renderer.capabilities.getMaxAnisotropy(), quality === 'low' ? 'low' : 'standard')
       const hand = new OpponentHand(avatar.shoulders, skin)
       group.add(avatar.root, restingHands(avatar.shoulders, skin, [-1]), hand.root)
       seat.avatar = avatar

@@ -1,2 +1,6 @@
 # Secrets de la stack Docker de prod (DB_PASSWORD, DB_ROOT_PASSWORD)
 .env
+
+# Réglages Docker locaux (essais sous Windows), jamais en prod
+docker-compose.override.yml
+dev-local/

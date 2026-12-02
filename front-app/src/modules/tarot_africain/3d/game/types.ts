@@ -18,6 +18,8 @@ export interface Player {
   isHuman: boolean
   /** le joueur a quitté l'écran : l'IA joue à sa place → on affiche une icône robot */
   away: boolean
+  /** host de la partie (multijoueur) */
+  isHost?: boolean
 }
 
 export interface TrickPlay {

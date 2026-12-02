@@ -1,7 +1,7 @@
 /**
  * Préférence d'affichage des parties : table 2D ou scène 3D.
  * Stockée dans le navigateur (fonctionne aussi pour les invités, sans toucher au backend).
- * Réglée dans « Mon Compte » ; lue à l'entrée dans une partie (pas de bascule en cours de partie).
+ * Réglée dans « Mon Compte » ou en partie (rouage → Perso) : la table bascule aussitôt.
  */
 import { ref, watch } from 'vue'
 
