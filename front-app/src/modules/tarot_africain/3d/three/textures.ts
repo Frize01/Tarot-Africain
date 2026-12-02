@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { GOLD, backCanvas, faceCanvas } from './cardArt'
 
 function makeCanvas(w: number, h: number): [HTMLCanvasElement, CanvasRenderingContext2D] {
   const c = document.createElement('canvas')
@@ -18,154 +19,19 @@ function toTexture(canvas: HTMLCanvasElement, repeat?: [number, number]) {
   return tex
 }
 
-/* ---------------- Cartes de tarot ---------------- */
-const CW = 256
-const CH = 372
+/* ---------------- Cartes de tarot (dessin : cardArt.ts, commun avec la 2D) ---------------- */
 const cache = new Map<string, THREE.Texture>()
-
-const GOLD = '#c9a24a'
-const RED = '#7a1a1a'
-
-function hueFor(v: number) {
-  return Math.round((v / 21) * 300)
-}
-
-function paper(ctx: CanvasRenderingContext2D) {
-  const g = ctx.createRadialGradient(CW / 2, CH / 2, 30, CW / 2, CH / 2, CH * 0.7)
-  g.addColorStop(0, '#fbf4e2')
-  g.addColorStop(1, '#e6d3ab')
-  ctx.fillStyle = g
-  ctx.fillRect(0, 0, CW, CH)
-  for (let i = 0; i < 1400; i++) {
-    ctx.fillStyle = `rgba(90,60,25,${Math.random() * 0.06})`
-    ctx.fillRect(Math.random() * CW, Math.random() * CH, 2, 2)
-  }
-}
-
-function frame(ctx: CanvasRenderingContext2D, color: string) {
-  ctx.strokeStyle = color
-  ctx.lineWidth = 7
-  ctx.strokeRect(12, 12, CW - 24, CH - 24)
-  ctx.lineWidth = 2
-  ctx.strokeRect(24, 24, CW - 48, CH - 48)
-}
-
-function corner(ctx: CanvasRenderingContext2D, text: string, color: string) {
-  const draw = () => {
-    ctx.fillStyle = color
-    ctx.beginPath()
-    ctx.roundRect(-26, -24, 52, 48, 8)
-    ctx.fill()
-    ctx.fillStyle = '#fff8e6'
-    ctx.font = `bold ${text.length > 1 ? 32 : 36}px Georgia, serif`
-    ctx.fillText(text, 0, 2)
-  }
-  ctx.textAlign = 'center'
-  ctx.textBaseline = 'middle'
-  ctx.save(); ctx.translate(52, 54); draw(); ctx.restore()
-  ctx.save(); ctx.translate(CW - 52, CH - 54); ctx.rotate(Math.PI); draw(); ctx.restore()
-}
-
-function sun(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, color: string) {
-  ctx.save()
-  ctx.translate(x, y)
-  ctx.strokeStyle = color
-  ctx.globalAlpha = 0.35
-  ctx.lineWidth = 3
-  for (let i = 0; i < 24; i++) {
-    ctx.rotate((Math.PI * 2) / 24)
-    ctx.beginPath()
-    ctx.moveTo(r * 0.75, 0)
-    ctx.lineTo(r * (i % 2 ? 1.0 : 1.18), 0)
-    ctx.stroke()
-  }
-  ctx.globalAlpha = 0.18
-  ctx.fillStyle = color
-  ctx.beginPath(); ctx.arc(0, 0, r * 0.72, 0, Math.PI * 2); ctx.fill()
-  ctx.restore()
-}
-
-function trumpFront(v: number) {
-  const [c, ctx] = makeCanvas(CW, CH)
-  const color = `hsl(${hueFor(v)}, 55%, 32%)`
-  paper(ctx)
-  frame(ctx, color)
-  corner(ctx, String(v), color)
-  sun(ctx, CW / 2, CH / 2 - 10, 92, color)
-  ctx.fillStyle = color
-  ctx.textAlign = 'center'
-  ctx.textBaseline = 'middle'
-  ctx.font = `bold ${v > 9 ? 120 : 140}px Georgia, serif`
-  ctx.fillText(String(v), CW / 2, CH / 2 - 4)
-  ctx.font = 'bold 22px Georgia, serif'
-  ctx.fillStyle = RED
-  ctx.fillText('ATOUT', CW / 2, CH - 62)
-  return toTexture(c)
-}
-
-// value indéfini = Excuse non jouée (★, « 0 ou 22 »).
-// value = 0 ou 22 = Excuse posée → on affiche le nombre choisi pour que tout le monde le voie.
-function excuseFront(value?: number) {
-  const [c, ctx] = makeCanvas(CW, CH)
-  const played = value != null
-  const big = played ? String(value) : '★'
-  paper(ctx)
-  frame(ctx, GOLD)
-  corner(ctx, big, RED)
-  sun(ctx, CW / 2, CH / 2 - 20, 96, GOLD)
-  ctx.fillStyle = RED
-  ctx.textAlign = 'center'
-  ctx.textBaseline = 'middle'
-  ctx.font = played ? 'bold 140px Georgia, serif' : '150px serif'
-  ctx.fillText(big, CW / 2, CH / 2 - 20)
-  ctx.font = 'bold 30px Georgia, serif'
-  ctx.fillText('EXCUSE', CW / 2, CH - 84)
-  ctx.font = 'bold 22px Georgia, serif'
-  ctx.fillStyle = '#8a6a12'
-  ctx.fillText(played ? `VAUT ${value}` : '0  ou  22', CW / 2, CH - 56)
-  return toTexture(c)
-}
-
-function cardBack() {
-  const [c, ctx] = makeCanvas(CW, CH)
-  ctx.fillStyle = '#6b1717'
-  ctx.fillRect(0, 0, CW, CH)
-  ctx.save()
-  ctx.beginPath()
-  ctx.rect(24, 24, CW - 48, CH - 48)
-  ctx.clip()
-  ctx.strokeStyle = 'rgba(232,196,106,0.3)'
-  ctx.lineWidth = 2
-  for (let i = -CH; i < CW + CH; i += 20) {
-    ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i + CH, CH); ctx.stroke()
-    ctx.beginPath(); ctx.moveTo(i + CH, 0); ctx.lineTo(i, CH); ctx.stroke()
-  }
-  ctx.restore()
-  frame(ctx, GOLD)
-  sun(ctx, CW / 2, CH / 2, 70, '#f0cf7a')
-  ctx.beginPath()
-  ctx.arc(CW / 2, CH / 2, 50, 0, Math.PI * 2)
-  ctx.fillStyle = '#4a0e0e'
-  ctx.fill()
-  ctx.strokeStyle = GOLD
-  ctx.lineWidth = 4
-  ctx.stroke()
-  ctx.fillStyle = '#f0cf7a'
-  ctx.textAlign = 'center'
-  ctx.textBaseline = 'middle'
-  ctx.font = 'bold 38px Georgia, serif'
-  ctx.fillText('TA', CW / 2, CH / 2 + 2)
-  return toTexture(c)
-}
 
 export function cardTexture(id: string) {
   const key = id.startsWith('X') ? 'back' : id
   if (!cache.has(key)) {
-    let tex
-    if (key === 'back') tex = cardBack()
-    else if (key === 'E') tex = excuseFront()           // Excuse non encore jouée
-    else if (key[0] === 'E') tex = excuseFront(Number(key.slice(1))) // 'E0' / 'E22' : Excuse posée
-    else tex = trumpFront(Number(key))
+    let tex: THREE.Texture
+    if (key === 'back') {
+      // dos = image dos.webp (design de la 2D), appliquée dès qu'elle est chargée
+      tex = toTexture(backCanvas(() => { tex.needsUpdate = true }))
+    } else {
+      tex = toTexture(faceCanvas(key))
+    }
     cache.set(key, tex)
   }
   return cache.get(key)!

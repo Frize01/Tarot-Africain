@@ -101,8 +101,8 @@ onUnmounted(() => {
 /* En 2D, le panneau d'annonce / d'Excuse du HUD passe au-dessus de la main
    (mêmes tailles que TarotTable2D : barre du joueur + hauteur d'une carte). */
 .mode-2d {
-  --hud-panel-bottom: calc(64px + clamp(58px, 11vw, 96px) * 1.67 + 34px);
-  --hud-panel-bottom-sm: calc(54px + clamp(58px, 11vw, 96px) * 1.67 + 30px);
+  --hud-panel-bottom: calc(64px + clamp(58px, 11vw, 96px) * 1.46 + 34px);
+  --hud-panel-bottom-sm: calc(54px + clamp(58px, 11vw, 96px) * 1.46 + 30px);
 }
 
 .game-btn {

@@ -56,18 +56,73 @@ const goToGame = () => {
   if (navigated) return
   navigated = true
   lobbyStore.status = 'starting'
-  if (startedPoll) { clearInterval(startedPoll); startedPoll = undefined }
+  stopStartedWatch()
   router.push(`/tarot_africain/partie/${roomCodeUrl}`)
 }
 
+/* ───────── Filet de secours : la partie a-t-elle été lancée ? ─────────
+   Normalement l'event GameStarted arrive par Reverb. On n'interroge l'API que si la WebSocket
+   est coupée (event perdu possible) : toutes les 10 s, jamais 2 appels en même temps, en pause
+   quand l'onglet est caché. Une vérification immédiate est faite à la reconnexion de la
+   WebSocket et au retour sur l'onglet (un event a pu être manqué entre-temps). */
+const FALLBACK_POLL_MS = 10_000
 let startedPoll: ReturnType<typeof setInterval> | undefined
-function startStartedWatch() {
-  if (startedPoll) return
-  startedPoll = setInterval(async () => {
+let checking = false
+let watching = false
+
+// connexion Pusher sous-jacente à Echo (état : 'connected', 'connecting', 'unavailable'…)
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const wsConnection = () => (echo.connector as any)?.pusher?.connection
+const wsConnected = () => wsConnection()?.state === 'connected'
+
+async function checkStarted() {
+  if (checking || navigated) return
+  checking = true
+  try {
     const res = await apiMethods.getState(roomCodeUrl)
     const status = res.success ? res.data?.room?.status : undefined
     if (status && status !== 'waiting') goToGame()
-  }, 2500)
+  } catch {
+    // réseau coupé : on réessaiera au prochain passage
+  } finally {
+    checking = false
+  }
+}
+
+function stopPoll() {
+  if (startedPoll) { clearInterval(startedPoll); startedPoll = undefined }
+}
+
+/** Active le polling seulement si la WebSocket est coupée et l'onglet visible. */
+function updatePoll() {
+  if (!watching || navigated || wsConnected() || document.hidden) return stopPoll()
+  if (!startedPoll) startedPoll = setInterval(checkStarted, FALLBACK_POLL_MS)
+}
+
+function onWsStateChange({ previous, current }: { previous: string; current: string }) {
+  // reconnexion : un GameStarted a pu être émis pendant la coupure
+  if (current === 'connected' && previous !== 'connected') checkStarted()
+  updatePoll()
+}
+
+function onVisibilityChange() {
+  if (!document.hidden) checkStarted()
+  updatePoll()
+}
+
+function startStartedWatch() {
+  if (watching) return
+  watching = true
+  wsConnection()?.bind('state_change', onWsStateChange)
+  document.addEventListener('visibilitychange', onVisibilityChange)
+  updatePoll()
+}
+
+function stopStartedWatch() {
+  watching = false
+  stopPoll()
+  wsConnection()?.unbind('state_change', onWsStateChange)
+  document.removeEventListener('visibilitychange', onVisibilityChange)
 }
 
 const handleStartGame = async () => {
@@ -121,7 +176,7 @@ onMounted(async () => {
 })
 
 onUnmounted(async () => {
-  if (startedPoll) { clearInterval(startedPoll); startedPoll = undefined }
+  stopStartedWatch()
   if (lobbyStore.isHost && lobbyStore.status !== 'starting') {
     try {
       console.log("L'host quitte le lobby, fermeture du salon et kick des joueurs...");

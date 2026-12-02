@@ -195,6 +195,8 @@ const totalBets = computed(() => props.game.players.reduce((s, p) => s + (p.bet 
 
 /* La position verticale est réglable par la vue parente (en 2D, le panneau passe au-dessus de la main) */
 .bet-panel {
+  /* au-dessus des cartes de la table 2D (leurs z-index de pile vont jusqu'au nb de cartes) */
+  z-index: 30;
   position: absolute; left: 50%; bottom: var(--hud-panel-bottom, 96px); transform: translateX(-50%);
   padding: 12px 18px; text-align: center;
   background: linear-gradient(180deg, rgba(90, 22, 22, 0.95), rgba(60, 14, 14, 0.95));
@@ -218,6 +220,7 @@ const totalBets = computed(() => props.game.players.reduce((s, p) => s + (p.bet 
 .chip small { font-size: 11px; font-weight: 600; opacity: 0.75; }
 
 .hud-modal {
+  z-index: 30;
   position: absolute; left: 50%; top: 45%; transform: translate(-50%, -50%);
   padding: 16px 22px; min-width: 260px; text-align: center;
   background: linear-gradient(180deg, #4a2a16, #2e180b);

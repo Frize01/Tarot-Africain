@@ -11,26 +11,23 @@ import { computed } from 'vue'
 import type { CardId, GameState } from '../3d/game/types'
 import { isHidden } from '../3d/game/types'
 import { GAMES_DATA } from '../data/games'
+import { BACK_IMAGE, faceUrl } from '../3d/three/cardArt'
 
 const props = defineProps<{ game: GameState; canPlay: boolean }>()
 const emit = defineEmits<{ play: [id: string] }>()
 
-/* ---------------- Cartes : identifiant → illustration ---------------- */
-const BACK = '/tarot_card/dos.webp'
-const byValue = new Map<number | null, { name: string; image: string }>(
-  GAMES_DATA.tarot_africain.cards.map((c) => [c.value, { name: c.name, image: c.image }]),
+/* ---------------- Cartes : identifiant → illustration ----------------
+   Faces : même dessin que la vue 3D (cardArt.ts) ; dos : image dos.webp (commun aux 2 vues). */
+const byValue = new Map<number | null, string>(
+  GAMES_DATA.tarot_africain.cards.map((c) => [c.value, c.name]),
 )
 
-type CardView = { src: string; name: string; badge?: string }
+type CardView = { src: string; name: string }
 function card(id: CardId): CardView {
-  if (isHidden(id)) return { src: BACK, name: 'Carte cachée' }
-  if (id[0] === 'E') {
-    const excuse = byValue.get(null)!
-    // 'E0' / 'E22' : Excuse posée, on affiche la valeur choisie pour que tout le monde la voie
-    return { src: excuse.image, name: excuse.name, badge: id.length > 1 ? id.slice(1) : undefined }
-  }
-  const c = byValue.get(Number(id))
-  return c ? { src: c.image, name: c.name } : { src: BACK, name: id }
+  if (isHidden(id)) return { src: BACK_IMAGE, name: 'Carte cachée' }
+  // 'E0' / 'E22' : Excuse posée, sa face affiche la valeur choisie
+  const name = id[0] === 'E' ? byValue.get(null) : byValue.get(Number(id))
+  return { src: faceUrl(id), name: name ?? id }
 }
 
 /* ---------------- Sièges : même angle que la scène 3D ---------------- */
@@ -104,7 +101,7 @@ const initials = (name: string) => name.slice(0, 2).toUpperCase()
       >
         <div class="backs" aria-hidden="true">
           <img
-            v-for="(id, k) in p.hand" :key="id" :src="BACK" alt=""
+            v-for="(id, k) in p.hand" :key="id" :src="BACK_IMAGE" alt=""
             :style="{ transform: `translateX(${(k - (p.hand.length - 1) / 2) * 9}px) rotate(${(k - (p.hand.length - 1) / 2) * 6}deg)` }"
           />
         </div>
@@ -128,7 +125,6 @@ const initials = (name: string) => name.slice(0, 2).toUpperCase()
         :style="{ left: `${t.pos.x}%`, top: `${t.pos.y}%`, '--owner': t.color, zIndex: 10 + t.k }"
       >
         <img :src="t.view.src" :alt="t.view.name" />
-        <span v-if="t.view.badge" class="badge">{{ t.view.badge }}</span>
       </div>
     </div>
 
@@ -154,7 +150,7 @@ const initials = (name: string) => name.slice(0, 2).toUpperCase()
   position: absolute; inset: 0; overflow: hidden;
   /* tailles partagées avec la vue parente (main + panneau d'annonce du HUD) */
   --card-w: clamp(58px, 11vw, 96px);
-  --card-h: calc(var(--card-w) * 1.67);
+  --card-h: calc(var(--card-w) * 1.46); /* proportions des faces dessinées (256×372) */
   --bar-h: 64px;
   user-select: none; -webkit-user-select: none;
   -webkit-tap-highlight-color: transparent;
@@ -220,11 +216,6 @@ const initials = (name: string) => name.slice(0, 2).toUpperCase()
 }
 .trick-card img { display: block; width: 100%; border-radius: 6px; }
 .trick-card.winner { transform: translate(-50%, -50%) scale(1.08); box-shadow: 0 0 0 3px #8fe0a0, 0 0 22px rgba(143, 224, 160, .7); }
-.badge {
-  position: absolute; right: -8px; top: -8px; min-width: 26px; height: 26px; padding: 0 5px;
-  border-radius: 13px; display: grid; place-items: center;
-  background: #7a1a1a; color: #fff8e6; font-weight: 800; font-size: 13px; border: 2px solid #e9c46a;
-}
 @keyframes drop { from { opacity: 0; transform: translate(-50%, -50%) scale(1.25); } }
 
 /* Main */
