@@ -44,10 +44,13 @@ const getAvailableRooms = async () => {
   }
 }
 
-// creer room
+// creer room (verrou : un clic répété créerait plusieurs rooms)
+let creatingRoom = false
 async function handleCreateRoom() {
-  if (!(await ensureIdentity())) return
+  if (creatingRoom) return
+  creatingRoom = true
   try {
+    if (!(await ensureIdentity())) { creatingRoom = false; return }
     const response = await apiMethods.createTarotRoom(1)
 
     if (response.success) {
@@ -57,6 +60,7 @@ async function handleCreateRoom() {
       lobbyStore.roomCode = response.data.code
 
       router.push(`/tarot_africain/lobby/${response.data.code}`)
+      return // verrou conservé : on quitte la page (transition en cours)
     } else {
       toast.error("Impossible de créer la partie. Réessaie.")
       console.error("Erreur renvoyée par le serveur :", response.message)
@@ -65,6 +69,7 @@ async function handleCreateRoom() {
     toast.error("Impossible de créer la partie. Réessaie.")
     console.error("Erreur lors de la création du salon :", error)
   }
+  creatingRoom = false
 }
 
 // join room

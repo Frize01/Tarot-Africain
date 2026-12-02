@@ -35,6 +35,8 @@ export const useGameStore = defineStore('game', {
     phase: Phase.Rolling as Phase,
     // les cartes posé de la pli en cours ( id, carte, value excuse)
     trick: [] as { playerId: string; card: Card; excuseValue?: 0 | 22 }[],
+    // gagnant du dernier pli résolu (id joueur), affiché pendant la phase Resolving
+    lastTrickWinnerId: null as string | null,
     // plis manche en cours
     trickHistory: [] as any[],
     // résumé ki joué koi
@@ -144,6 +146,7 @@ export const useGameStore = defineStore('game', {
 
       channel.listen('TrickResolved', (data: any) => {
         this.phase = Phase.Resolving
+        this.lastTrickWinnerId = data.winnerId != null ? String(data.winnerId) : null
         setTimeout(() => {
           this.trick = []
           const winner = this.players.find(p => sameId(p.id, data.winnerId))

@@ -82,6 +82,12 @@ onUnmounted(() => {
   inset: 0;
   overflow: hidden;
   background: #0d0705;
+  /* Écran de jeu : pas de sélection de texte ni de bulle « copier » au clic maintenu
+     (flèches pour tourner, cartes, HUD), ni de flash gris au toucher sur mobile */
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
 }
 
 /* En 2D, le panneau d'annonce / d'Excuse du HUD passe au-dessus de la main

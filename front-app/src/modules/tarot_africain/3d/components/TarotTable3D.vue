@@ -667,6 +667,11 @@ onBeforeUnmount(() => {
     border-radius: 14px;
     touch-action: none;
     z-index: 5;
+    /* maintien du doigt : ne pas sélectionner « ‹ › » ni ouvrir la bulle copier/coller */
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+    -webkit-tap-highlight-color: transparent;
   }
   .arrow:active { background: rgba(110, 80, 30, .6); }
   .arrow { transition: opacity .25s; }

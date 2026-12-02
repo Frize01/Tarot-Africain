@@ -104,7 +104,12 @@ export function useTarotStoreGame() {
     state.wonPiles = players.map((p, i) =>
       Array.from({ length: (p as any).wonCount ?? 0 }, (_, j) => `Xwon${i}_${j}`),
     )
-    state.lastTrickWinner = null
+    // Gagnant du pli annoncé par le serveur (TrickResolved). Sans lui, le HUD retombait
+    // sur le joueur 0 et affichait toujours le même gagnant.
+    const winnerSeat = store.lastTrickWinnerId == null
+      ? -1
+      : players.findIndex((p) => sameId(p.id, store.lastTrickWinnerId))
+    state.lastTrickWinner = winnerSeat >= 0 ? winnerSeat : null
     state.winner =
       store.phase === Phase.GameOver
         ? players.findIndex((p) => p.isAlive ?? (p.lives ?? 0) > 0)

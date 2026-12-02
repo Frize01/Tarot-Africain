@@ -29,7 +29,7 @@ const status = computed(() => {
     case 'betting': return myTurn.value ? 'À toi d’annoncer tes plis' : `${currentName.value} annonce…`
     case 'playing': return myTurn.value ? 'À toi de jouer' : `C’est à ${currentName.value} de jouer`
     case 'excuse': return myTurn.value ? 'Choisis la valeur de l’Excuse' : `${currentName.value} joue l’Excuse`
-    case 'trickEnd': return `${g.players[g.lastTrickWinner ?? 0].name} remporte le pli`
+    case 'trickEnd': return g.lastTrickWinner == null ? 'Pli terminé' : `${g.players[g.lastTrickWinner]?.name ?? '?'} remporte le pli`
     case 'roundEnd': return 'Fin de la manche'
     case 'gameOver': return 'Partie terminée'
     default: return ''

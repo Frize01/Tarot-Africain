@@ -1,5 +1,5 @@
 import { ref, shallowRef } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRouter, type RouteLocationNormalized } from 'vue-router'
 
 const transitionImporters: Record<string, () => Promise<any>> = {
   split: () => import('@/transitions/template/SplitRowsTransition.vue'),
@@ -13,47 +13,51 @@ export function useRouteTransition() {
   const transitionColor            = ref('#000000')
   const currentTransitionComponent = shallowRef<any>(DefaultTransition)
   const isAnimating                = ref(false)
+  /** Navigation qui a lancé l'animation en cours : elle seule a le droit de la terminer. */
+  let owner: RouteLocationNormalized | null = null
 
   const router = useRouter()
 
   router.beforeEach(async (to) => {
-    //bloque nav si transition
-    if (isAnimating.value){
-      console.warn('Navigation blocked during transition animation')
-      return false
-    }
+    // Une transition est en cours (ex. clics répétés sur un bouton) : on ignore la navigation
+    if (isAnimating.value) return false
 
     if (!to.meta.transition) return true
 
-    const type = (to.meta.transitionType as string) || 'split'
-
-    if (typeof to.meta.transitionColor === 'string') {
-      transitionColor.value = to.meta.transitionColor
-    }
-
-    const importer = transitionImporters[type]
-    if (importer) {
-      const mod = await importer()
-      currentTransitionComponent.value = mod.default
-    }
-
+    // Verrou posé AVANT tout await : sinon les clics suivants passent pendant le chargement du composant
     isAnimating.value = true
-    await activeOverlay.value?.leave?.()
+    owner = to
+
+    try {
+      const type = (to.meta.transitionType as string) || 'split'
+
+      if (typeof to.meta.transitionColor === 'string') {
+        transitionColor.value = to.meta.transitionColor
+      }
+
+      const importer = transitionImporters[type]
+      if (importer) {
+        const mod = await importer()
+        currentTransitionComponent.value = mod.default
+      }
+
+      await activeOverlay.value?.leave?.()
+    } catch (e) {
+      console.error('[transition]', e)
+    }
 
     return true
   })
 
   router.afterEach((to) => {
-    if (!to.meta.transition) {
-      isAnimating.value = false
-      return
-    }
+    if (to !== owner) return
+    owner = null
 
     const tryEnter = () => {
       if (activeOverlay.value) {
-        activeOverlay.value.enter().then(() => {
-          isAnimating.value = false
-        })
+        Promise.resolve(activeOverlay.value.enter?.())
+          .catch((e: unknown) => console.error('[transition]', e))
+          .finally(() => { isAnimating.value = false })
       } else {
         requestAnimationFrame(tryEnter)
       }
