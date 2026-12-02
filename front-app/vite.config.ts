@@ -54,6 +54,7 @@ export default defineConfig({
 
   server: {
     port: 9999,
+    watch: process.env.VITE_USE_POLLING ? { usePolling: true, interval: 300 } : undefined,
     proxy: {
       '/api': {
         target: 'http://localhost:8000',

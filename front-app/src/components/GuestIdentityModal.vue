@@ -36,9 +36,11 @@ const { showModal, firstname, submitting, submit, cancel } = useGuestIdentity()
               <button
                 type="submit"
                 :disabled="submitting"
-                class="flex-1 rounded-md bg-white py-2.5 text-sm font-semibold text-neutral-900 transition hover:bg-neutral-200 disabled:opacity-50"
+                :aria-busy="submitting || undefined"
+                class="flex flex-1 items-center justify-center gap-2 rounded-md bg-white py-2.5 text-sm font-semibold text-neutral-900 transition hover:bg-neutral-200 disabled:opacity-70"
               >
-                {{ submitting ? '...' : 'Jouer' }}
+                <span v-if="submitting" class="h-4 w-4 animate-spin rounded-full border-2 border-current border-r-transparent" aria-hidden="true" />
+                Jouer
               </button>
             </div>
           </form>

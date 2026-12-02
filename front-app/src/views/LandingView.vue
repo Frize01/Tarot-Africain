@@ -7,6 +7,7 @@ import VButton from '@/components/VButton.vue'
 import ParallaxLayer from '@/components/ParallaxLayer.vue'
 import DungeonSection from '@/components/DungeonSection.vue'
 import CardGame from '@/components/CardGame.vue'
+import VSkeleton from '@/components/VSkeleton.vue'
 
 import bushCastle from '@/asset/bushCastle.webp'
 import only_castle from '@/asset/only_castle.webp'
@@ -18,6 +19,7 @@ import { useActiveGame } from '@/stores/useActiveGame'
 const activeGame = useActiveGame()
 
 const games = ref([])
+const gamesLoading = ref(true)
 
 const getGames = async () => {
   try {
@@ -25,6 +27,8 @@ const getGames = async () => {
     games.value = response.data
   } catch (error) {
     console.error('Erreur lors de la récupération des jeux :', error)
+  } finally {
+    gamesLoading.value = false
   }
 }
 
@@ -134,6 +138,21 @@ onMounted(() => {
           </h2>
 
           <div class="mx-auto grid max-w-5xl grid-cols-1 gap-6 sm:grid-cols-2">
+            <!-- Squelettes de cartes de jeu pendant le chargement -->
+            <template v-if="gamesLoading">
+              <div v-for="i in 2" :key="'sk-' + i"
+                   class="flex flex-col gap-4 border border-orange-600/30 p-5"
+                   style="background: linear-gradient(135deg, rgba(20,8,4,.85), rgba(35,12,5,.9), rgba(20,8,4,.85));">
+                <VSkeleton class="h-4 w-28" />
+                <VSkeleton class="h-7 w-2/3" />
+                <div class="flex gap-2">
+                  <VSkeleton class="h-5 w-16 rounded-full" />
+                  <VSkeleton class="h-5 w-20 rounded-full" />
+                </div>
+                <VSkeleton class="h-3 w-full" />
+                <VSkeleton class="h-3 w-5/6" />
+              </div>
+            </template>
             <CardGame
               v-for="game in games"
               :key="game.id"

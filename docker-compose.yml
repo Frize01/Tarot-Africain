@@ -78,6 +78,8 @@ services:
   frontend:
     build: ./front-app
     container_name: tarot-frontend
+    environment:
+      VITE_USE_POLLING: "1"   # voir server.watch dans vite.config.ts
     volumes:
       - ./front-app:/app
       - /app/node_modules

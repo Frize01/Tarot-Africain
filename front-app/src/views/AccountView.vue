@@ -221,7 +221,8 @@ const btnOutline = 'rounded-md border border-neutral-500/60 text-xs font-semibol
             :disabled="loggingOut"
             @click="handleLogout"
           >
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            <span v-if="loggingOut" class="h-4 w-4 shrink-0 animate-spin rounded-full border-2 border-current border-r-transparent" aria-hidden="true" />
+            <svg v-else viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
                  stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4 shrink-0">
               <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" /><path d="m16 17 5-5-5-5" /><path d="M21 12H9" />
             </svg>
@@ -335,7 +336,8 @@ const btnOutline = 'rounded-md border border-neutral-500/60 text-xs font-semibol
                 </div>
 
                 <div class="mt-1 flex items-center gap-3">
-                  <button type="submit" :class="btnPrimary" class="px-5 py-2.5" :disabled="!isProfileDirty || savingProfile">
+                  <button type="submit" :class="btnPrimary" class="flex items-center gap-2 px-5 py-2.5" :disabled="!isProfileDirty || savingProfile">
+                    <span v-if="savingProfile" class="h-4 w-4 animate-spin rounded-full border-2 border-current border-r-transparent" aria-hidden="true" />
                     {{ savingProfile ? 'Enregistrement…' : 'Enregistrer' }}
                   </button>
                   <span v-if="isProfileDirty" class="text-xs text-neutral-400">Modifications non enregistrées</span>
@@ -380,7 +382,8 @@ const btnOutline = 'rounded-md border border-neutral-500/60 text-xs font-semibol
                   <input v-model="confirmPassword" type="password" autocomplete="new-password" :class="input" />
                 </div>
 
-                <button type="submit" :class="btnPrimary" class="w-fit px-5 py-2.5" :disabled="savingPassword">
+                <button type="submit" :class="btnPrimary" class="flex w-fit items-center gap-2 px-5 py-2.5" :disabled="savingPassword">
+                  <span v-if="savingPassword" class="h-4 w-4 animate-spin rounded-full border-2 border-current border-r-transparent" aria-hidden="true" />
                   {{ savingPassword ? 'Mise à jour…' : 'Mettre à jour le mot de passe' }}
                 </button>
               </form>

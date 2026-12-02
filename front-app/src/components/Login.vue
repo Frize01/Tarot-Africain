@@ -19,20 +19,29 @@
   const rememberMe = ref(false)
   const errorMessage = ref('')
 
+  const submitting = ref(false)
+
   async function handleLogin() {
+    if (submitting.value) return
+    submitting.value = true
     errorMessage.value = '';
 
-    await apiMethods.getCsrfCookie();
+    try {
+      await apiMethods.getCsrfCookie();
 
-    const result = await apiMethods.login(email.value, password.value, rememberMe.value);
+      const result = await apiMethods.login(email.value, password.value, rememberMe.value);
 
-    if (result.success) {
-      loginUser(result.data.user);
-      markSessionFresh();
-      router.push('/');
-    } else {
+      if (result.success) {
+        loginUser(result.data.user);
+        markSessionFresh();
+        router.push('/');
+        return // spinner conservé jusqu'au changement de page
+      }
       errorMessage.value = result.message;
+    } catch {
+      errorMessage.value = 'Connexion impossible, réessaie.'
     }
+    submitting.value = false
   }
 </script>
 
@@ -72,6 +81,7 @@
     <v-button type="submit"
       class="bg-white text-black hover:bg-gray-200"
       fullWidth
+      :loading="submitting"
     >
       Se connecter
     </v-button>

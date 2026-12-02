@@ -11,6 +11,7 @@ import { useRoute, useRouter } from 'vue-router'
 import TarotTable3D from '../3d/components/TarotTable3D.vue'
 import TarotTable2D from '../2d/TarotTable2D.vue'
 import TarotHud from '../3d/components/TarotHud.vue'
+import VLoader from '@/components/VLoader.vue'
 import { useTarotStoreGame } from '../3d/game/useStoreBridge'
 import { useViewPreference } from '@/composables/useViewPreference'
 
@@ -73,6 +74,11 @@ onUnmounted(() => {
         @restart="() => {}"
       />
     </template>
+
+    <!-- Récupération de la partie auprès de l'API -->
+    <Transition name="loader-fade">
+      <VLoader v-if="!state.players.length" class="game-loader" label="Préparation de la table…" />
+    </Transition>
   </div>
 </template>
 
@@ -115,6 +121,15 @@ onUnmounted(() => {
 }
 .game-btn:hover { background: rgba(13, 7, 5, 0.85); }
 .game-back { left: max(12px, env(safe-area-inset-left)); }
+
+.game-loader {
+  position: absolute;
+  inset: 0;
+  z-index: 40;
+  background: #0d0705;
+}
+.loader-fade-leave-active { transition: opacity 0.4s ease; }
+.loader-fade-leave-to { opacity: 0; }
 
 @media (max-width: 820px) {
   .game-btn { padding: 6px 11px; font-size: 12px; }

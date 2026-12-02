@@ -14,6 +14,7 @@ import QrcodeVue from 'qrcode.vue'
 import DungeonSection from '@/components/DungeonSection.vue'
 import ReturnBtn from '@/components/ReturnBtn.vue'
 import VButton from '@/components/VButton.vue'
+import VSkeleton from '@/components/VSkeleton.vue'
 import { useToast } from 'vue-toastification'
 
 const toast = useToast()
@@ -28,17 +29,27 @@ const qrUrl = ref(`${window.location.origin}/tarot_africain/lobby/${roomCodeUrl}
 
 const game = GAMES_DATA['tarot_africain']
 
+// Actions en cours : spinner sur le bouton + verrou contre les clics répétés
+const makingPublic = ref(false)
+const startingGame = ref(false)
+
 const makeRoomPublic = async () => {
-  if (lobbyStore.roomId) {
+  if (makingPublic.value) return
+  if (!lobbyStore.roomId) {
+    toast.error("Impossible de rendre public : ID de salon manquant.")
+    return
+  }
+  makingPublic.value = true
+  try {
     const response = await apiMethods.makeRoomPublic(lobbyStore.roomId)
     if (response.success) {
       lobbyStore.isPublic = true
       toast.success(`Le salon est désormais public !`)
     } else {
-      alert("Erreur : " + response.message)
+      toast.error("Erreur : " + response.message)
     }
-  } else {
-    toast.error("Impossible de rendre public : ID de salon manquant.")
+  } finally {
+    makingPublic.value = false
   }
 }
 
@@ -62,14 +73,17 @@ function startStartedWatch() {
 }
 
 const handleStartGame = async () => {
-  if (lobbyStore.roomId) {
-    const response = await apiMethods.startTarotGame(lobbyStore.roomId)
-    if (response.success) {
-      // évite que onUnmounted (host) ne détruise la room qu'on vient de lancer
-      lobbyStore.status = 'starting'
-      goToGame()
-    }
+  if (!lobbyStore.roomId || startingGame.value) return
+  startingGame.value = true
+  const response = await apiMethods.startTarotGame(lobbyStore.roomId)
+  if (response.success) {
+    // évite que onUnmounted (host) ne détruise la room qu'on vient de lancer
+    lobbyStore.status = 'starting'
+    goToGame()
+    return // spinner conservé : on part vers la table
   }
+  toast.error(response.message || 'Impossible de lancer la partie.')
+  startingGame.value = false
 }
 
 // Les joueurs non-host sont emmenés vers la table quand l'event GameStarted
@@ -150,6 +164,7 @@ onUnmounted(async () => {
             v-if="lobbyStore.isHost"
             @click="makeRoomPublic()"
             :disabled="lobbyStore.isPublic"
+            :loading="makingPublic"
             class="absolute right-4 top-4 disabled:opacity-50 disabled:cursor-not-allowed"
           >
             {{ lobbyStore.isPublic ? 'Déjà publique' : 'Rendre publique' }}
@@ -181,14 +196,24 @@ onUnmounted(async () => {
               </div>
             </div>
 
-            <div v-for="i in (game.playerCount.max - lobbyStore.players.length)" :key="'empty-' + i"
+            <!-- Connexion au salon en cours (on y est toujours une fois connecté) : squelettes -->
+            <template v-if="lobbyStore.players.length === 0">
+              <div v-for="i in 2" :key="'sk-' + i"
+                   class="flex items-center gap-3 p-4 rounded-lg bg-white/5 border border-white/10">
+                <VSkeleton class="h-5 w-32" />
+                <VSkeleton v-if="i === 1" class="h-4 w-10 rounded" />
+              </div>
+            </template>
+
+            <!-- (2 = nombre de squelettes affichés tant que la liste est vide) -->
+            <div v-for="i in (game.playerCount.max - (lobbyStore.players.length || 2))" :key="'empty-' + i"
                 class="flex items-center justify-center p-4 rounded-lg bg-black/30 border border-dashed border-white/20 text-gray-500 italic text-sm">
               En attente de connexion...
             </div>
           </div>
 
           <div v-if="lobbyStore.isHost" class="mt-6">
-            <VButton @click="handleStartGame" class="w-full">
+            <VButton @click="handleStartGame" :loading="startingGame" class="w-full">
               Lancer la partie
             </VButton>
           </div>

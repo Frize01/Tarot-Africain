@@ -20,25 +20,35 @@
   const router = useRouter()
   const errorMessage = ref('')
 
+  const submitting = ref(false)
+
   async function handleRegister() {
+    if (submitting.value) return
+    submitting.value = true
     errorMessage.value = ''
-    await apiMethods.getCsrfCookie();
 
-    const result = await apiMethods.register(
-      firstName.value,
-      lastName.value,
-      email.value,
-      password.value
-    );
+    try {
+      await apiMethods.getCsrfCookie();
 
-    if (result.success) {
-      // L'inscription ouvre déjà la session côté serveur : pas besoin d'un second login
-      loginUser(result.data.user);
-      markSessionFresh();
-      router.push('/');
-    } else {
+      const result = await apiMethods.register(
+        firstName.value,
+        lastName.value,
+        email.value,
+        password.value
+      );
+
+      if (result.success) {
+        // L'inscription ouvre déjà la session côté serveur : pas besoin d'un second login
+        loginUser(result.data.user);
+        markSessionFresh();
+        router.push('/');
+        return // spinner conservé jusqu'au changement de page
+      }
       errorMessage.value = result.message;
+    } catch {
+      errorMessage.value = 'Inscription impossible, réessaie.'
     }
+    submitting.value = false
   }
 
 </script>
@@ -118,6 +128,7 @@
     <v-button type="submit"
       class="bg-white text-black hover:bg-gray-200"
       fullWidth
+      :loading="submitting"
     >
       Créer un compte
     </v-button>
