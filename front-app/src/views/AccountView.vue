@@ -225,7 +225,7 @@ const btnNight = 'rounded-xl border-b-4 border-black/70 bg-[#1f2a3a] px-6 py-3 t
 
       <!-- ═════════ La carte du joueur ═════════ -->
       <aside class="lg:sticky lg:top-28">
-        <div class="player-card group relative mx-auto w-full max-w-[250px] -rotate-2 rounded-[22px] p-2 transition duration-300 hover:rotate-0 sm:max-w-[290px]">
+        <div class="player-card group relative mx-auto w-full max-w-[250px] -rotate-2 rounded-[22px] p-2 transition duration-300 sm:max-w-[290px]">
           <div class="parchment relative flex aspect-[5/7] flex-col items-center rounded-[16px] border-2 border-[#b5823f] px-4 pb-4 pt-9 text-[#2b1d0e]">
             <!-- Coins façon carte à jouer -->
             <div class="absolute left-2.5 top-2 flex flex-col items-center leading-none text-[#8a2f22]">
@@ -262,7 +262,7 @@ const btnNight = 'rounded-xl border-b-4 border-black/70 bg-[#1f2a3a] px-6 py-3 t
               @click="handleLogout"
             >
               <span v-if="loggingOut" class="h-3 w-3 animate-spin rounded-full border-2 border-current border-r-transparent" aria-hidden="true" />
-              {{ loggingOut ? 'Déconnexion…' : 'Quitter la table' }}
+              {{ loggingOut ? 'Déconnexion…' : 'Se déconnecter' }}
             </button>
           </div>
         </div>
@@ -316,7 +316,7 @@ const btnNight = 'rounded-xl border-b-4 border-black/70 bg-[#1f2a3a] px-6 py-3 t
                   >
                     <span
                       class="seal grid h-10 w-10 shrink-0 place-items-center text-sm font-black text-white/90"
-                      :class="g.win ? 'seal-gold' : 'seal-red'"
+                      :class="g.win ? 'seal-green' : 'seal-red'"
                       :title="g.win ? 'Victoire' : 'Défaite'"
                     >{{ g.win ? 'V' : 'D' }}</span>
                     <div class="min-w-0 flex-1">
@@ -447,7 +447,7 @@ const btnNight = 'rounded-xl border-b-4 border-black/70 bg-[#1f2a3a] px-6 py-3 t
             <!-- ───── Sécurité ───── -->
             <section v-else-if="activeNav === 'security'" class="parchment mx-auto max-w-xl rounded-lg p-5 text-[#2b1d0e] sm:p-7">
               <div class="mb-5 flex items-center gap-3">
-                <span class="seal seal-red grid h-11 w-11 shrink-0 place-items-center text-lg" aria-hidden="true">🔒</span>
+                <!-- <span class="seal seal-red grid h-11 w-11 shrink-0 place-items-center text-lg" aria-hidden="true">🔒</span> -->
                 <div>
                   <h3 :class="display" class="text-xl">Changer le mot de passe</h3>
                   <p class="text-sm text-[#7a5530]">Au moins 8 caractères. Tu resteras connecté après le changement.</p>
@@ -472,7 +472,7 @@ const btnNight = 'rounded-xl border-b-4 border-black/70 bg-[#1f2a3a] px-6 py-3 t
 
                 <button type="submit" :class="btnGold" class="flex w-full items-center justify-center gap-2 sm:w-fit" :disabled="savingPassword">
                   <span v-if="savingPassword" class="h-4 w-4 animate-spin rounded-full border-2 border-current border-r-transparent" aria-hidden="true" />
-                  {{ savingPassword ? 'Mise à jour…' : 'Sceller le nouveau mot de passe' }}
+                  {{ savingPassword ? 'Mise à jour…' : 'Enregistrer' }}
                 </button>
               </form>
             </section>
@@ -523,7 +523,7 @@ const btnNight = 'rounded-xl border-b-4 border-black/70 bg-[#1f2a3a] px-6 py-3 t
   border-radius: 46% 54% 50% 50% / 52% 48% 52% 48%;
   box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.25), inset 0 2px 0 rgba(255, 255, 255, 0.25), 0 2px 4px rgba(0, 0, 0, 0.35);
 }
-.seal-gold { background: radial-gradient(circle at 35% 30%, #f0c46a, #b07a24 70%); }
+.seal-green { background: radial-gradient(circle at 35% 30%, #4caf50, #2e7d32 70%); }
 .seal-red  { background: radial-gradient(circle at 35% 30%, #c4483c, #7d1f1a 70%); }
 
 /* Blason */

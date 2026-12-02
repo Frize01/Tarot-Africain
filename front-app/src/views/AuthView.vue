@@ -1,78 +1,152 @@
 <script setup lang="ts">
-import logoEmblem from '@/asset/logo_emblem.webp'
-import { ref } from 'vue'
+import { ref, computed } from 'vue'
+import { RouterLink } from 'vue-router'
 
+import logoEmblem from '@/asset/logo_emblem.webp'
+import castle from '@/asset/castle.webp'
+import HeroSection from '@/components/HeroSection.vue'
 import Login from '@/components/Login.vue'
 import Register from '@/components/Register.vue'
 
-import VButton from '@/components/VButton.vue'
-
-import { RouterLink } from 'vue-router'
-
-// import AnimedBackground from '@/components/AnimedBackground.vue'
-
-import HeroSection from '@/components/HeroSection.vue'
-import castle from '@/asset/castle.webp'
+const display = 'font-display' // ⚠️ remplace par la classe de la police du titre du hero
 
 type Tab = 'signup' | 'signin'
 const tab = ref<Tab>('signup')
+
+/* Les deux onglets sont des marque-pages glissés derrière la table : celui choisi dépasse davantage */
+const tabs = [
+  { key: 'signup' as Tab, label: 'Inscription', icon: ['M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z', 'M4 21a8 8 0 0 1 12.5-6.6', 'M19 15v6', 'M16 18h6'] },
+  { key: 'signin' as Tab, label: 'Connexion', icon: ['M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4', 'm10 17 5-5-5-5', 'M15 12H3'] },
+]
+
+const heading = computed(() =>
+  tab.value === 'signup'
+    ? { title: 'Rejoins la table', desc: 'Crée ton compte et prends place pour ta première partie.' }
+    : { title: 'Reprends ta place', desc: 'Tes cartes t’attendent là où tu les as laissées.' },
+)
 </script>
 
 <template>
-  <!-- <AnimedBackground> -->
-  <HeroSection :image="castle" class="relative min-h-screen flex items-center justify-center p-4 sm:p-6">
+  <HeroSection :image="castle" class="relative flex min-h-screen items-center justify-center p-4 sm:p-6">
     <div class="pointer-events-none absolute inset-x-0 bottom-0 h-48 bg-gradient-to-b from-transparent to-black/70" />
-    <section class="relative z-10 w-full max-w-md sm:max-w-lg xl:max-w-xl">
 
-      <div class="card bg-base-100/70 backdrop-blur-xl shadow-2xl">
-        <div class="card-body gap-5 p-5 sm:p-8">
-          <RouterLink to="/" class="absolute -top-10 left-1/2 -translate-x-1/2 sm:-top-12">
-            <div class="avatar">
-              <div class="w-20 h-20 rounded-full ring ring-base-100 ring-offset-base-100 ring-offset-2 shadow-2xl">
-                <img :src="logoEmblem" alt="Cartes sur Table" />
-              </div>
-            </div>
-          </RouterLink>
-          <div class="flex justify-center mt-8 sm:mt-4">
-            <div class="bg-base-100/70 p-1 rounded-xl inline-flex gap-1">
+    <section class="relative z-10 w-full max-w-md pt-6 sm:max-w-lg">
+      <!-- ═════════ Onglets : marque-pages glissés derrière la table (côté droit, l'emblème est à gauche) ═════════ -->
+      <nav class="relative z-0 -mb-5 flex items-end justify-end gap-2 pr-6 sm:pr-10" aria-label="Inscription ou connexion">
+        <button
+          v-for="t in tabs"
+          :key="t.key"
+          type="button"
+          class="bookmark"
+          :class="tab === t.key ? 'is-active' : ''"
+          :aria-pressed="tab === t.key"
+          @click="tab = t.key"
+        >
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4 shrink-0" aria-hidden="true">
+            <path v-for="(d, j) in t.icon" :key="j" :d="d" />
+          </svg>
+          <span>{{ t.label }}</span>
+        </button>
+      </nav>
 
-              <VButton
-                ariaLabel="S'inscrire"
-                size="btn-sm"
-                class="rounded-lg min-w-[5rem] transition-colors"
-                :class="tab === 'signup'
-                  ? 'bg-neutral text-white'
-                  : 'bg-transparent text-base-content hover:bg-base-300/50'"
-                @click="tab = 'signup'"
-              >
-                Inscription
-              </VButton>
+      <!-- ═════════ La table ═════════ -->
+      <div class="wood relative z-10 rounded-[28px] p-2.5 shadow-[0_30px_60px_-20px_rgba(0,0,0,0.85)] sm:p-3">
+        <!-- Emblème posé sur le coin de la table, comme un jeton -->
+        <RouterLink
+          to="/"
+          class="absolute -left-4 -top-9 z-20 rounded-full bg-gradient-to-br from-[#f8d594] via-[#c98a35] to-[#6e4219] p-[3px] shadow-xl shadow-black/60 transition hover:-rotate-6 hover:scale-105 sm:-left-8 sm:-top-12"
+          aria-label="Retour à l'accueil"
+        >
+          <img :src="logoEmblem" alt="Cartes sur Table" class="h-[72px] w-[72px] rounded-full object-cover sm:h-24 sm:w-24" />
+        </RouterLink>
 
-              <VButton
-                ariaLabel="Se connecter"
-                size="btn-sm"
-                class="rounded-lg min-w-[5rem] transition-colors"
-                :class="tab === 'signin'
-                  ? 'bg-neutral text-white'
-                  : 'bg-transparent text-base-content hover:bg-base-300/50'"
-                @click="tab = 'signin'"
-              >
-                Connexion
-              </VButton>
-
-            </div>
+        <div class="felt rounded-[20px] px-3 pb-5 pt-10 sm:px-7 sm:pb-7 sm:pt-12">
+          <div class="mb-5 text-center">
+            <h1 :class="display" class="flex items-center justify-center gap-3 text-3xl text-[#f6e3bd] [text-shadow:0_3px_0_rgba(0,0,0,0.4)] sm:text-4xl">
+              <span class="text-base text-[#d9a441]" aria-hidden="true">♠</span>
+              {{ heading.title }}
+              <span class="text-base text-[#d9a441]" aria-hidden="true">♣</span>
+            </h1>
+            <p class="mt-1 text-sm text-[#9fb1c2]">{{ heading.desc }}</p>
           </div>
-          <h1 class="text-2xl sm:text-3xl font-bold leading-tight">
-            {{ tab === 'signup' ? 'Créer un compte' : 'Connectez-vous' }}
-          </h1>
 
-          <Register v-if="tab === 'signup'" key="signup" />
-
-          <Login v-else key="signin" />
-
+          <!-- Feuille de parchemin : la carte « distribuée » glisse à chaque changement d'onglet -->
+          <div class="parchment overflow-hidden rounded-lg p-5 text-[#2b1d0e] sm:p-7">
+            <Transition name="deal" mode="out-in">
+              <Register v-if="tab === 'signup'" key="signup" />
+              <Login v-else key="signin" />
+            </Transition>
+          </div>
         </div>
       </div>
     </section>
   </HeroSection>
-  <!-- </AnimedBackground> -->
 </template>
+
+<style scoped>
+/* Papier vieilli : dégradé chaud + vignette intérieure */
+.parchment {
+  background:
+    radial-gradient(circle at 18% 12%, rgba(255, 250, 235, 0.7), transparent 45%),
+    radial-gradient(circle at 85% 90%, rgba(170, 120, 60, 0.18), transparent 50%),
+    linear-gradient(160deg, #f4e7c9, #e7d3a8 60%, #dcc290);
+  box-shadow: inset 0 0 36px rgba(120, 80, 30, 0.28);
+}
+
+/* Cadre de table en bois (veinage en dégradés répétés) */
+.wood {
+  background:
+    repeating-linear-gradient(92deg, rgba(0, 0, 0, 0.12) 0 2px, transparent 2px 9px),
+    repeating-linear-gradient(88deg, rgba(255, 210, 150, 0.06) 0 1px, transparent 1px 13px),
+    linear-gradient(180deg, #7a4c27, #4a2c15);
+  box-shadow: inset 0 2px 0 rgba(255, 210, 150, 0.25), inset 0 -3px 0 rgba(0, 0, 0, 0.4);
+}
+
+/* Tapis de jeu bleu nuit, avec le reflet orangé du ciel */
+.felt {
+  background:
+    radial-gradient(ellipse 80% 50% at 50% 0%, rgba(242, 166, 90, 0.14), transparent 70%),
+    radial-gradient(ellipse at 50% 120%, rgba(0, 0, 0, 0.45), transparent 60%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.07'/%3E%3C/svg%3E"),
+    #142131;
+  box-shadow: inset 0 0 50px rgba(0, 0, 0, 0.6);
+}
+
+/* ---------- Marque-pages : rectangles dont le bas est caché derrière la table ---------- */
+.bookmark {
+  position: relative;
+  display: flex; align-items: center; justify-content: center; gap: 6px;
+  width: 8.5rem; height: 4.25rem; padding: 6px 10px 22px; /* bas = partie cachée sous la table */
+  background: linear-gradient(180deg, #24324a, #1a2433);
+  color: #9fb1c2;
+  font-size: 11px; font-weight: 900; letter-spacing: 0.08em; text-transform: uppercase;
+  transform: translateY(10px);
+  transition: transform 0.3s ease, color 0.2s, filter 0.2s;
+  filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.5));
+  cursor: pointer;
+}
+/* couture du ruban */
+.bookmark::after {
+  content: ''; position: absolute; inset: 5px 5px 0;
+  border: 1px dashed rgba(159, 177, 194, 0.35); border-bottom: none;
+  pointer-events: none;
+}
+.bookmark:hover { transform: translateY(4px); color: #fff; }
+.bookmark:focus-visible { outline: 2px solid #f2a65a; outline-offset: 2px; }
+.bookmark.is-active {
+  transform: translateY(-4px);
+  background:
+    radial-gradient(circle at 30% 20%, rgba(255, 250, 235, 0.7), transparent 55%),
+    linear-gradient(180deg, #f4e7c9, #dcc290);
+  color: #2b1d0e;
+}
+.bookmark.is-active::after { border-color: rgba(138, 90, 43, 0.45); }
+.bookmark.is-active svg { color: #8a2f22; }
+
+.deal-enter-active,
+.deal-leave-active {
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+.deal-enter-from { opacity: 0; transform: translateX(24px) rotate(1deg); }
+.deal-leave-to   { opacity: 0; transform: translateX(-24px) rotate(-1deg); }
+</style>
