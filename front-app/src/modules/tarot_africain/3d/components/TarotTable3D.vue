@@ -10,16 +10,20 @@
 import { ref, reactive, onMounted, onBeforeUnmount } from 'vue'
 import * as THREE from 'three'
 import type { GameState } from '../game/types'
-import type { LookSync } from '../game/useLookSync'
-import { SPEC, avatarForSeat, labelHeight } from '../vendor/secret-table/characters/spec'
-import type { SkinId } from '../vendor/secret-table/characters/spec'
-import { clamp } from '../vendor/secret-table/prototype/model'
-import { buildRoom, roomFog, ROOM_LIGHTS } from '../three/st/room'
-import { buildTable, buildChair } from '../three/st/table'
-import { Avatar } from '../three/st/avatar'
-import { OpponentHand, restingHands } from '../three/st/hands'
-import { FirstPersonRig } from '../three/st/firstPerson'
-import { createCard, disposeCard, setGlow, type CardObject } from '../three/st/cards'
+import type { LookSync } from '@/core/three/useLookSync'
+import { SPEC, avatarForSeat, labelHeight } from '@/core/three/vendor/secret-table/characters/spec'
+import type { SkinId } from '@/core/three/vendor/secret-table/characters/spec'
+import { clamp } from '@/core/three/vendor/secret-table/prototype/model'
+import { buildRoom, roomFog, ROOM_LIGHTS } from '@/core/three/room'
+import { buildTable, buildChair } from '@/core/three/table'
+import { Avatar } from '@/core/three/avatar'
+import { OpponentHand, restingHands } from '@/core/three/hands'
+import { FirstPersonRig } from '@/core/three/firstPerson'
+import { cardFactory, setGlow, type CardObject } from '@/core/three/cards'
+import { cardTexture } from '../three/textures'
+
+// cartes 3D aux illustrations du Tarot (dessin commun avec la 2D : three/cardArt.ts)
+const { createCard, disposeCard } = cardFactory(cardTexture)
 
 const props = defineProps<{
   game: GameState

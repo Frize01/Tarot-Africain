@@ -7,14 +7,14 @@ import {
   BoxGeometry, Color, DoubleSide, Fog, FrontSide, Group, InstancedMesh, Matrix4, Mesh,
   MeshBasicMaterial, MeshStandardMaterial, PointLight, Quaternion, Vector3,
 } from 'three'
-import { room } from '../../vendor/secret-table/materials/palette'
-import { ROOM, atHeight, fogFor } from '../../vendor/secret-table/room/roomGeometry'
+import { room } from './vendor/secret-table/materials/palette'
+import { ROOM, atHeight, fogFor } from './vendor/secret-table/room/roomGeometry'
 import {
   bookInstances, brassGeometry, ceilingGeometry, chandelierShadeGeometry, chandelierShades, curtainGeometry,
   floorGeometry, glasswareGeometry, glowGeometry, greeneryGeometry, mapPlaneGeometry, posterGeometry,
   rugGeometry, shadeGeometry, trimGeometry, wallBandGeometry, windowGlassGeometry, woodGeometry,
-} from '../../vendor/secret-table/room/roomMeshes'
-import { createRoomTextures } from '../../vendor/secret-table/room/roomTextures'
+} from './vendor/secret-table/room/roomMeshes'
+import { createRoomTextures } from './vendor/secret-table/room/roomTextures'
 import { sceneMaterials } from './materials'
 
 const WALLPAPER_TILE = 2.2

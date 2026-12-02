@@ -3,8 +3,8 @@
  * (https://github.com/mertertek/secret-table-game, CC BY-NC-SA 4.0).
  * Extended to 4–5 cards (Tarot Africain deals up to 5) by tightening the spread.
  */
-import { FAN_PIVOT } from '../../vendor/secret-table/prototype/grip'
-import type { Transform } from '../../vendor/secret-table/prototype/model'
+import { FAN_PIVOT } from './vendor/secret-table/prototype/grip'
+import type { Transform } from './vendor/secret-table/prototype/model'
 
 export function fanCardN(index: number, count: number, lift = 0): Transform {
   const k = count > 3 ? 2 / (count - 1) : 1

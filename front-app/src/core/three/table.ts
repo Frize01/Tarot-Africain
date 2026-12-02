@@ -6,8 +6,8 @@
 import {
   CylinderGeometry, Group, Mesh, MeshStandardMaterial, PlaneGeometry, TorusGeometry,
 } from 'three'
-import { palette } from '../../vendor/secret-table/materials/palette'
-import { chairGeometry } from '../../vendor/secret-table/objects/furnitureGeometry'
+import { palette } from './vendor/secret-table/materials/palette'
+import { chairGeometry } from './vendor/secret-table/objects/furnitureGeometry'
 import { canvasTexture, lettering, sceneMaterials } from './materials'
 
 /** Felt ellipse half-axes (table top y = 0). */

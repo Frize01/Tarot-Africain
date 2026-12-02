@@ -6,12 +6,12 @@
  */
 import { BufferGeometry, Group, Matrix4, MeshStandardMaterial, SkinnedMesh } from 'three'
 import { loadCharacterGeometry, type CharacterMesh } from './characterGeometryClient'
-import { boundaryMaterial } from '../../vendor/secret-table/characters/boundaryMaterial'
-import { buildRig } from '../../vendor/secret-table/characters/skeleton'
-import type { CharacterRig } from '../../vendor/secret-table/characters/skeleton'
-import { BLINK_MS, FaceTexture, blinkLid, nextBlinkDelay } from '../../vendor/secret-table/characters/face'
-import { SPEC, characterSpec, skinTones } from '../../vendor/secret-table/characters/spec'
-import type { CharacterSpec, ExpressionName, SkinId } from '../../vendor/secret-table/characters/spec'
+import { boundaryMaterial } from './vendor/secret-table/characters/boundaryMaterial'
+import { buildRig } from './vendor/secret-table/characters/skeleton'
+import type { CharacterRig } from './vendor/secret-table/characters/skeleton'
+import { BLINK_MS, FaceTexture, blinkLid, nextBlinkDelay } from './vendor/secret-table/characters/face'
+import { SPEC, characterSpec, skinTones } from './vendor/secret-table/characters/spec'
+import type { CharacterSpec, ExpressionName, SkinId } from './vendor/secret-table/characters/spec'
 
 export const SEAT_OFFSET_Y = SPEC.frame.seatTopWorldY
 const CHANNEL = SPEC.skin.headChannel

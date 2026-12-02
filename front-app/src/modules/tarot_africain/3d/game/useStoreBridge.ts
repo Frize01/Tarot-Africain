@@ -16,7 +16,7 @@ import { Phase } from '../../models/Phase'
 import roomsApi from '@/core/api/rooms'
 import tarotAfricain from '../../index'
 import appApi from '@/api/appApi'
-import { useLookSync } from './useLookSync'
+import { useLookSync } from '@/core/three/useLookSync'
 
 const sameId = (a: unknown, b: unknown) => String(a) === String(b)
 

@@ -6,9 +6,9 @@
  * gun and gesture layers. The rig lives in world space in front of the local seat.
  */
 import { Euler, Group, Mesh, MeshBasicMaterial, PlaneGeometry, Quaternion } from 'three'
-import { fanGrip, handFromCard, slerpRotation } from '../../vendor/secret-table/prototype/grip'
-import type { HandPose, Transform, Vec3 } from '../../vendor/secret-table/prototype/model'
-import type { SkinId } from '../../vendor/secret-table/characters/spec'
+import { fanGrip, handFromCard, slerpRotation } from './vendor/secret-table/prototype/grip'
+import type { HandPose, Transform, Vec3 } from './vendor/secret-table/prototype/model'
+import type { SkinId } from './vendor/secret-table/characters/spec'
 import { SkinnedHand } from './hands'
 import { fanCardN } from './fan'
 import { CARD, type CardObject } from './cards'

@@ -3,7 +3,7 @@
  * Les demandes sont traitées dans l'ordre d'arrivée (un seul worker, file FIFO).
  */
 import { BufferAttribute, BufferGeometry } from 'three'
-import type { SkinId, Tier } from '../../vendor/secret-table/characters/spec'
+import type { SkinId, Tier } from './vendor/secret-table/characters/spec'
 import type { CharacterPayload, CharacterRequest } from './characterGeometry.worker'
 
 export type CharacterMesh = { geometry: BufferGeometry; faceTop: number }

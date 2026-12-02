@@ -3,8 +3,8 @@
  * « standard » par personnage) hors du thread principal, pour ne plus geler l'entrée en partie.
  * Le worker garde ses propres caches : une 2e demande identique est instantanée.
  */
-import { characterGeometry } from '../../vendor/secret-table/characters/geometry'
-import type { SkinId, Tier } from '../../vendor/secret-table/characters/spec'
+import { characterGeometry } from './vendor/secret-table/characters/geometry'
+import type { SkinId, Tier } from './vendor/secret-table/characters/spec'
 
 export type CharacterRequest = { reqId: number; id: string; skin: SkinId; tier: Tier }
 export type CharacterPayload = {
