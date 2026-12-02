@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch, onMounted } from 'vue'
+import { computed, ref, watch, onMounted, onUnmounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAuth } from '@/composables/useAuth'
 import { useViewPreference } from '@/composables/useViewPreference'
@@ -8,6 +8,8 @@ import type { Achievement, MyAchievements, MyStats } from '@/types/game'
 import { useToast } from 'vue-toastification'
 
 import AppNavbar from '@/components/AppNavbar.vue'
+import AchievementShield from '@/components/account/AchievementShield.vue'
+import AchievementDetail from '@/components/account/AchievementDetail.vue'
 import bushCastle from '@/asset/bushCastle.webp'
 import only_castle from '@/asset/only_castle.webp'
 import only_background from '@/asset/only_background.webp'
@@ -146,10 +148,51 @@ async function loadAchievements() {
 const achievements = computed(() => mine.value?.achievements ?? [])
 const unlockedCount = computed(() => achievements.value.filter((a) => a.earnedAt).length)
 const selectedAchievement = ref<Achievement | null>(null)
-const earnedFmt = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })
+const selectAchievement = (a: Achievement) =>
+  (selectedAchievement.value = selectedAchievement.value?.code === a.code ? null : a)
+
+// Aperçu : 6 blasons (les derniers obtenus, puis les plus avancés) ; le reste dans « Voir tout »
+const PREVIEW_ACHIEVEMENTS = 6
+const previewAchievements = computed(() => {
+  const ratio = (a: Achievement) => (a.progress ? a.progress.current / a.progress.goal : 0)
+  const earned = achievements.value.filter((a) => a.earnedAt)
+    .sort((a, b) => String(b.earnedAt).localeCompare(String(a.earnedAt)))
+  const locked = achievements.value.filter((a) => !a.earnedAt).sort((a, b) => ratio(b) - ratio(a))
+  return [...earned, ...locked].slice(0, PREVIEW_ACHIEVEMENTS)
+})
 
 const titles = computed(() => mine.value?.titles ?? [])
 const activeTitle = computed(() => titles.value.find((t) => t.id === mine.value?.activeTitleId)?.label ?? null)
+// Bulle de choix du titre, ouverte depuis le libellé sous le pseudo : titres obtenus d'abord
+const titleMenu = ref(false)
+const titleMenuEl = ref<HTMLElement>()
+const sortedTitles = computed(() => [...titles.value].sort((a, b) => Number(b.earned) - Number(a.earned)))
+const earnedTitles = computed(() => titles.value.filter((t) => t.earned).length)
+async function pickTitle(id: number | null) {
+  await chooseTitle(id)
+  titleMenu.value = false
+}
+// clic en dehors de la bulle : elle se ferme
+function onPointerDown(e: PointerEvent) {
+  if (titleMenu.value && !titleMenuEl.value?.contains(e.target as Node)) titleMenu.value = false
+}
+
+/* ───────── « Voir tout » : fenêtre avec tous les blasons ───────── */
+const allAchievements = ref(false)
+function onKeydown(e: KeyboardEvent) {
+  if (e.key !== 'Escape') return
+  allAchievements.value = false
+  titleMenu.value = false
+}
+window.addEventListener('keydown', onKeydown)
+document.addEventListener('pointerdown', onPointerDown)
+onUnmounted(() => {
+  window.removeEventListener('keydown', onKeydown)
+  document.removeEventListener('pointerdown', onPointerDown)
+  document.body.style.overflow = ''
+})
+// la page ne défile plus derrière la fenêtre
+watch(allAchievements, (open) => { document.body.style.overflow = open ? 'hidden' : '' })
 const savingTitle = ref(false)
 async function chooseTitle(id: number | null) {
   if (savingTitle.value || id === (mine.value?.activeTitleId ?? null)) return
@@ -240,8 +283,9 @@ const btnNight = 'rounded-xl border-b-4 border-black/70 bg-[#1f2a3a] px-6 py-3 t
     <div class="mx-auto grid max-w-6xl items-start gap-8 px-3 pb-20 pt-24 sm:px-6 sm:pt-28 lg:grid-cols-[300px_1fr] lg:gap-10">
 
       <!-- ═════════ La carte du joueur ═════════ -->
-      <aside class="lg:sticky lg:top-28">
-        <div class="player-card group relative mx-auto w-full max-w-[250px] -rotate-2 rounded-[22px] p-2 transition duration-300 sm:max-w-[290px]">
+      <!-- z-20 : la bulle du titre passe par-dessus les onglets en cartes (en dessous sur mobile) -->
+      <aside class="relative z-20 lg:sticky lg:top-28">
+        <div class="player-card group relative mx-auto w-full max-w-[250px] rounded-[22px] p-2 transition duration-300 sm:max-w-[290px]">
           <div class="parchment relative flex aspect-[5/7] flex-col items-center rounded-[16px] border-2 border-[#b5823f] px-4 pb-4 pt-9 text-[#2b1d0e]">
             <!-- Coins façon carte à jouer -->
             <div class="absolute left-2.5 top-2 flex flex-col items-center leading-none text-[#8a2f22]">
@@ -259,12 +303,51 @@ const btnNight = 'rounded-xl border-b-4 border-black/70 bg-[#1f2a3a] px-6 py-3 t
             </div>
 
             <h1 :class="display" class="mt-3 w-full truncate text-center text-2xl leading-tight sm:text-3xl">{{ fullName }}</h1>
-            <button
-              type="button"
-              class="text-sm italic text-[#7a5530] underline-offset-4 transition hover:text-[#8a2f22] hover:underline"
-              title="Choisir mon titre"
-              @click="selectNav('profile')"
-            >{{ activeTitle ?? 'Sans titre' }}</button>
+            <!-- titre : un clic ouvre la bulle pour le choisir -->
+            <div ref="titleMenuEl" class="relative">
+              <button
+                type="button"
+                class="inline-flex items-center gap-1 text-sm italic text-[#7a5530] underline-offset-4 transition hover:text-[#8a2f22] hover:underline"
+                :aria-expanded="titleMenu" aria-haspopup="true" aria-controls="title-menu"
+                title="Choisir mon titre"
+                @click="titleMenu = !titleMenu"
+              >
+                {{ activeTitle ?? 'Sans titre' }}
+                <svg viewBox="0 0 24 24" class="h-3 w-3 transition" :class="titleMenu ? 'rotate-180' : ''" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+              </button>
+
+              <Transition name="bubble">
+                <div
+                  v-if="titleMenu" id="title-menu"
+                  class="title-bubble absolute left-1/2 top-full z-30 mt-3 w-60 -translate-x-1/2 rounded-xl border-2 border-[#b5823f] bg-[#1a2433] p-1.5 text-left not-italic text-[#f6e3bd] shadow-[0_18px_30px_-10px_rgba(0,0,0,0.8)]"
+                  role="radiogroup" aria-label="Mon titre"
+                >
+                  <p class="px-2 pb-1.5 pt-1 text-[10px] font-bold uppercase tracking-[0.16em] text-[#d9a441]">
+                    Mon titre <span class="tabular-nums">· {{ earnedTitles }} / {{ titles.length }}</span>
+                  </p>
+                  <div class="max-h-60 overflow-y-auto">
+                    <button
+                      v-for="t in [{ id: null, label: 'Sans titre', earned: true, from: null }, ...sortedTitles]" :key="t.id ?? 'none'"
+                      type="button" role="radio"
+                      :aria-checked="(mine?.activeTitleId ?? null) === t.id" :disabled="!t.earned || savingTitle"
+                      class="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-sm transition disabled:cursor-not-allowed"
+                      :class="(mine?.activeTitleId ?? null) === t.id
+                        ? 'bg-[#f2a65a]/15 font-bold text-[#f6c27f]'
+                        : t.earned ? 'hover:bg-white/10' : 'text-[#5d6f84]'"
+                      @click="pickTitle(t.id)"
+                    >
+                      <span class="w-4 shrink-0 text-center text-xs" aria-hidden="true">
+                        {{ (mine?.activeTitleId ?? null) === t.id ? '✓' : t.earned ? '' : '' }}
+                      </span>
+                      <span class="min-w-0">
+                        <span class="block truncate" :class="t.id === null ? 'italic' : ''">{{ t.label }}</span>
+                        <span v-if="!t.earned" class="block truncate text-[11px]">{{ t.from ? `Succès « ${t.from} »` : 'Succès secret' }}</span>
+                      </span>
+                    </button>
+                  </div>
+                </div>
+              </Transition>
+            </div>
 
             <div class="my-3 flex w-full items-center gap-2 text-[#b5823f]" aria-hidden="true">
               <span class="h-px flex-1 bg-current" /><span class="text-xs">♦</span><span class="h-px flex-1 bg-current" />
@@ -369,55 +452,20 @@ const btnNight = 'rounded-xl border-b-4 border-black/70 bg-[#1f2a3a] px-6 py-3 t
                 </div>
 
                 <div class="grid grid-cols-3 gap-3 sm:grid-cols-6 xl:grid-cols-3">
-                  <button
-                    v-for="a in achievements"
-                    :key="a.code"
-                    type="button"
-                    class="group relative mx-auto w-full max-w-[84px] transition hover:-translate-y-1"
-                    :title="`${a.label} — ${a.description}`"
-                    :aria-label="`${a.label} : ${a.description}${a.earnedAt ? '' : ' (verrouillé)'}`"
-                    :aria-pressed="selectedAchievement?.code === a.code"
-                    @click="selectedAchievement = selectedAchievement?.code === a.code ? null : a"
-                  >
-                    <span
-                      class="shield block p-[3px]"
-                      :class="[
-                        a.earnedAt ? 'bg-gradient-to-b from-[#f8d594] to-[#9a5a1c]' : 'bg-[#3a4a60]',
-                        selectedAchievement?.code === a.code ? 'drop-shadow-[0_0_10px_rgba(242,166,90,0.8)]' : '',
-                      ]"
-                    >
-                      <span
-                        class="shield grid aspect-[5/6] place-items-center pb-2 text-2xl"
-                        :class="a.earnedAt ? 'bg-[radial-gradient(circle_at_50%_30%,#2f4058,#121b28)]' : 'bg-[#1a2433]'"
-                      >
-                        <span :class="a.earnedAt ? '' : 'opacity-35 grayscale'">{{ a.icon ?? '★' }}</span>
-                      </span>
-                    </span>
-                    <!-- progression vers l'objectif -->
-                    <span
-                      v-if="a.progress && a.progress.current > 0"
-                      class="mx-auto mt-1 block h-1 w-3/4 overflow-hidden rounded-full bg-[#3a4a60]"
-                      aria-hidden="true"
-                    >
-                      <span class="block h-full rounded-full bg-[#d9a441]" :style="{ width: `${(a.progress.current / a.progress.goal) * 100}%` }" />
-                    </span>
-                  </button>
+                  <AchievementShield
+                    v-for="a in previewAchievements" :key="a.code"
+                    :achievement="a" :selected="selectedAchievement?.code === a.code"
+                    @select="selectAchievement(a)"
+                  />
                 </div>
 
-                <p class="mt-4 min-h-[2.5rem] text-center text-sm text-[#9fb1c2]">
-                  <template v-if="selectedAchievement">
-                    <span class="font-bold text-[#f6c27f]">{{ selectedAchievement.label }}</span>
-                    <span v-if="selectedAchievement.game" class="text-xs text-[#d9a441]"> · {{ selectedAchievement.game.name }}</span>
-                    — {{ selectedAchievement.description }}
-                    <span v-if="selectedAchievement.earnedAt" class="block text-xs text-[#d9a441]">
-                      Obtenu le {{ earnedFmt.format(new Date(selectedAchievement.earnedAt)) }}
-                    </span>
-                    <span v-else-if="selectedAchievement.progress" class="block text-xs tabular-nums text-[#d9a441]">
-                      {{ fmt(selectedAchievement.progress.current) }} / {{ fmt(selectedAchievement.progress.goal) }}
-                    </span>
-                  </template>
-                  <template v-else>Touche un blason pour voir comment le gagner.</template>
-                </p>
+                <AchievementDetail class="mt-4" :achievement="allAchievements ? null : selectedAchievement" />
+
+                <div v-if="achievements.length > PREVIEW_ACHIEVEMENTS" class="mt-2 text-center">
+                  <button :class="btnNight" class="!px-4 !py-2 !text-xs" @click="allAchievements = true">
+                    Voir tous les blasons ({{ achievements.length }})
+                  </button>
+                </div>
               </section>
             </div>
 
@@ -478,29 +526,6 @@ const btnNight = 'rounded-xl border-b-4 border-black/70 bg-[#1f2a3a] px-6 py-3 t
                   {{ is3D ? 'Table en 3D, plus immersive.' : 'Table en 2D, idéale sur mobile ou petit ordinateur.' }}
                   Tu peux jouer avec des joueurs dans l'autre vue.
                 </p>
-
-                <h3 :class="display" class="mt-8 px-1 text-xl text-[#f6e3bd]">Mon titre</h3>
-                <p class="mb-3 px-1 text-sm text-[#9fb1c2]">Affiché sous ton nom et au classement. Les succès en débloquent d'autres.</p>
-                <div class="flex flex-wrap gap-2" role="radiogroup" aria-label="Mon titre">
-                  <button
-                    type="button" role="radio" :aria-checked="mine?.activeTitleId == null" :disabled="savingTitle"
-                    class="rounded-full border-2 px-3 py-1.5 text-xs font-bold transition"
-                    :class="mine?.activeTitleId == null ? 'parchment border-[#b5823f] text-[#2b1d0e]' : 'border-[#3a4a60] bg-[#1a2433] text-[#9fb1c2] hover:text-white'"
-                    @click="chooseTitle(null)"
-                  >Aucun</button>
-                  <button
-                    v-for="t in titles" :key="t.id"
-                    type="button" role="radio" :aria-checked="mine?.activeTitleId === t.id" :disabled="!t.earned || savingTitle"
-                    class="rounded-full border-2 px-3 py-1.5 text-xs font-bold transition disabled:cursor-not-allowed"
-                    :class="mine?.activeTitleId === t.id
-                      ? 'parchment border-[#b5823f] text-[#2b1d0e]'
-                      : t.earned ? 'border-[#3a4a60] bg-[#1a2433] text-[#f6e3bd] hover:text-white' : 'border-dashed border-[#3a4a60] text-[#5d6f84]'"
-                    :title="t.earned ? t.label : `À débloquer : ${t.from ?? 'succès secret'}`"
-                    @click="chooseTitle(t.id)"
-                  >
-                    <span v-if="!t.earned" aria-hidden="true">🔒 </span>{{ t.label }}
-                  </button>
-                </div>
               </section>
             </div>
 
@@ -541,6 +566,49 @@ const btnNight = 'rounded-xl border-b-4 border-black/70 bg-[#1f2a3a] px-6 py-3 t
       </div>
     </div>
   </main>
+
+  <!-- ═════════ « Voir tout » : tous les blasons ═════════ -->
+  <Teleport to="body">
+    <Transition name="coll">
+      <div
+        v-if="allAchievements" class="fixed inset-0 z-50 flex items-end justify-center bg-black/70 p-0 backdrop-blur-sm sm:items-center sm:p-6"
+        @click.self="allAchievements = false"
+      >
+        <div
+          class="wood coll-panel flex max-h-[88vh] w-full max-w-2xl flex-col rounded-t-[24px] p-2 sm:rounded-[24px] sm:p-2.5"
+          role="dialog" aria-modal="true" aria-labelledby="coll-title"
+        >
+          <div class="felt flex min-h-0 flex-1 flex-col rounded-[18px] sm:rounded-[16px]">
+            <div class="flex items-center justify-between gap-3 px-4 pb-2 pt-4 sm:px-6">
+              <h2 id="coll-title" :class="display" class="text-2xl text-[#f6e3bd]">
+                Mes blasons
+                <span class="ml-1 align-middle font-sans text-sm font-bold tabular-nums text-[#d9a441]">{{ unlockedCount }} / {{ achievements.length }}</span>
+              </h2>
+              <button
+                type="button" class="grid h-9 w-9 place-items-center rounded-full text-[#9fb1c2] transition hover:bg-white/10 hover:text-white"
+                aria-label="Fermer" @click="allAchievements = false"
+              >
+                <svg viewBox="0 0 24 24" class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18" /></svg>
+              </button>
+            </div>
+
+            <div class="min-h-0 flex-1 overflow-y-auto border-t border-white/10 px-4 py-5 sm:px-6">
+              <div class="grid grid-cols-3 gap-3 sm:grid-cols-6">
+                <AchievementShield
+                  v-for="a in achievements" :key="a.code"
+                  :achievement="a" :selected="selectedAchievement?.code === a.code"
+                  @select="selectAchievement(a)"
+                />
+              </div>
+            </div>
+
+            <!-- détail du blason sélectionné, toujours visible en bas -->
+            <AchievementDetail class="border-t border-white/10 px-4 py-3 sm:px-6" :achievement="selectedAchievement" />
+          </div>
+        </div>
+      </div>
+    </Transition>
+  </Teleport>
 </template>
 
 <style scoped>
@@ -586,8 +654,21 @@ const btnNight = 'rounded-xl border-b-4 border-black/70 bg-[#1f2a3a] px-6 py-3 t
 .seal-green { background: radial-gradient(circle at 35% 30%, #4caf50, #2e7d32 70%); }
 .seal-red  { background: radial-gradient(circle at 35% 30%, #c4483c, #7d1f1a 70%); }
 
-/* Blason */
-.shield {
-  clip-path: polygon(0 0, 100% 0, 100% 62%, 50% 100%, 0 62%);
+/* Bulle du titre : pointe vers le libellé, s'ouvre en glissant */
+.title-bubble::before {
+  content: ''; position: absolute; left: 50%; top: -8px; width: 14px; height: 14px;
+  transform: translateX(-50%) rotate(45deg);
+  background: #1a2433; border-left: 2px solid #b5823f; border-top: 2px solid #b5823f;
+}
+.bubble-enter-active, .bubble-leave-active { transition: opacity 0.18s ease, transform 0.18s ease; }
+.bubble-enter-from, .bubble-leave-to { opacity: 0; transform: translate(-50%, -6px); }
+
+/* Fenêtre « Voir tout » : monte du bas sur mobile, apparaît au centre sinon */
+.coll-enter-active, .coll-leave-active { transition: opacity 0.25s ease; }
+.coll-enter-active .coll-panel, .coll-leave-active .coll-panel { transition: transform 0.3s cubic-bezier(0.2, 0.9, 0.3, 1); }
+.coll-enter-from, .coll-leave-to { opacity: 0; }
+.coll-enter-from .coll-panel, .coll-leave-to .coll-panel { transform: translateY(40px); }
+@media (prefers-reduced-motion: reduce) {
+  .coll-enter-active .coll-panel, .coll-leave-active .coll-panel { transition: none; }
 }
 </style>
