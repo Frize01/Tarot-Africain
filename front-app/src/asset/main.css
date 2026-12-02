@@ -4,3 +4,100 @@
 @theme {
   --font-luckiest: "Luckiest Guy", cursive;
 }
+
+/* ─────────────────────────────────────────────────────────────
+   Style « Cartes sur Table » des fenêtres : panneau brun sombre,
+   liseré doré, titre or, bouton principal doré.
+   À réutiliser pour toute nouvelle popup / modale / menu.
+   ───────────────────────────────────────────────────────────── */
+@layer components {
+  .cst-backdrop {
+    background: rgba(8, 2, 1, 0.6);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+  }
+  .cst-panel {
+    background: linear-gradient(180deg, rgba(38, 14, 8, 0.94), rgba(24, 8, 4, 0.96));
+    border: 1.5px solid rgba(227, 178, 94, 0.75);
+    border-radius: 0.75rem;
+    box-shadow: 0 18px 50px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 220, 160, 0.06);
+    color: #f6ead6;
+  }
+  .cst-title {
+    color: #e8b863;
+    font-weight: 700;
+  }
+  .cst-muted { color: rgba(246, 234, 214, 0.75); }
+  .cst-input {
+    width: 100%;
+    border-radius: 0.5rem;
+    border: 1.5px solid rgba(227, 178, 94, 0.6);
+    background: rgba(0, 0, 0, 0.25);
+    padding: 0.65rem 0.9rem;
+    font-size: 0.875rem;
+    color: #f6ead6;
+    outline: none;
+    transition: border-color 0.15s, box-shadow 0.15s;
+  }
+  .cst-input::placeholder { color: rgba(246, 234, 214, 0.45); }
+  .cst-input:focus {
+    border-color: #e8b863;
+    box-shadow: 0 0 0 3px rgba(232, 184, 99, 0.18);
+  }
+  .cst-btn,
+  .cst-btn-ghost {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    border-radius: 0.5rem;
+    padding: 0.65rem 1rem;
+    font-size: 0.875rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.15s, filter 0.15s, opacity 0.15s;
+  }
+  .cst-btn {
+    background: linear-gradient(180deg, #edc074, #d9a04f);
+    color: #2a1206;
+    border: 1.5px solid #edc074;
+  }
+  .cst-btn:hover { filter: brightness(1.06); }
+  .cst-btn:disabled { opacity: 0.65; cursor: progress; }
+  .cst-btn-ghost {
+    background: transparent;
+    color: #f6ead6;
+    border: 1.5px solid rgba(227, 178, 94, 0.6);
+  }
+  .cst-btn-ghost:hover { background: rgba(227, 178, 94, 0.08); }
+  .cst-link {
+    color: #e8b863;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+  .cst-link:hover { text-decoration: none; }
+}
+
+/* Notifications (vue-toastification) aux couleurs de l'app :
+   même panneau sombre et doré, la couleur du type ne marque que le liseré gauche */
+.Vue-Toastification__toast {
+  background: linear-gradient(180deg, rgba(38, 14, 8, 0.96), rgba(24, 8, 4, 0.97));
+  color: #f6ead6;
+  border: 1.5px solid rgba(227, 178, 94, 0.55);
+  border-left-width: 5px;
+  border-radius: 0.6rem;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+  font-family: inherit;
+  backdrop-filter: blur(6px);
+}
+.Vue-Toastification__toast--success { border-left-color: #8fcf7e; }
+.Vue-Toastification__toast--error   { border-left-color: #e2604f; }
+.Vue-Toastification__toast--warning { border-left-color: #e8b863; }
+.Vue-Toastification__toast--info    { border-left-color: #c9a27a; }
+.Vue-Toastification__toast--default { border-left-color: #e8b863; }
+.Vue-Toastification__toast--success .Vue-Toastification__icon { color: #8fcf7e; }
+.Vue-Toastification__toast--error   .Vue-Toastification__icon { color: #e2604f; }
+.Vue-Toastification__toast--warning .Vue-Toastification__icon { color: #e8b863; }
+.Vue-Toastification__toast--info    .Vue-Toastification__icon { color: #c9a27a; }
+.Vue-Toastification__close-button { color: #e8b863; opacity: 0.7; }
+.Vue-Toastification__progress-bar { background-color: rgba(232, 184, 99, 0.55); }

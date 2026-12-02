@@ -78,7 +78,7 @@ onUnmounted(() => {
 
           <ul
             tabindex="0"
-            class="dropdown-content menu menu-sm fixed top-0 left-0 m-0 w-screen h-screen backdrop-blur-md bg-black/80 z-[100] px-6 pt-24 shadow-2xl"
+            class="dropdown-content menu menu-sm fixed top-0 left-0 m-0 w-screen h-screen z-[100] px-6 pt-24 shadow-2xl mobile-menu"
           >
             <button
               @click="closeMenu"
@@ -169,9 +169,9 @@ onUnmounted(() => {
             {{ user?.firstname }}
             <span class="ml-1 rounded bg-white/15 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide">Invité</span>
           </VButton>
-          <ul tabindex="0" class="dropdown-content menu z-[60] mt-2 w-60 rounded-box border border-white/10 bg-gray-800 p-2 text-white shadow-xl">
+          <ul tabindex="0" class="cst-panel dropdown-content menu z-[60] mt-2 w-60 p-2">
             <li><a @click="router.push('/auth'); closeMenu()">Créer un compte / Se connecter</a></li>
-            <li><a class="text-rose-300" @click="leaveGuest(); closeMenu()">Quitter le mode invité</a></li>
+            <li><a class="!text-rose-300" @click="leaveGuest(); closeMenu()">Quitter le mode invité</a></li>
           </ul>
         </div>
 
@@ -196,12 +196,27 @@ onUnmounted(() => {
 </template>
 
 <style scoped>
-.dropdown .dropdown-content {
+/* Plein écran : ni marge ni coins arrondis (le menu invité, lui, garde son panneau arrondi) */
+.dropdown .dropdown-content.mobile-menu {
   margin: 0 !important;
   border-radius: 0 !important;
 }
 
 .dropdown-content li a {
-  color: white !important;
+  color: #f6ead6 !important;
+}
+.dropdown-content li a:hover {
+  background: rgba(227, 178, 94, 0.1);
+}
+
+/* Menu mobile plein écran : fond brun sombre aux couleurs de l'app, titres dorés */
+.mobile-menu {
+  background: linear-gradient(180deg, rgba(38, 14, 8, 0.96), rgba(18, 4, 2, 0.98));
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border-bottom: 1.5px solid rgba(227, 178, 94, 0.5);
+}
+.mobile-menu span[aria-disabled] {
+  color: #e8b863 !important;
 }
 </style>

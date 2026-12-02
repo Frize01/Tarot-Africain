@@ -9,12 +9,12 @@ const { showModal, firstname, submitting, submit, cancel } = useGuestIdentity()
     <Transition name="guest-fade">
       <div
         v-if="showModal"
-        class="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm"
+        class="cst-backdrop fixed inset-0 z-[100] flex items-center justify-center p-4"
         @click.self="cancel"
       >
-        <div class="w-full max-w-sm rounded-xl border border-white/10 bg-gray-800 p-6 shadow-2xl shadow-black/50">
-          <h2 class="text-xl font-bold text-white">Entre ton prénom</h2>
-          <p class="mt-1 text-sm text-neutral-400">Pour jouer tout de suite, sans créer de compte.</p>
+        <div class="cst-panel w-full max-w-sm p-6" role="dialog" aria-modal="true" aria-labelledby="guest-title">
+          <h2 id="guest-title" class="cst-title text-xl">Entre ton prénom</h2>
+          <p class="cst-muted mt-1 text-sm">Pour jouer tout de suite, sans créer de compte.</p>
 
           <form class="mt-5" @submit.prevent="submit">
             <input
@@ -23,12 +23,12 @@ const { showModal, firstname, submitting, submit, cancel } = useGuestIdentity()
               placeholder="Ton prénom"
               maxlength="255"
               autofocus
-              class="w-full rounded-md border border-neutral-500/60 bg-transparent px-3.5 py-2.5 text-sm text-white placeholder-neutral-400 outline-none transition focus:border-white"
+              class="cst-input"
             />
             <div class="mt-5 flex gap-2">
               <button
                 type="button"
-                class="flex-1 rounded-md border border-neutral-500/60 py-2.5 text-sm font-semibold text-white transition hover:bg-white/5"
+                class="cst-btn-ghost flex-1"
                 @click="cancel"
               >
                 Annuler
@@ -37,7 +37,7 @@ const { showModal, firstname, submitting, submit, cancel } = useGuestIdentity()
                 type="submit"
                 :disabled="submitting"
                 :aria-busy="submitting || undefined"
-                class="flex flex-1 items-center justify-center gap-2 rounded-md bg-white py-2.5 text-sm font-semibold text-neutral-900 transition hover:bg-neutral-200 disabled:opacity-70"
+                class="cst-btn flex-1"
               >
                 <span v-if="submitting" class="h-4 w-4 animate-spin rounded-full border-2 border-current border-r-transparent" aria-hidden="true" />
                 Jouer
@@ -45,9 +45,9 @@ const { showModal, firstname, submitting, submit, cancel } = useGuestIdentity()
             </div>
           </form>
 
-          <p class="mt-4 text-center text-xs text-neutral-500">
+          <p class="cst-muted mt-4 text-center text-xs">
             Tu as déjà un compte ?
-            <RouterLink to="/auth" class="text-white underline hover:no-underline" @click="cancel">Se connecter</RouterLink>
+            <RouterLink to="/auth" class="cst-link" @click="cancel">Se connecter</RouterLink>
           </p>
         </div>
       </div>
@@ -57,5 +57,7 @@ const { showModal, firstname, submitting, submit, cancel } = useGuestIdentity()
 
 <style scoped>
 .guest-fade-enter-active, .guest-fade-leave-active { transition: opacity 0.2s ease; }
+.guest-fade-enter-active .cst-panel, .guest-fade-leave-active .cst-panel { transition: transform 0.2s ease; }
 .guest-fade-enter-from, .guest-fade-leave-to { opacity: 0; }
+.guest-fade-enter-from .cst-panel, .guest-fade-leave-to .cst-panel { transform: scale(0.96); }
 </style>
