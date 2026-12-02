@@ -54,8 +54,14 @@ class TarotAfricainController extends Controller
 
     public function deal(Request $request, Room $room) {
         // Distribue les cartes et retourne la main du joueur qui a cliqué
-        $hand = $this->gameService->deal($room->id, (string) $request->user()->id);
-        return response()->json(['hand' => $hand]);
+        $userId = (string) $request->user()->id;
+        $hand   = $this->gameService->deal($room->id, $userId);
+
+        // manche à 1 carte : main vide (on ne voit pas sa carte), mais les cartes des autres
+        return response()->json([
+            'hand'       => $hand,
+            'blindCards' => (object) $this->gameService->blindCards($room->id, $userId),
+        ]);
     }
 
     public function announce(Request $request, Room $room) {

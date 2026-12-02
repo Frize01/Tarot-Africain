@@ -99,9 +99,10 @@ const initials = (name: string) => name.slice(0, 2).toUpperCase()
         }"
         :style="{ left: `clamp(64px, ${pos.x}%, calc(100% - 64px))`, top: `${pos.y}%` }"
       >
-        <div class="backs" aria-hidden="true">
+        <!-- manche à 1 carte : la carte de l'adversaire est visible (face), sinon des dos -->
+        <div class="backs" :class="{ blind: game.blind }" aria-hidden="true">
           <img
-            v-for="(id, k) in p.hand" :key="id" :src="BACK_IMAGE" alt=""
+            v-for="(id, k) in p.hand" :key="id" :src="card(id).src" alt=""
             :style="{ transform: `translateX(${(k - (p.hand.length - 1) / 2) * 9}px) rotate(${(k - (p.hand.length - 1) / 2) * 6}deg)` }"
           />
         </div>
@@ -183,6 +184,8 @@ const initials = (name: string) => name.slice(0, 2).toUpperCase()
   transition: opacity .3s, filter .3s;
 }
 .backs { position: relative; height: calc(var(--card-w) * .62); width: calc(var(--card-w) * .4); margin-bottom: 2px; }
+.backs.blind { height: calc(var(--card-w) * .95); width: calc(var(--card-w) * .65); }
+.backs.blind img { width: calc(var(--card-w) * .65); box-shadow: 0 0 0 2px rgba(232, 196, 106, .7), 0 2px 6px rgba(0, 0, 0, .6); }
 .backs img {
   position: absolute; left: 0; bottom: 0; width: calc(var(--card-w) * .4);
   border-radius: 3px; box-shadow: 0 1px 3px rgba(0, 0, 0, .5); transform-origin: 50% 100%;

@@ -97,10 +97,18 @@ function announceAll(Room $room, array $byId): void
 function playRound(Room $room, array $byId): int
 {
     $played = 0;
-    while ((state($room)['phase'] ?? null) === 'playing') {
+    while (in_array(state($room)['phase'] ?? null, ['playing', 'excuse'], true)) {
         $s       = state($room);
         $players = orderedPlayers($room);
         $cur     = (string) $players[$s['currentPlayerIndex']]->id;
+
+        // manche à 1 carte : cartes déjà retournées, le propriétaire de l'Excuse choisit sa valeur
+        if ($s['phase'] === 'excuse') {
+            as_($byId[$cur]);
+            test()->postJson("/api/rooms/{$room->id}/play", ['card_id' => 0, 'excuse_value' => 22])->assertOk();
+            continue;
+        }
+
         $card    = $s['hands'][$cur][0] ?? null;
         expect($card)->not->toBeNull("le joueur courant $cur n'a plus de carte");
         as_($byId[$cur]);
@@ -152,10 +160,12 @@ foreach ([3, 4, 5] as $n) {
                 expect(count($s['hands'][$id] ?? []))->toBe($l > 0 ? $s['cardsPerPlayer'] : 0, "main du joueur $id, manche $rounds");
             }
 
-            announceAll($room, $byId);
-            expect(state($room)['phase'])->toBe('playing');
-
+            $blind  = $s['cardsPerPlayer'] === 1;
             $before = Event::dispatched(RoundScored::class)->count();
+            announceAll($room, $byId);
+            // manche à 1 carte : cartes retournées d'un coup (choix de l'Excuse éventuel), pas de tour de jeu
+            expect(state($room)['phase'] ?? 'finished')->toBeIn($blind ? ['excuse', 'scoring', 'finished'] : ['playing']);
+
             playRound($room, $byId);
             expect(Event::dispatched(RoundScored::class)->count())->toBe($before + 1, "RoundScored manquant manche $rounds");
 
@@ -382,6 +392,104 @@ it('redistribue 7 cartes en duel après la manche à 1 carte', function () {
     foreach ($s['lives'] as $id => $l) {
         expect(count($s['hands'][$id]))->toBe($l > 0 ? 7 : 0);
     }
+});
+
+// ----- Manche à 1 carte : on voit les cartes des autres, pas la sienne ----------
+
+/** Prépare une manche à 1 carte à 3 joueurs, avec les cartes imposées (valeurs, null = Excuse). */
+function blindRound(array $users, array $values): Room
+{
+    $room = setupRoom($users);
+    as_($users[0]);
+    test()->postJson("/api/rooms/{$room->id}/dealer")->assertOk();
+    $s = state($room);
+    $s['cardsPerPlayer'] = 1;
+    Cache::put("game:{$room->id}", $s, 3600);
+    dealAll($room, $users);
+
+    $s = state($room);
+    foreach (orderedPlayers($room) as $i => $p) {
+        $v = $values[$i];
+        $s['hands'][(string) $p->id] = [['id' => $v ?? 0, 'name' => "C$v", 'value' => $v, 'image' => '']];
+    }
+    Cache::put("game:{$room->id}", $s, 3600);
+
+    return $room;
+}
+
+it('manche à 1 carte : chacun voit les cartes des autres mais pas la sienne', function () {
+    $users = makeUsers(3);
+    $room  = blindRound($users, [5, 12, 20]);
+    $players = orderedPlayers($room);
+
+    foreach ($players as $i => $p) {
+        as_($p);
+        $deal = $this->postJson("/api/rooms/{$room->id}/deal")->assertOk()->json();
+        expect($deal['hand'])->toBe([])
+            ->and(array_keys($deal['blindCards']))->not->toContain((string) $p->id)
+            ->and($deal['blindCards'])->toHaveCount(2);
+
+        $view = $this->getJson("/api/rooms/{$room->code}/state")->assertOk()->json('state');
+        expect($view['myHand'])->toBe([])
+            ->and($view['blindCards'])->toHaveCount(2)
+            ->and(array_keys($view['blindCards']))->not->toContain((string) $p->id);
+    }
+});
+
+it('manche à 1 carte : toutes les cartes sont retournées d\'un coup après les annonces', function () {
+    $users = makeUsers(3);
+    $byId  = collect($users)->keyBy(fn($u) => (string) $u->id)->all();
+    $room  = blindRound($users, [5, 12, 20]);
+    announceAll($room, $byId);
+
+    // pas de tour de jeu : le pli est résolu directement
+    $s = state($room);
+    expect($s['phase'])->toBe('scoring');
+    foreach ($s['hands'] as $hand) expect($hand)->toBe([]);
+    $winner = (string) orderedPlayers($room)[2]->id;
+    expect($s['tricksWon'][$winner])->toBe(1);
+    Event::assertDispatched(TrickResolved::class, fn($e) => (string) $e->winnerId === $winner);
+});
+
+it("manche à 1 carte : le propriétaire de l'Excuse choisit sa valeur une fois les cartes retournées", function () {
+    $users = makeUsers(3);
+    $byId  = collect($users)->keyBy(fn($u) => (string) $u->id)->all();
+    $room  = blindRound($users, [null, 12, 20]);
+    $owner = orderedPlayers($room)[0];
+    $other = orderedPlayers($room)[1];
+    announceAll($room, $byId);
+
+    $s = state($room);
+    expect($s['phase'])->toBe('excuse')
+        ->and($s['trick'])->toHaveCount(3)
+        ->and((string) orderedPlayers($room)[$s['currentPlayerIndex']]->id)->toBe((string) $owner->id);
+
+    as_($other);
+    $this->postJson("/api/rooms/{$room->id}/play", ['card_id' => 0, 'excuse_value' => 22])->assertStatus(400);
+    as_($owner);
+    $this->postJson("/api/rooms/{$room->id}/play", ['card_id' => 0, 'excuse_value' => 7])->assertStatus(400);
+    $this->postJson("/api/rooms/{$room->id}/play", ['card_id' => 0, 'excuse_value' => 22])->assertOk();
+
+    $s = state($room);
+    expect($s['phase'])->toBe('scoring')
+        ->and($s['tricksWon'][(string) $owner->id])->toBe(1);
+});
+
+it("manche à 1 carte : l'IA choisit la valeur de l'Excuse si le joueur ne le fait pas", function () {
+    $users = makeUsers(3);
+    $room  = blindRound($users, [null, 12, 20]);
+    $owner = (string) orderedPlayers($room)[0]->id;
+
+    expireTurn($room);
+    expireTurn($room);
+    expireTurn($room);
+    expect(state($room)['phase'])->toBe('excuse');
+
+    $announced = state($room)['announcements'][$owner];
+    expireTurn($room);
+    $s = state($room);
+    expect($s['phase'])->toBe('scoring')
+        ->and($s['tricksWon'][$owner])->toBe($announced > 0 ? 1 : 0);
 });
 
 // ----- Minuteur de tour + IA (joueur absent) ----------------------------------

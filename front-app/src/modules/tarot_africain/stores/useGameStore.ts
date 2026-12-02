@@ -43,6 +43,10 @@ export const useGameStore = defineStore('game', {
     roundHistory: [] as any[],
     // bilan de la manche qui vient de finir (écran de fin de manche, en attente de l'host)
     lastResults: [] as { id: string; announced: number; tricksWon: number; livesLost: number; livesRemaining: number }[],
+    // manche à 1 carte : cartes des AUTRES joueurs (visibles), par id. Vide sinon.
+    blindCards: {} as Record<string, Card>,
+    // fin de l'affichage du pli en cours (horloge client, ms) : le bilan de manche attend après
+    resolvingUntil: 0,
     // échéance du tour courant, en horloge CLIENT (ms). 0 = pas de minuteur.
     turnEndsAt: 0,
     // room dont les données sont actuellement chargées (pour distinguer reprise vs nouvelle partie)
@@ -82,6 +86,7 @@ export const useGameStore = defineStore('game', {
       channel.listen('DealerSet', async (data: any) => {
         this.trick = []
         this.lastResults = []
+        this.blindCards = {}
           this.players.forEach(p => {
             p.announced = null
             p.tricksWon = 0
@@ -100,6 +105,7 @@ export const useGameStore = defineStore('game', {
         const hand = res.success ? res.data.hand : []
         const me = this.players.find(p => sameId(p.id, lobby.myId))
         if (me) me.hand = hand
+        this.applyBlindCards(res.success ? res.data.blindCards : null)
         // order
         // this.players.forEach(p => {
           // console.log('init hand for', p.name)
@@ -115,11 +121,34 @@ export const useGameStore = defineStore('game', {
           }
         })
         this.phase = Phase.Announcing
+        // la réponse de /deal (DealerSet) a pu arriver avant : on réapplique les cartes visibles
+        this.applyBlindCards(this.blindCards)
         // filet : si on a raté DealerSet, on récupère notre vraie main maintenant
         const me = this.players.find(p => sameId(p.id, lobby.myId))
-        if (me && !(me.hand && me.hand.some((c: any) => c != null))) {
+        if (me && !this.hasMyHand()) {
           const res = await apiTarot.getTarotHand(lobby.roomId)
-          if (res.success) me.hand = res.data.hand
+          if (res.success) {
+            me.hand = res.data.hand
+            this.applyBlindCards(res.data.blindCards)
+          }
+        }
+      })
+
+      // Manche à 1 carte : toutes les cartes sont retournées au centre d'un coup.
+      // Rediffusé quand le propriétaire de l'Excuse a choisi sa valeur.
+      channel.listen('BlindRevealed', (data: any) => {
+        this.blindCards = {}
+        this.players.forEach(p => { p.hand = [] })
+        this.trick = (data.trick ?? []).map((t: any) => ({
+          playerId: String(t.playerId),
+          card: t.card,
+          excuseValue: t.excuseValue ?? undefined,
+        }))
+        if (data.excusePlayerIndex != null) {
+          this.currentPlayerIndex = data.excusePlayerIndex
+          this.phase = Phase.Excuse
+        } else if (this.phase === Phase.Excuse || this.phase === Phase.Announcing) {
+          this.phase = Phase.Playing
         }
       })
 
@@ -149,6 +178,7 @@ export const useGameStore = defineStore('game', {
 
       channel.listen('TrickResolved', (data: any) => {
         this.phase = Phase.Resolving
+        this.resolvingUntil = Date.now() + 2000
         this.lastTrickWinnerId = data.winnerId != null ? String(data.winnerId) : null
         setTimeout(() => {
           this.trick = []
@@ -165,8 +195,16 @@ export const useGameStore = defineStore('game', {
         }, 2000)
       })
 
-      channel.listen('RoundScored', (data: any) => {
-        this.phase = Phase.Scoring
+      // Le dernier pli (ou les cartes retournées de la manche à 1 carte) reste visible jusqu'au
+      // bout de son affichage avant le bilan de manche / la fin de partie (même délai → ordre conservé).
+      const afterTrickDisplay = (fn: () => void) => {
+        const wait = this.resolvingUntil - Date.now()
+        if (wait > 0) setTimeout(fn, wait + 50)
+        else fn()
+      }
+
+      channel.listen('RoundScored', (data: any) => afterTrickDisplay(() => {
+        if (this.phase !== Phase.GameOver) this.phase = Phase.Scoring
         data.results.forEach((result: any) => {
           const player = this.players.find(p => sameId(p.id, result.id))
           if (player) {
@@ -184,12 +222,12 @@ export const useGameStore = defineStore('game', {
         })
         this.roundHistory.push(data.results)
         this.lastResults = data.results.map((r: any) => ({ ...r, id: String(r.id) }))
-      })
+      }))
 
-      channel.listen('GameOver', (data: any) => {
+      channel.listen('GameOver', () => afterTrickDisplay(() => {
         this.phase = Phase.GameOver
         this.turnEndsAt = 0
-      })
+      }))
 
       // Minuteur du tour : l'IA prend le relais à l'échéance.
       // On ancre la deadline sur l'horloge CLIENT via la durée restante côté serveur.
@@ -203,6 +241,23 @@ export const useGameStore = defineStore('game', {
       channel.listen('PlayerPresenceChanged', (data: any) => {
         const player = this.players.find(p => sameId(p.id, data.playerId))
         if (player) (player as any).away = !!data.away
+      })
+    },
+
+    /**
+     * Manche à 1 carte : on ne voit pas sa carte (un dos), mais celles des autres (faces).
+     * `cards` = cartes des autres joueurs par id (réponse de /deal ou de /state).
+     */
+    applyBlindCards(cards: Record<string, Card> | null | undefined) {
+      const lobby = useLobbyStore()
+      this.blindCards = cards && typeof cards === 'object' ? { ...cards } : {}
+      if (!Object.keys(this.blindCards).length) return
+      this.players.forEach(p => {
+        if (sameId(p.id, lobby.myId)) p.hand = [null as any]
+        else {
+          const c = this.blindCards[String(p.id)]
+          p.hand = c ? [c] : []
+        }
       })
     },
 
@@ -286,6 +341,8 @@ export const useGameStore = defineStore('game', {
         this.dealer = state.dealerIndex ?? 0
         this.currentPlayerIndex = state.currentPlayerIndex ?? 0
         this.cardsPerPlayer = state.cardsPerPlayer ?? 0
+        // manche à 1 carte en cours d'annonce : cartes des autres visibles, la sienne cachée
+        this.applyBlindCards(state.blindCards)
         this.phase = state.phase === 'finished' ? Phase.GameOver : (state.phase as Phase) ?? Phase.Dealing
         // refresh pendant l'écran de fin de manche : on réaffiche le bilan
         this.lastResults = (state.lastResults ?? []).map((r: any) => ({ ...r, id: String(r.id) }))
@@ -339,6 +396,8 @@ export const useGameStore = defineStore('game', {
     hasMyHand() {
       const lobby = useLobbyStore()
       const me = this.players.find(p => sameId(p.id, lobby.myId))
+      // manche à 1 carte : notre carte est cachée, on a reçu celles des autres
+      if (Object.keys(this.blindCards).length) return true
       return !!(me && me.hand && me.hand.length > 0 && me.hand.some((c: any) => c != null))
     },
 

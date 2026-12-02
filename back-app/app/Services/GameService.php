@@ -4,7 +4,7 @@
 namespace App\Services;
 
 use App\Contracts\GameServiceContract;
-use App\Events\{
+use App\Events\{BlindRevealed, 
     DealerSet, CardsDealt, PlayerAnnounced, AllPlayersAnnounced,
     CardPlayed, TrickResolved, RoundScored, GameOver, TurnStarted
 };
@@ -97,6 +97,9 @@ class GameService implements GameServiceContract
         }
         return $current;
     }
+
+    /** Phases où un joueur a la main (minuteur + IA). */
+    private const TURN_PHASES = ['announcing', 'playing', 'excuse'];
 
     private function assertCurrentPlayer(array $state, array $players, string $playerId): bool
     {
@@ -202,7 +205,7 @@ class GameService implements GameServiceContract
                 }
 
                 if ($state === null
-                    || !in_array($state['phase'] ?? null, ['announcing', 'playing'], true)
+                    || !in_array($state['phase'] ?? null, self::TURN_PHASES, true)
                     || $this->currentPlayerId($roomId, $state) !== $playerId) {
                     return;
                 }
@@ -220,7 +223,7 @@ class GameService implements GameServiceContract
 
         return $state !== null
             && ($state['turnSeq'] ?? null) === $turnSeq
-            && in_array($state['phase'] ?? null, ['announcing', 'playing'], true)
+            && in_array($state['phase'] ?? null, self::TURN_PHASES, true)
             && now()->getTimestampMs() >= ($state['turnDeadline'] ?? PHP_INT_MAX);
     }
 
@@ -262,9 +265,18 @@ class GameService implements GameServiceContract
                 if ($state['phase'] === 'announcing') {
                     $isLast    = (count($alive) - count($state['announcements'])) === 1;
                     $forbidden = $isLast ? $state['cardsPerPlayer'] - array_sum($state['announcements']) : null;
-                    $count     = $this->bot->announce($hand, count($alive) - 1, $state['cardsPerPlayer'], $forbidden);
+                    // manche à 1 carte : l'IA ne connaît pas sa carte, seulement celles des autres
+                    $count     = $this->isBlindRound($state)
+                        ? $this->bot->announceBlind($this->visibleCards($state, $playerId), $state['announcements'], $forbidden)
+                        : $this->bot->announce($hand, count($alive) - 1, $state['cardsPerPlayer'], $forbidden);
 
                     $this->doAnnounce($roomId, $playerId, $count);
+                    return;
+                }
+
+                if ($state['phase'] === 'excuse') {
+                    $needed = ($state['announcements'][$playerId] ?? 0) - ($state['tricksWon'][$playerId] ?? 0);
+                    $this->doChooseBlindExcuse($roomId, $playerId, $needed > 0 ? 22 : 0);
                     return;
                 }
 
@@ -318,7 +330,9 @@ class GameService implements GameServiceContract
             'lastResults'        => ($state['phase'] ?? null) === 'scoring' ? ($state['lastResults'] ?? []) : [],
             // les mains adverses restent cachées : seulement le nombre de cartes
             'handCounts'         => collect($players)->mapWithKeys(fn($p) => [$p['id'] => count($hands[$p['id']] ?? [])])->all(),
-            'myHand'             => array_values($hands[$playerId] ?? []),
+            // manche à 1 carte : on ne voit pas sa carte, mais celles des autres
+            'myHand'             => $this->isBlindRound($state) ? [] : array_values($hands[$playerId] ?? []),
+            'blindCards'         => (object) $this->visibleCards($state, $playerId),
             // minuteur du tour en cours (ms, horloge serveur) : l'anneau reprend au bon endroit après un refresh
             'turnStartsAt'       => $state['turnStartsAt'] ?? null,
             'turnDeadline'       => $state['turnDeadline'] ?? null,
@@ -403,8 +417,109 @@ class GameService implements GameServiceContract
                 $state = $this->getState($roomId);
             }
 
-            return $state['hands'][$callerId] ?? [];
+            return $this->isBlindRound($state) ? [] : ($state['hands'][$callerId] ?? []);
         });
+    }
+
+    // =========================================================================
+    // Manche à 1 carte (« blind ») : chacun voit la carte des autres, pas la sienne.
+    // Après les annonces, toutes les cartes sont retournées au centre d'un coup ;
+    // si l'Excuse en fait partie, son propriétaire choisit alors 0 ou 22 (phase 'excuse').
+    // =========================================================================
+
+    /** Manche à 1 carte, cartes encore en main (annonces pas terminées). */
+    private function isBlindRound(array $state): bool
+    {
+        return ($state['cardsPerPlayer'] ?? null) === 1
+            && ($state['phase'] ?? null) === 'announcing';
+    }
+
+    /** Cartes visibles par $playerId pendant les annonces d'une manche à 1 carte : celles des autres. */
+    public function visibleCards(array $state, string $playerId): array
+    {
+        if (!$this->isBlindRound($state)) {
+            return [];
+        }
+
+        return collect($state['hands'] ?? [])
+            ->reject(fn($hand, $id) => (string) $id === $playerId || empty($hand))
+            ->map(fn($hand) => array_values($hand)[0])
+            ->all();
+    }
+
+    public function blindCards(string $roomId, string $playerId): array
+    {
+        $state = Cache::get($this->cacheKey($roomId));
+
+        return $state === null ? [] : $this->visibleCards($state, $playerId);
+    }
+
+    /** Toutes les annonces sont faites : on retourne toutes les cartes au centre. */
+    private function revealBlind(string $roomId, array $state, array $players, array $alive): void
+    {
+        // ordre de jeu habituel : à partir du joueur après le donneur
+        $order = [];
+        $idx   = $state['dealerIndex'];
+        foreach ($alive as $_) {
+            $idx     = $this->nextAliveIndex($idx, $players, $state['lives']);
+            $order[] = $players[$idx]['id'];
+        }
+
+        $state['trick'] = [];
+        foreach ($order as $id) {
+            $card = array_values($state['hands'][$id] ?? [])[0] ?? null;
+            if ($card !== null) {
+                $state['trick'][] = ['playerId' => $id, 'card' => $card, 'excuseValue' => null];
+            }
+            $state['hands'][$id] = [];
+        }
+
+        $excuseOwner = collect($state['trick'])->first(fn($t) => $t['card']['value'] === null)['playerId'] ?? null;
+        $this->log($roomId, 'system', 'blind_revealed', ['trick' => $state['trick']]);
+
+        if ($excuseOwner === null) {
+            $state['phase'] = 'playing';
+            $this->saveState($roomId, $state);
+            broadcast(new BlindRevealed($roomId, $state['trick'], null));
+            $this->resolveTrick($roomId, $state, $players, $alive);
+            return;
+        }
+
+        // le propriétaire de l'Excuse découvre sa carte et choisit sa valeur
+        $state['phase']              = 'excuse';
+        $state['currentPlayerIndex'] = collect($players)->search(fn($p) => $p['id'] === $excuseOwner);
+        $this->saveState($roomId, $state);
+        broadcast(new BlindRevealed($roomId, $state['trick'], $state['currentPlayerIndex']));
+        $this->startTurn($roomId, $state);
+    }
+
+    private function doChooseBlindExcuse(string $roomId, string $playerId, ?int $excuseValue): void
+    {
+        $room    = Room::with('players')->findOrFail($roomId);
+        $players = $this->formatPlayers($room);
+        $state   = $this->getState($roomId);
+
+        if (!$this->assertCurrentPlayer($state, $players, $playerId)) {
+            abort(400, "Ce n'est pas à vous de choisir la valeur de l'Excuse.");
+        }
+        if (!in_array($excuseValue, [0, 22], true)) {
+            abort(400, "Choisissez la valeur de l'Excuse : 0 ou 22.");
+        }
+
+        foreach ($state['trick'] as &$play) {
+            if ($play['playerId'] === $playerId && $play['card']['value'] === null) {
+                $play['excuseValue'] = $excuseValue;
+            }
+        }
+        unset($play);
+
+        $state['phase'] = 'playing';
+        $this->saveState($roomId, $state);
+        $this->log($roomId, $playerId, 'excuse_chosen', ['excuseValue' => $excuseValue]);
+
+        broadcast(new BlindRevealed($roomId, $state['trick'], null));
+
+        $this->resolveTrick($roomId, $state, $players, $this->alivePlayers($players, $state['lives']));
     }
 
     // =========================================================================
@@ -454,9 +569,15 @@ class GameService implements GameServiceContract
         broadcast(new PlayerAnnounced($roomId, $playerId, $count, $state['currentPlayerIndex']));
 
         if (count($state['announcements']) === count($alive)) {
+            $blind          = $this->isBlindRound($state);
             $state['phase'] = 'playing';
             $this->saveState($roomId, $state);
             broadcast(new AllPlayersAnnounced($roomId, $state['announcements']));
+
+            if ($blind) {
+                $this->revealBlind($roomId, $state, $players, $alive);
+                return true;
+            }
         }
 
         // prochain annonceur, ou 1er joueur du 1er pli
@@ -479,6 +600,12 @@ class GameService implements GameServiceContract
         $room    = Room::with('players')->findOrFail($roomId);
         $players = $this->formatPlayers($room);
         $state   = $this->getState($roomId);
+
+        // manche à 1 carte : après la révélation, le propriétaire de l'Excuse donne sa valeur
+        if (($state['phase'] ?? null) === 'excuse') {
+            $this->doChooseBlindExcuse($roomId, $playerId, $excuseValue);
+            return;
+        }
 
         if (($state['phase'] ?? null) !== 'playing') {
             abort(400, "Ce n'est pas le moment de jouer une carte.");

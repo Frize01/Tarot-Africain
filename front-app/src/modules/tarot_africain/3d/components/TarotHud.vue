@@ -25,7 +25,7 @@ onUnmounted(() => clearInterval(ticker))
 // Secondes restantes avant que l'IA prenne le relais (null si pas de minuteur actif)
 const secondsLeft = computed<number | null>(() => {
   const t = props.game.turnEndsAt
-  if (!t || !['betting', 'playing'].includes(props.game.phase)) return null
+  if (!t || !['betting', 'playing', 'excuse'].includes(props.game.phase)) return null
   return Math.max(0, Math.ceil((t - now.value) / 1000))
 })
 
@@ -35,7 +35,7 @@ const status = computed(() => {
     case 'dealing': return 'Distribution des cartes…'
     case 'betting': return myTurn.value ? 'À toi d’annoncer tes plis' : `${currentName.value} annonce…`
     case 'playing': return myTurn.value ? 'À toi de jouer' : `C’est à ${currentName.value} de jouer`
-    case 'excuse': return myTurn.value ? 'Choisis la valeur de l’Excuse' : `${currentName.value} joue l’Excuse`
+    case 'excuse': return myTurn.value ? 'Choisis la valeur de l’Excuse' : `${currentName.value} choisit la valeur de l’Excuse`
     case 'trickEnd': return g.lastTrickWinner == null ? 'Pli terminé' : `${g.players[g.lastTrickWinner]?.name ?? '?'} remporte le pli`
     case 'roundEnd': return 'Fin de la manche'
     case 'gameOver': return 'Partie terminée'
@@ -58,7 +58,7 @@ const totalBets = computed(() => props.game.players.reduce((s, p) => s + (p.bet 
       </div>
     </div>
 
-    <div v-if="game.blind && ['betting', 'playing'].includes(game.phase)" class="blind-tip">
+    <div v-if="game.blind && game.phase === 'betting'" class="blind-tip">
       Manche à 1 carte : tu vois les cartes des autres… mais pas la tienne !
     </div>
 

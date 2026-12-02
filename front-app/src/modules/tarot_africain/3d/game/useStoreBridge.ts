@@ -24,6 +24,7 @@ const PHASE_MAP: Record<string, GameState['phase']> = {
   [Phase.Dealing]: 'dealing',
   [Phase.Announcing]: 'betting',
   [Phase.Playing]: 'playing',
+  [Phase.Excuse]: 'excuse',
   [Phase.Resolving]: 'trickEnd',
   [Phase.Scoring]: 'roundEnd',
   [Phase.GameOver]: 'gameOver',
@@ -82,7 +83,8 @@ export function useTarotStoreGame() {
     // Phase locale « excuse » : le joueur local a posé l'Excuse et doit choisir 0/22.
     state.phase = pendingExcuse.value ? 'excuse' : (PHASE_MAP[store.phase] ?? 'idle')
     state.turnEndsAt = store.turnEndsAt
-    state.blind = false
+    // manche à 1 carte : on voit les cartes des autres, pas la sienne
+    state.blind = store.cardsPerPlayer === 1
     state.players = players.map((p, i) => ({
       id: i,
       name: p.name,
@@ -168,8 +170,10 @@ export function useTarotStoreGame() {
   }
 
   // Le joueur local a choisi la valeur de l'Excuse (0 ou 22) → on envoie le coup.
+  // Manche à 1 carte : l'Excuse est déjà retournée au centre, on envoie seulement sa valeur.
   function chooseExcuse(v: 0 | 22) {
     const card = pendingExcuse.value
+      ?? store.trick.find((t) => sameId(t.playerId, lobby.myId) && t.card?.value == null)?.card
     pendingExcuse.value = null
     if (card) store.playCard(card.id, v)
   }

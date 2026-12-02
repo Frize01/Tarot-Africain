@@ -45,6 +45,37 @@ class TarotBot
     }
 
     /**
+     * Annonce de la manche à 1 carte : l'IA ne voit pas sa carte, seulement celles des autres.
+     * Elle estime la chance que sa carte (tirée parmi les cartes qu'elle ne voit pas) batte
+     * la meilleure carte visible. L'Excuse d'un adversaire compte pour 22 s'il a annoncé 1.
+     *
+     * @param array<string, array> $visible       cartes des autres, par id joueur
+     * @param array<string, int>   $announcements annonces déjà faites
+     */
+    public function announceBlind(array $visible, array $announcements, ?int $forbidden = null): int
+    {
+        $best = collect($visible)
+            ->map(fn($card, $id) => $card['value'] ?? ((($announcements[$id] ?? 0) > 0) ? 22 : 0))
+            ->max() ?? 0;
+
+        // les 22 cartes du jeu (1..21 + Excuse) moins celles qu'on voit
+        $seen    = collect($visible)->pluck('value')->all();
+        $pool    = array_values(array_filter(
+            array_merge(range(1, self::MAX_VALUE), [null]),
+            fn($v) => !in_array($v, $seen, true)
+        ));
+        // notre Excuse jouée à 22 bat tout (sauf une Excuse adverse… impossible, il n'y en a qu'une)
+        $beats   = count(array_filter($pool, fn($v) => $v === null || $v > $best));
+        $count   = count($pool) > 0 && $beats / count($pool) > 0.5 ? 1 : 0;
+
+        if ($forbidden !== null && $count === $forbidden) {
+            $count = 1 - $count;
+        }
+
+        return $count;
+    }
+
+    /**
      * Probabilité grossière qu'une carte remporte un pli contre $opponents cartes au hasard.
      * L'Excuse jouée à 22 gagne à coup sûr.
      */
