@@ -6,6 +6,7 @@ use App\Http\Controllers\GameController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\StatsController;
+use App\Http\Controllers\Admin\AdminTitleController;
 
 /*
 |--------------------------------------------------------------------------
@@ -49,6 +50,19 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/rooms/{room}/summary', [RoomController::class, 'summary']);
     // ancienne adresse (front pas encore rechargé après un déploiement) — à retirer
     Route::post('/rooms/{room}/dealer', [RoomController::class, 'initGame']);
+
+    // Administration (utilisateurs admin uniquement) : titres, attribution aux joueurs
+    Route::prefix('admin')->middleware('admin')->group(function () {
+        Route::get('/titles', [AdminTitleController::class, 'index']);
+        Route::post('/titles', [AdminTitleController::class, 'store']);
+        Route::patch('/titles/{title}', [AdminTitleController::class, 'update']);
+        Route::post('/titles/{title}/reset', [AdminTitleController::class, 'reset']);
+        Route::delete('/titles/{title}', [AdminTitleController::class, 'destroy']);
+        Route::get('/titles/{title}/holders', [AdminTitleController::class, 'holders']);
+        Route::post('/titles/{title}/holders', [AdminTitleController::class, 'grant']);
+        Route::delete('/titles/{title}/holders/{user}', [AdminTitleController::class, 'revoke']);
+        Route::get('/users', [AdminTitleController::class, 'searchUsers']);
+    });
 
     // Actions propres à chaque jeu : un fichier par jeu
     foreach (glob(__DIR__ . '/games/*.php') as $gameRoutes) {

@@ -49,15 +49,23 @@ Tout se fait dans le code, la base se met à jour toute seule :
 ['code' => 'pioneer', 'label' => 'Pionnier', 'description' => 'Joueur de la première heure'],
 ```
 
-Avec `goal` + `progress` ou `check` (comme un succès), il s'obtient tout seul ; sans condition, il s'attribue à la main :
+Avec `goal` + `progress` ou `check` (comme un succès), il s'obtient tout seul ; sans condition, il s'attribue à la main
+depuis l'administration (ci-dessous), ou en ligne de commande :
 `php artisan titles:grant joueur@mail.fr pioneer` (et `titles:revoke` pour le retirer).
 
-En SQL (ex. « L'Immortel », réservé aux bêta-testeurs) :
+## Administration (`/admin`)
 
-```sql
-INSERT IGNORE INTO user_titles (title_id, user_id, earned_at)
-SELECT t.id, u.id, NOW() FROM titles t JOIN users u ON u.email IN ('joueur1@mail.fr', 'joueur2@mail.fr')
-WHERE t.code = 'beta_tester';
+Réservée aux comptes admin. Donner (ou retirer avec `--remove`) le rôle :
+
+```bash
+docker exec tarot-backend-prod php artisan users:admin moi@mail.fr
 ```
 
-La ligne du titre est créée en base au premier affichage de « Mon compte » (ou à la première fin de partie) après le déploiement.
+Un bouton « Admin » apparaît alors dans le menu. Onglet **Titres** :
+
+- modifier le nom / la description / le secret d'un titre : la base a ensuite le dernier mot, le code n'écrase plus
+  ce texte (« Texte d'origine » pour revenir à celui du code) ;
+- créer un titre attribué à la main (sans code), le supprimer ;
+- attribuer / retirer un titre à un joueur (recherche par prénom, nom ou email).
+
+Règle : tout ce qui a une **condition** se déclare dans le code ; le **texte** et l'**attribution à la main** se gèrent dans l'administration.

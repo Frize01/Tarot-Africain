@@ -34,12 +34,13 @@ class PlayerStatsView
     /** Colonne d'un jeu. */
     public function game(string $slug, string $field): int
     {
-        return (int) ($this->byGame[$slug]?->{$field} ?? 0);
+        // get() : pas encore de partie sur ce jeu → 0 (l'accès [$slug] lèverait une erreur)
+        return (int) ($this->byGame->get($slug)?->{$field} ?? 0);
     }
 
     /** Cumul propre à un jeu (counters). */
     public function counter(string $slug, string $key): int
     {
-        return $this->byGame[$slug]?->counter($key) ?? 0;
+        return $this->byGame->get($slug)?->counter($key) ?? 0;
     }
 }

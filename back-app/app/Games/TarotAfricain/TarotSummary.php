@@ -109,11 +109,11 @@ class TarotSummary
     private static function awards(array $players): array
     {
         $defs = [
-            ['key' => 'precise', 'title' => 'Le plus précis',       'stat' => 'accuracy',          'min' => 1, 'text' => fn ($v) => "{$v} % des manches sans perdre de vie"],
-            ['key' => 'streak',  'title' => 'Série parfaite',       'stat' => 'bestPerfectStreak', 'min' => 2, 'text' => fn ($v) => "{$v} manches de suite sans perdre de vie"],
-            ['key' => 'tricks',  'title' => 'Ramasseur de plis',    'stat' => 'tricksWon',         'min' => 1, 'text' => fn ($v) => "{$v} plis remportés"],
-            ['key' => 'zero',    'title' => 'Roi du zéro',          'stat' => 'zeroBidsMade',      'min' => 2, 'text' => fn ($v) => "{$v} annonces de 0 réussies"],
-            ['key' => 'fall',    'title' => 'La plus grosse chute', 'stat' => 'biggestLoss',       'min' => 2, 'text' => fn ($v) => "−{$v} vies en une seule manche"],
+            ['key' => 'precise', 'icon' => '🎯', 'title' => 'Le plus précis',       'stat' => 'accuracy',          'min' => 1, 'text' => fn ($v) => "{$v} % des manches sans perdre de vie"],
+            ['key' => 'streak',  'icon' => '🔥', 'title' => 'Série parfaite',       'stat' => 'bestPerfectStreak', 'min' => 2, 'text' => fn ($v) => "{$v} manches de suite sans perdre de vie"],
+            ['key' => 'tricks',  'icon' => '🃏', 'title' => 'Ramasseur de plis',    'stat' => 'tricksWon',         'min' => 1, 'text' => fn ($v) => "{$v} plis remportés"],
+            ['key' => 'zero',    'icon' => '0️⃣', 'title' => 'Roi du zéro',          'stat' => 'zeroBidsMade',      'min' => 2, 'text' => fn ($v) => "{$v} annonces de 0 réussies"],
+            ['key' => 'fall',    'icon' => '💥', 'title' => 'La plus grosse chute', 'stat' => 'biggestLoss',       'min' => 2, 'text' => fn ($v) => "−{$v} vies en une seule manche"],
         ];
 
         $awards = [];
@@ -129,7 +129,7 @@ class TarotSummary
             if (count($players) > 1 && count($ids) === count($players)) {
                 continue; // tout le monde à égalité : rien à distinguer
             }
-            $awards[] = ['key' => $d['key'], 'title' => $d['title'], 'text' => ($d['text'])($best), 'playerIds' => $ids];
+            $awards[] = ['key' => $d['key'], 'icon' => $d['icon'], 'title' => $d['title'], 'text' => ($d['text'])($best), 'playerIds' => $ids];
         }
 
         return $awards;

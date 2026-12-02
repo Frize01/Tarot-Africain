@@ -27,7 +27,7 @@ class TarotAchievements implements AchievementSet
                 'code' => 'ta_zero', 'icon' => '🕳️', 'label' => 'Roi du néant',
                 'description' => 'Réussir 10 annonces de 0 pli',
                 'goal' => 10, 'progress' => $counter('zeroBidsMade'),
-                'title' => 'Roi du néant',
+                'title' => 'Amateur de zéros',
             ],
             [
                 'code' => 'ta_tricks', 'icon' => '🧺', 'label' => 'Ramasseur',
@@ -43,7 +43,7 @@ class TarotAchievements implements AchievementSet
                 'code' => 'ta_thread', 'icon' => '🪢', 'label' => 'Sur le fil',
                 'description' => 'Gagner une partie avec une seule vie restante',
                 'check' => fn (FinishedGame $g) => $g->isWinner && ($g->me['final'] ?? null) === 1,
-                'title' => 'Funambule',
+                'title' => 'Miraculé',
             ],
             [
                 'code' => 'ta_phoenix', 'icon' => '🦅', 'label' => 'Phénix',

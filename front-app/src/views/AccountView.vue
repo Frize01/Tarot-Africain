@@ -327,7 +327,7 @@ const btnNight = 'rounded-xl border-b-4 border-black/70 bg-[#1f2a3a] px-6 py-3 t
                   </p>
                   <div class="max-h-60 overflow-y-auto">
                     <button
-                      v-for="t in [{ id: null, label: 'Sans titre', earned: true, from: null, how: null }, ...sortedTitles]" :key="t.id ?? 'none'"
+                      v-for="t in [{ id: null, label: 'Sans titre', earned: true, hint: null }, ...sortedTitles]" :key="t.id ?? 'none'"
                       type="button" role="radio"
                       :aria-checked="(mine?.activeTitleId ?? null) === t.id" :disabled="!t.earned || savingTitle"
                       class="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-sm transition disabled:cursor-not-allowed"
@@ -341,7 +341,7 @@ const btnNight = 'rounded-xl border-b-4 border-black/70 bg-[#1f2a3a] px-6 py-3 t
                       </span>
                       <span class="min-w-0">
                         <span class="block truncate" :class="t.id === null ? 'italic' : ''">{{ t.label }}</span>
-                        <span v-if="!t.earned" class="block truncate text-[11px]">{{ t.from ? `Succès « ${t.from} »` : t.how ?? 'Titre secret' }}</span>
+                        <span v-if="!t.earned && t.hint" class="block truncate text-[11px]">{{ t.hint }}</span>
                       </span>
                     </button>
                   </div>

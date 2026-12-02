@@ -22,13 +22,13 @@ class GeneralAchievements implements AchievementSet
                 'code' => 'regular', 'icon' => '🎴', 'label' => 'Habitué',
                 'description' => 'Jouer 10 parties',
                 'goal' => 10, 'progress' => fn (PlayerStatsView $s) => $s->total('played'),
-                'title' => "L'Habitué",
+                'title' => 'Habitué de la table',
             ],
             [
                 'code' => 'invincible', 'icon' => '⚔️', 'label' => 'Invincible',
                 'description' => "Gagner 3 parties d'affilée",
                 'goal' => 3, 'progress' => fn (PlayerStatsView $s) => $s->best('best_streak'),
-                'title' => "L'Invincible",
+                'title' => 'En veine',
             ],
             [
                 'code' => 'veteran', 'icon' => '🥇', 'label' => 'Vétéran',

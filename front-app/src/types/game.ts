@@ -43,10 +43,8 @@ export interface PlayerTitle {
   id: number
   label: string
   earned: boolean
-  /** succès qui le débloque */
-  from: string | null
-  /** titre sans succès : comment l'obtenir */
-  how: string | null
+  /** comment l'obtenir (rédigé par l'API) */
+  hint: string | null
 }
 
 export interface MyAchievements {

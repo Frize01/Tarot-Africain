@@ -7,6 +7,8 @@ export type AuthUser = {
   lastname: string | null
   email: string | null
   is_guest: boolean
+  /** accès à l'administration (/admin) */
+  is_admin?: boolean
   created_at?: string
   updated_at?: string
 }
@@ -52,9 +54,11 @@ export function useAuth() {
   const isAuthenticated = computed(() => !!userState.value && !userState.value.is_guest)
 
   const user = computed(() => userState.value)
+  const isAdmin = computed(() => !!userState.value?.is_admin)
 
   return {
     user,
+    isAdmin,
     isLoggedIn,
     isGuest,
     isAuthenticated,

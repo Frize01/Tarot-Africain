@@ -17,8 +17,13 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->statefulApi();
 
-        // Routes d'un jeu : la room doit être une partie de ce jeu (cf. routes/games/*.php)
-        $middleware->alias(['room.game' => \App\Game\Http\EnsureRoomGame::class]);
+        // ⚠ un seul appel : alias() remplace les alias déclarés avant au lieu de s'y ajouter
+        $middleware->alias([
+            // Routes d'un jeu : la room doit être une partie de ce jeu (cf. routes/games/*.php)
+            'room.game' => \App\Game\Http\EnsureRoomGame::class,
+            // Administration : réservée aux utilisateurs admin (users.is_admin)
+            'admin'     => \App\Http\Middleware\EnsureAdmin::class,
+        ]);
 
         // Pas de page « login » côté Laravel (c'est le front Vue qui l'affiche) :
         // un invité non connecté sur l'API reçoit un 401 JSON au lieu d'une redirection

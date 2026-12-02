@@ -183,3 +183,18 @@ Artisan::command('titles:revoke {email} {code}', function (\App\Achievements\Ach
     $removed = $achievements->revokeTitleByCode($user, $this->argument('code'));
     $this->info($removed ? "Titre retiré à {$user->firstname}." : "{$user->firstname} n'avait pas ce titre.");
 })->purpose('Retire un titre à un joueur');
+
+/*
+ | Accès à l'interface d'administration (/admin).
+ |   php artisan users:admin moi@mail.fr            → admin
+ |   php artisan users:admin moi@mail.fr --remove   → plus admin
+ */
+Artisan::command('users:admin {email} {--remove}', function () {
+    $user = User::where('email', $this->argument('email'))->where('is_guest', false)->first();
+    if (!$user) {
+        $this->error('Aucun compte avec cet email.');
+        return 1;
+    }
+    $user->forceFill(['is_admin' => !$this->option('remove')])->save();
+    $this->info($user->is_admin ? "{$user->firstname} est admin." : "{$user->firstname} n'est plus admin.");
+})->purpose("Donne (ou retire) l'accès à l'administration");

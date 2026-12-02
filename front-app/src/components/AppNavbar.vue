@@ -11,7 +11,7 @@ import apiMethods from '@/api/appApi'
 
 import logoEmblem from '@/asset/logo_emblem.webp'
 
-const { isLoggedIn, isGuest, user, logoutUser } = useAuth()
+const { isLoggedIn, isGuest, isAdmin, user, logoutUser } = useAuth()
 const router = useRouter()
 const search = ref('')
 
@@ -175,8 +175,24 @@ onUnmounted(() => {
           </ul>
         </div>
 
+        <!-- Administration : visible des admins seulement -->
+        <VButton v-if="isAdmin"
+          ariaLabel="Administration"
+          class="text-white bg-transparent hover:bg-white/10"
+          @click="router.push('/admin')"
+        >
+          <template #icon>
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 3 4 6v6c0 4.5 3.4 8.3 8 9 4.6-.7 8-4.5 8-9V6l-8-3Z" />
+              <path d="m9 12 2 2 4-4" />
+            </svg>
+          </template>
+          <span class="hidden sm:inline">Admin</span>
+        </VButton>
+
         <!-- Vrai compte authentifié -->
-        <VButton v-else
+        <!-- (v-if indépendant : le bouton Admin ci-dessus ne doit pas le masquer) -->
+        <VButton v-if="isLoggedIn && !isGuest"
           ariaLabel="Mon Compte"
           class="text-white bg-transparent hover:bg-white/10"
           @click="router.push('/account')"

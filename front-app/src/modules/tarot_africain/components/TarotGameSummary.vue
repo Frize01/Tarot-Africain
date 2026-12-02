@@ -27,7 +27,7 @@ interface Summary {
   durationSec: number | null
   columns: { label: string; cards: number | null }[]
   players: SummaryPlayer[]
-  awards: { key: string; title: string; text: string; playerIds: string[] }[]
+  awards: { key: string; icon: string | null; title: string; text: string; playerIds: string[] }[]
   /** succès obtenus par moi pendant cette partie (title = titre débloqué) */
   unlocked?: { code: string; label: string; description: string; icon: string | null; title: string | null }[]
 }
@@ -70,7 +70,6 @@ const duration = computed(() => {
   return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')}`
 })
 
-const AWARD_ICONS: Record<string, string> = { precise: '🎯', streak: '🔥', tricks: '🃏', zero: '0️⃣', fall: '💥' }
 </script>
 
 <template>
@@ -97,7 +96,7 @@ const AWARD_ICONS: Record<string, string> = { precise: '🎯', streak: '🔥', t
 
       <ul v-if="summary.awards.length" class="sum-awards">
         <li v-for="a in summary.awards" :key="a.key" class="award" :class="{ mine: a.playerIds.includes(myId) }">
-          <span class="award-icon" aria-hidden="true">{{ AWARD_ICONS[a.key] ?? '★' }}</span>
+          <span class="award-icon" aria-hidden="true">{{ a.icon ?? '★' }}</span>
           <span class="award-body">
             <b>{{ a.title }}</b>
             <span class="award-who">{{ a.playerIds.map(name).join(', ') }}</span>

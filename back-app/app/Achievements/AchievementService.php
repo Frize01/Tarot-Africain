@@ -95,7 +95,11 @@ class AchievementService
         $gameIds = Game::pluck('id', 'slug');
         $gameId  = fn (array $d) => $d['game'] ? ($gameIds[$d['game']] ?? null) : null;
 
-        DB::transaction(function () use ($gameId) {
+        // titre modifié depuis l'administration : son texte n'est plus repris du code
+        $edited = Title::whereNotNull('edited_at')->pluck('code')->flip();
+        $text   = fn (string $code, array $fields) => isset($edited[$code]) ? [] : $fields;
+
+        DB::transaction(function () use ($gameId, $text) {
             foreach ($this->catalog() as $d) {
                 $achievement = Achievement::updateOrCreate(['code' => $d['code']], [
                     'game_id'     => $gameId($d),
@@ -109,23 +113,17 @@ class AchievementService
                 if ($d['title']) {
                     Title::updateOrCreate(['code' => $d['code']], [
                         'game_id'        => $gameId($d),
-                        'label'          => $d['title'],
-                        'description'    => null,
-                        'hidden'         => false,
                         'achievement_id' => $achievement->id,
                         'sort'           => $d['sort'],
-                    ]);
+                    ] + $text($d['code'], ['label' => $d['title'], 'description' => null, 'hidden' => false]));
                 }
             }
             foreach ($this->titleCatalog() as $d) {
                 Title::updateOrCreate(['code' => $d['code']], [
                     'game_id'        => $gameId($d),
-                    'label'          => $d['label'],
-                    'description'    => $d['description'],
-                    'hidden'         => (bool) $d['hidden'],
                     'achievement_id' => null,
                     'sort'           => $d['sort'],
-                ]);
+                ] + $text($d['code'], ['label' => $d['label'], 'description' => $d['description'], 'hidden' => (bool) $d['hidden']]));
             }
         });
     }
@@ -212,24 +210,41 @@ class AchievementService
         DB::table('user_titles')->insertOrIgnore(['title_id' => $titleId, 'user_id' => $userId, 'room_id' => $roomId, 'earned_at' => $at]);
     }
 
-    /** Attribue un titre à la main (commande titles:grant). false s'il l'avait déjà. */
-    public function grantTitleByCode(User $user, string $code): bool
+    /** Attribue un titre à la main (commande titles:grant, administration). false s'il l'avait déjà. */
+    public function grantTitleTo(User $user, Title $title): bool
     {
-        $this->ensureSynced();
-        $id = Title::where('code', $code)->value('id') ?? throw new LogicException("Titre inconnu : {$code}");
-
-        return DB::table('user_titles')->insertOrIgnore(['title_id' => $id, 'user_id' => $user->id, 'room_id' => null, 'earned_at' => now()]) > 0;
+        return DB::table('user_titles')->insertOrIgnore([
+            'title_id' => $title->id, 'user_id' => $user->id, 'room_id' => null, 'earned_at' => now(),
+        ]) > 0;
     }
 
-    /** Retire un titre (commande titles:revoke) ; s'il était affiché, le joueur n'a plus de titre. */
-    public function revokeTitleByCode(User $user, string $code): bool
+    /** Retire un titre ; s'il était affiché, le joueur n'a plus de titre. false s'il ne l'avait pas. */
+    public function revokeTitleFrom(User $user, Title $title): bool
     {
-        $id = Title::where('code', $code)->value('id') ?? throw new LogicException("Titre inconnu : {$code}");
-        if ($user->active_title_id === $id) {
+        if ($user->active_title_id === $title->id) {
             $user->forceFill(['active_title_id' => null])->save();
         }
 
-        return DB::table('user_titles')->where('user_id', $user->id)->where('title_id', $id)->delete() > 0;
+        return DB::table('user_titles')->where('user_id', $user->id)->where('title_id', $title->id)->delete() > 0;
+    }
+
+    public function grantTitleByCode(User $user, string $code): bool
+    {
+        $this->ensureSynced();
+
+        return $this->grantTitleTo($user, Title::where('code', $code)->first() ?? throw new LogicException("Titre inconnu : {$code}"));
+    }
+
+    public function revokeTitleByCode(User $user, string $code): bool
+    {
+        return $this->revokeTitleFrom($user, Title::where('code', $code)->first() ?? throw new LogicException("Titre inconnu : {$code}"));
+    }
+
+    /** Remet le texte d'un titre modifié depuis l'administration à celui du code. */
+    public function resetTitleText(Title $title): void
+    {
+        $title->forceFill(['edited_at' => null])->save();
+        $this->sync();
     }
 
     /** Succès (avec progression) et titres d'un joueur, pour « Mon compte ». */
@@ -267,7 +282,7 @@ class AchievementService
             'achievements'  => $achievements,
             'titles'        => Title::with('achievement:id,label,hidden')->orderBy('sort')->get()
                 // titre d'un succès retiré du code : plus affiché (sauf s'il a été obtenu : on le garde)
-                ->filter(fn (Title $t) => isset($titles[$t->id]) || $byCode->has($t->code) || $titleCodes->has($t->code))
+                ->filter(fn (Title $t) => isset($titles[$t->id]) || $t->custom || $byCode->has($t->code) || $titleCodes->has($t->code))
                 ->map(function (Title $t) use ($titles) {
                     $got    = isset($titles[$t->id]);
                     $secret = !$got && ($t->hidden || $t->achievement?->hidden);
@@ -276,9 +291,12 @@ class AchievementService
                         'id'     => $t->id,
                         'label'  => $secret ? '???' : $t->label,
                         'earned' => $got,
-                        // comment l'obtenir : le succès qui le débloque, ou la description du titre seul
-                        'from'   => $secret ? null : $t->achievement?->label,
-                        'how'    => $secret || $t->achievement ? null : $t->description,
+                        // comment l'obtenir (affiché tant qu'il n'est pas obtenu)
+                        'hint'   => match (true) {
+                            $secret              => 'Titre secret',
+                            $t->achievement_id   => "Succès « {$t->achievement->label} »",
+                            default              => $t->description,
+                        },
                     ];
                 })->values(),
             'activeTitleId' => $user->active_title_id,
