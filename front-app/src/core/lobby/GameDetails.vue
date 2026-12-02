@@ -7,7 +7,7 @@ import { ref, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 
 import AppNavbar from '@/components/AppNavbar.vue'
-// import GameLeaderboard from './Leaderboard.vue'
+import GameLeaderboard from './Leaderboard.vue'
 import RoomsAvailable from './RoomsAvailable.vue'
 
 import DungeonSection from '@/components/DungeonSection.vue'
@@ -26,7 +26,7 @@ const { ensureIdentity } = useGuestIdentity()
 const toast = useToast()
 import roomsApi from '@/core/api/rooms'
 import { lobbyPath } from '@/core/games/registry'
-import type { GameInfo } from '@/types/game'
+import type { GameInfo, LeaderboardRow } from '@/types/game'
 
 const game = ref<GameInfo | null>(null)
 const rooms = ref([])
@@ -43,6 +43,13 @@ const getGameDetails = async () => {
   } finally {
     gameLoading.value = false
   }
+}
+
+// classement du jeu (masqué tant que personne n'a terminé de partie)
+const leaderboard = ref<LeaderboardRow[]>([])
+const getLeaderboard = async () => {
+  const response = await roomsApi.getLeaderboard(props.slug)
+  if (response.success) leaderboard.value = response.data
 }
 
 // liste les rooms
@@ -126,6 +133,7 @@ async function handleJoinPublicRoom(code: string) {
 onMounted(() => {
   getGameDetails()
   getAvailableRooms()
+  getLeaderboard()
 })
 
 </script>
@@ -170,6 +178,10 @@ onMounted(() => {
           </template>
 
         </section>
+
+        <aside v-if="leaderboard.length" class="self-start lg:mt-14">
+          <GameLeaderboard :data="leaderboard" />
+        </aside>
       </div>
 
       <RoomsAvailable

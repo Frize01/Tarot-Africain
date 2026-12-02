@@ -204,6 +204,18 @@ foreach ([3, 4, 5] as $n) {
             ->assertJsonPath('state', null)
             ->assertJsonPath('gameOver.winnerId', $over->winnerId);
 
+        // classement final enregistré : un résultat par joueur, le survivant 1er et seul gagnant
+        $results = \App\Models\GameResult::where('room_id', $room->id)->get();
+        expect($results)->toHaveCount($n)
+            ->and($results->pluck('players')->unique()->all())->toBe([$n])
+            ->and($results->where('is_winner', true)->count())->toBe($over->winnerId ? 1 : 0)
+            ->and($results->min('rank'))->toBe(1);
+        if ($over->winnerId) {
+            $winner = $results->firstWhere('user_id', (int) $over->winnerId);
+            expect($winner->rank)->toBe(1)->and($winner->score)->toBeGreaterThan(0)
+                ->and($results->where('rank', 1)->count())->toBe(1);
+        }
+
         dump("$n joueurs : partie terminée en $rounds manche(s), dont " . ($duelRounds ?? 0) . " en duel");
     });
 }
@@ -771,4 +783,61 @@ it('désigne les jeux par leur slug (fiche, salons publics, création de salon)'
 
     $this->getJson('/api/games/tarot_africain/rooms')->assertOk()->assertJsonCount(1)
         ->assertJsonPath('0.code', $room['code']);
+});
+
+it('classe les joueurs avec ex aequo (rang « compétition »)', function () {
+    expect(\App\Game\Support\GameResults::ranks([
+        'a' => [1, 3],   // survivant, 3 vies
+        'b' => [0, 5],   // éliminé à la manche 5
+        'c' => [0, 5],   // éliminé à la même manche → ex aequo
+        'd' => [0, 2],   // éliminé en premier
+    ]))->toBe(['a' => 1, 'b' => 2, 'c' => 2, 'd' => 4]);
+});
+
+it('renvoie les stats du joueur et le classement du jeu', function () {
+    [$alice, $bob] = makeUsers(2);
+    $rooms = collect(range(1, 3))->map(fn () => Room::create([
+        'code' => strtoupper(\Illuminate\Support\Str::random(6)), 'status' => 'finished', 'game_id' => $GLOBALS['gameId'],
+    ]));
+    $results = app(\App\Game\Support\GameResults::class);
+    // Alice gagne les 2 premières, Bob la 3e
+    foreach ($rooms as $i => $room) {
+        $this->travel(1)->minutes();
+        $aliceWins = $i < 2;
+        $results->record($room->id, [
+            ['userId' => (string) $alice->id, 'rank' => $aliceWins ? 1 : 2, 'isWinner' => $aliceWins, 'score' => $aliceWins ? 4 : 0],
+            ['userId' => (string) $bob->id, 'rank' => $aliceWins ? 2 : 1, 'isWinner' => !$aliceWins, 'score' => $aliceWins ? 0 : 2],
+        ]);
+    }
+    // enregistrer deux fois la même partie ne la compte pas deux fois
+    $results->record($rooms[0]->id, [
+        ['userId' => (string) $alice->id, 'rank' => 1, 'isWinner' => true, 'score' => 4],
+        ['userId' => (string) $bob->id, 'rank' => 2, 'isWinner' => false, 'score' => 0],
+    ]);
+
+    // un invité qui gagne n'apparaît pas au classement (mais garde ses stats)
+    $guest = User::create(['firstname' => 'Invité', 'lastname' => '', 'email' => uniqid('g') . '@guest.local', 'password' => 'x', 'is_guest' => true]);
+    foreach (range(1, 3) as $k) {
+        $results->record(Room::create(['code' => "GST{$k}XX", 'status' => 'finished', 'game_id' => $GLOBALS['gameId']])->id, [
+            ['userId' => (string) $guest->id, 'rank' => 1, 'isWinner' => true],
+        ]);
+    }
+
+    as_($alice);
+    $this->getJson('/api/me/stats')->assertOk()
+        ->assertJsonPath('played', 3)
+        ->assertJsonPath('wins', 2)
+        ->assertJsonPath('winRate', 67)
+        ->assertJsonPath('bestWinStreak', 2)
+        ->assertJsonPath('byGame.0.slug', 'tarot_africain')
+        ->assertJsonPath('recent.0.won', false)   // la plus récente d'abord
+        ->assertJsonPath('recent.0.rank', 2)
+        ->assertJsonPath('recent.0.players', 2);
+
+    $this->getJson('/api/games/tarot_africain/leaderboard')->assertOk()
+        ->assertJsonPath('0.name', $alice->firstname)
+        ->assertJsonPath('0.wins', 2)
+        ->assertJsonPath('0.winRate', '67 %')
+        ->assertJsonPath('1.wins', 1)
+        ->assertJsonCount(2);
 });

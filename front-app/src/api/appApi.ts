@@ -10,6 +10,11 @@ export default {
     return apiHandler('get', '/api/games');
   },
 
+  /** stats du joueur connecté, tous jeux confondus (« Mon compte ») */
+  getMyStats() {
+    return apiHandler('get', '/api/me/stats');
+  },
+
   getCsrfCookie() {
     return apiHandler('get', '/sanctum/csrf-cookie');
   },

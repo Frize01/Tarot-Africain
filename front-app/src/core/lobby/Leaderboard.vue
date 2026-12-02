@@ -1,8 +1,10 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 
+import type { LeaderboardRow } from '@/types/game'
+
 defineProps<{
-  data: { rank: number; name: string; games: number; winRate: string }[]
+  data: LeaderboardRow[]
 }>()
 
 const isOpen = ref(true)

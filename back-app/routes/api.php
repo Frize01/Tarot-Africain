@@ -5,6 +5,7 @@ use App\Http\Controllers\RoomController;
 use App\Http\Controllers\GameController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\StatsController;
 
 /*
 |--------------------------------------------------------------------------
@@ -20,6 +21,8 @@ Route::middleware('auth:sanctum')->group(function () {
     // Profil / sécurité
     Route::put('/profile', [ProfileController::class, 'update']);
     Route::put('/password', [ProfileController::class, 'updatePassword']);
+    // Stats du joueur (tous les jeux)
+    Route::get('/me/stats', [StatsController::class, 'me']);
 
     Route::post('/rooms', [RoomController::class, 'create']);
     Route::post('/rooms/{room}/open-room', [RoomController::class, 'makeRoomPublic']);
@@ -50,6 +53,7 @@ Route::middleware('auth:sanctum')->group(function () {
 // Catalogue : un jeu est désigné par son slug (ex. tarot_africain), comme dans les URL du front
 Route::get('/games', [GameController::class, 'getAllGames']);
 Route::get('/games/{game:slug}/rooms/{room:id?}', [RoomController::class, 'getAvailableRooms']);
+Route::get('/games/{game:slug}/leaderboard', [StatsController::class, 'leaderboard']);
 // anciennes adresses par id (front pas encore rechargé après un déploiement) — à retirer
 Route::get('/games/{game:id}', [GameController::class, 'getGameDetails'])->whereNumber('game');
 Route::get('/rooms/{game:id}/available-rooms/{room:id?}', [RoomController::class, 'getAvailableRooms']);

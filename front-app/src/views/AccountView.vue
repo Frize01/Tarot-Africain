@@ -4,6 +4,7 @@ import { useRouter } from 'vue-router'
 import { useAuth } from '@/composables/useAuth'
 import { useViewPreference } from '@/composables/useViewPreference'
 import apiMethods from '@/api/appApi'
+import type { MyStats } from '@/types/game'
 import { useToast } from 'vue-toastification'
 
 import AppNavbar from '@/components/AppNavbar.vue'
@@ -24,7 +25,8 @@ const toast = useToast()
 
 onMounted(() => {
   if (!isLoggedIn.value) return router.replace('/auth')
-  if (isGuest.value) router.replace('/')
+  if (isGuest.value) return router.replace('/')
+  loadStats()
 })
 
 /* ───────── Identité ───────── */
@@ -110,25 +112,44 @@ async function savePassword() {
   }
 }
 
-/* ───────── Données (à brancher sur l'API plus tard) ───────── */
-const stats = [
-  { key: 'played', label: 'Parties', value: 0 },
-  { key: 'wins', label: 'Victoires', value: 0 },
-  { key: 'points', label: 'Points', value: 0 },
-]
+/* ───────── Stats du joueur (tous jeux confondus, GET /api/me/stats) ───────── */
+const myStats = ref<MyStats | null>(null)
+async function loadStats() {
+  const res = await apiMethods.getMyStats()
+  if (res.success) myStats.value = res.data
+}
 
-const recentGames: { title: string; date: string; win: boolean; pts: number }[] = []
+const stats = computed(() => [
+  { key: 'played', label: 'Parties', value: myStats.value?.played ?? 0 },
+  { key: 'wins', label: 'Victoires', value: myStats.value?.wins ?? 0 },
+  { key: 'winRate', label: '% victoires', value: myStats.value?.winRate ?? 0 },
+])
 
-const achievements = [
-  { title: 'Premier pli', desc: 'Jouer ta première partie', emoji: '🃏', unlocked: false },
-  { title: 'Baptême du feu', desc: 'Remporter une partie', emoji: '🏆', unlocked: false },
-  { title: 'Habitué', desc: 'Jouer 10 parties', emoji: '🎴', unlocked: false },
-  { title: 'Stratège', desc: 'Réussir 5 annonces de suite', emoji: '🥇', unlocked: false },
-  { title: 'Invincible', desc: "Gagner 3 parties d'affilée", emoji: '⚔️', unlocked: false },
-  { title: 'Légende', desc: 'Atteindre 1 000 points', emoji: '👑', unlocked: false },
-]
-const unlockedCount = computed(() => achievements.filter((a) => a.unlocked).length)
-const selectedAchievement = ref<(typeof achievements)[number] | null>(null)
+const dateFmt = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
+const recentGames = computed(() =>
+  (myStats.value?.recent ?? []).map((g) => ({
+    title: g.game,
+    date: dateFmt.format(new Date(g.finishedAt)),
+    win: g.won,
+    // place obtenue : « 1er / 4 », « 3e / 5 »
+    place: `${g.rank}${g.rank === 1 ? 'er' : 'e'} / ${g.players}`,
+  })),
+)
+
+// Succès calculés à partir des stats ; ceux qui demandent des données propres à un jeu restent à venir
+const achievements = computed(() => {
+  const s = myStats.value
+  return [
+    { title: 'Première partie', desc: 'Terminer ta première partie', emoji: '🃏', unlocked: (s?.played ?? 0) >= 1 },
+    { title: 'Baptême du feu', desc: 'Remporter une partie', emoji: '🏆', unlocked: (s?.wins ?? 0) >= 1 },
+    { title: 'Habitué', desc: 'Jouer 10 parties', emoji: '🎴', unlocked: (s?.played ?? 0) >= 10 },
+    { title: 'Invincible', desc: "Gagner 3 parties d'affilée", emoji: '⚔️', unlocked: (s?.bestWinStreak ?? 0) >= 3 },
+    { title: 'Vétéran', desc: 'Jouer 50 parties', emoji: '🥇', unlocked: (s?.played ?? 0) >= 50 },
+    { title: 'Légende', desc: 'Remporter 25 parties', emoji: '👑', unlocked: (s?.wins ?? 0) >= 25 },
+  ]
+})
+const unlockedCount = computed(() => achievements.value.filter((a) => a.unlocked).length)
+const selectedAchievement = ref<(typeof achievements.value)[number] | null>(null)
 
 const fmt = (n: number) => n.toLocaleString('fr-FR')
 
@@ -291,7 +312,7 @@ const btnOutline = 'rounded-md border border-neutral-500/60 text-xs font-semibol
                     <p class="text-xs text-neutral-400">{{ g.date }} · {{ g.win ? 'Victoire' : 'Défaite' }}</p>
                   </div>
                   <span class="text-sm font-bold tabular-nums" :class="g.win ? 'text-emerald-400' : 'text-red-400'">
-                    {{ g.pts > 0 ? '+' : '' }}{{ g.pts }}
+                    {{ g.place }}
                   </span>
                   <button :class="btnOutline" class="shrink-0 px-2.5 py-1.5" aria-label="Revoir les détails" @click="toast.info('Fonctionnalité à venir 🙂')">
                     <span class="hidden sm:inline">Détails</span>

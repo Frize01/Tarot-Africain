@@ -16,6 +16,11 @@ export default {
     return apiHandler('get', `/api/games/${slug}/rooms`)
   },
 
+  /** classement du jeu (joueurs avec le plus de victoires) */
+  getLeaderboard(slug: string) {
+    return apiHandler('get', `/api/games/${slug}/leaderboard`)
+  },
+
   // ---- salon (lobby) ----
   createRoom(slug: string) {
     return apiHandler('post', '/api/rooms', { game: slug })

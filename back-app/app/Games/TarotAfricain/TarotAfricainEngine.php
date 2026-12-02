@@ -4,7 +4,7 @@ namespace App\Games\TarotAfricain;
 
 use App\Game\Contracts\GameEngine;
 use App\Game\Events\GameOver;
-use App\Game\Support\{GameLock, GameStateStore, Presence, RoomPlayers, TurnTimer};
+use App\Game\Support\{GameLock, GameResults, GameStateStore, Presence, RoomPlayers, TurnTimer};
 use App\Games\TarotAfricain\Events\{
     AllPlayersAnnounced, BlindRevealed, CardPlayed, CardsDealt, DealerSet,
     PlayerAnnounced, RoundScored, TrickResolved
@@ -28,6 +28,7 @@ class TarotAfricainEngine implements GameEngine
         private readonly GameLock $lock,
         private readonly TurnTimer $timer,
         private readonly Presence $presence,
+        private readonly GameResults $results,
         private readonly TarotDeck $deck,
         private readonly TarotBot $bot,
     ) {}
@@ -573,9 +574,14 @@ class TarotAfricainEngine implements GameEngine
             $announced  = $state['announcements'][$p['id']] ?? 0;
             $won        = $state['tricksWon'][$p['id']] ?? 0;
             $lost       = abs($announced - $won);
-            $remaining  = max(0, ($state['lives'][$p['id']] ?? 0) - $lost);
+            $before     = $state['lives'][$p['id']] ?? 0;
+            $remaining  = max(0, $before - $lost);
 
             $state['lives'][$p['id']] = $remaining;
+            // manche d'élimination : départage les éliminés au classement final
+            if ($before > 0 && $remaining === 0) {
+                $state['eliminatedRound'][$p['id']] = $state['round'];
+            }
 
             return [
                 'id'              => $p['id'],
@@ -606,6 +612,7 @@ class TarotAfricainEngine implements GameEngine
                 'survivors' => $survivors->pluck('id')->all(),
             ]);
 
+            $this->results->record($roomId, $this->finalRankings($state, $players));
             $this->store->forget($roomId);
             Room::whereKey($roomId)->update(['status' => 'finished']);
 
@@ -624,6 +631,28 @@ class TarotAfricainEngine implements GameEngine
             ? config('game.away_turn_seconds', 5)
             : config('tarot_africain.round_end_auto_seconds', 20);
         $this->scheduleNextRound($roomId, $state, $delay);
+    }
+
+    /**
+     * Classement final : le survivant d'abord (le plus de vies), puis les éliminés,
+     * du dernier éliminé au premier ; éliminés à la même manche = ex aequo.
+     * Score = vies restantes.
+     */
+    private function finalRankings(array $state, array $players): array
+    {
+        $keys = [];
+        foreach ($players as $p) {
+            $lives = $state['lives'][$p['id']] ?? 0;
+            $keys[$p['id']] = $lives > 0 ? [1, $lives] : [0, $state['eliminatedRound'][$p['id']] ?? 0];
+        }
+        $ranks = GameResults::ranks($keys);
+
+        return array_map(fn ($p) => [
+            'userId'   => $p['id'],
+            'rank'     => $ranks[$p['id']],
+            'isWinner' => ($state['lives'][$p['id']] ?? 0) > 0,
+            'score'    => $state['lives'][$p['id']] ?? 0,
+        ], $players);
     }
 
     /** Programme le démarrage automatique de la manche suivante (filet si l'host ne clique pas). */
