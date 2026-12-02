@@ -707,8 +707,8 @@ it('supprime les rooms où plus personne n\'est connecté', function () {
     $started = setupRoom(array_slice($users, 6, 3));
 
     config(['broadcasting.default' => 'reverb']);
-    Illuminate\Support\Facades\Broadcast::shouldReceive('connection->getPusher->getChannels')
-        ->andReturn((object) ['channels' => ["presence-lobby.{$busy->id}" => new stdClass()]]);
+    Illuminate\Support\Facades\Broadcast::shouldReceive('connection->getPusher->get')
+        ->andReturn(['channels' => ["presence-lobby.{$busy->id}" => []]]);
 
     $this->travel(3)->minutes();
     $this->artisan('rooms:prune-empty')->assertSuccessful();
@@ -727,11 +727,27 @@ it('supprime les rooms où plus personne n\'est connecté', function () {
         ->and($started->players()->count())->toBe(3);
 });
 
+// Régression : Reverb renvoie "channels": [] (et non {}) quand plus aucun canal n'est occupé
+it("supprime les rooms quand plus personne n'est connecté nulle part", function () {
+    $room = setupRoom(makeUsers(3), start: false);
+
+    config(['broadcasting.default' => 'reverb']);
+    Illuminate\Support\Facades\Broadcast::shouldReceive('connection->getPusher->get')
+        ->andReturn(['channels' => []]);
+
+    $this->travel(3)->minutes();
+    $this->artisan('rooms:prune-empty')->assertSuccessful();
+    $this->travel(3)->minutes();
+    $this->artisan('rooms:prune-empty')->assertSuccessful();
+
+    expect(Room::find($room->id))->toBeNull();
+});
+
 it("ne supprime rien si Reverb ne répond pas", function () {
     $room = setupRoom(makeUsers(3), start: false);
 
     config(['broadcasting.default' => 'reverb']);
-    Illuminate\Support\Facades\Broadcast::shouldReceive('connection->getPusher->getChannels')
+    Illuminate\Support\Facades\Broadcast::shouldReceive('connection->getPusher->get')
         ->andThrow(new RuntimeException('down'));
 
     $this->travel(10)->minutes();

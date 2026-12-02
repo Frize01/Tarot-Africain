@@ -65,7 +65,11 @@ Artisan::command('rooms:prune-empty {--grace=120} {--dry-run}', function () {
     }
 
     try {
-        $occupied = array_keys(Broadcast::connection('reverb')->getPusher()->getChannels()->channels);
+        // Reverb répond "channels": {…} s'il y a des canaux occupés, mais [] s'il n'y en a aucun :
+        // getChannels() du SDK Pusher plante sur ce 2e cas (get_object_vars sur un tableau), donc
+        // précisément quand plus personne n'est connecté → on lit la réponse brute, en tableau.
+        $response = Broadcast::connection('reverb')->getPusher()->get('/channels', [], true);
+        $occupied = array_keys((array) ($response['channels'] ?? []));
     } catch (\Throwable $e) {
         Log::warning('rooms:prune-empty : Reverb injoignable (' . $e->getMessage() . '), aucune suppression.');
         $this->error('Reverb injoignable, aucune suppression.');
