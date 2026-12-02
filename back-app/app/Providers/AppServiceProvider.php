@@ -2,25 +2,29 @@
 
 namespace App\Providers;
 
+use App\Game\GameRegistry;
+use App\Game\Support\{GameLock, GameStateStore, Presence, TurnTimer};
 use Illuminate\Support\ServiceProvider;
-use App\Contracts\GameServiceContract;
-use App\Services\{DeckService, GameService, TarotBot};
 
 class AppServiceProvider extends ServiceProvider
 {
     /**
-     * Register any application services.
+     * Services communs à tous les jeux (sans état : une instance suffit).
+     * Les moteurs de jeu (config/games.php) sont construits par le conteneur via GameRegistry.
      */
+    public $singletons = [
+        GameRegistry::class   => GameRegistry::class,
+        GameStateStore::class => GameStateStore::class,
+        GameLock::class       => GameLock::class,
+        Presence::class       => Presence::class,
+        TurnTimer::class      => TurnTimer::class,
+    ];
+
     public function register(): void
     {
-        $this->app->singleton(GameServiceContract::class, function () {
-            return new GameService(new DeckService(), new TarotBot());
-        });
+        //
     }
 
-    /**
-     * Bootstrap any application services.
-     */
     public function boot(): void
     {
         //

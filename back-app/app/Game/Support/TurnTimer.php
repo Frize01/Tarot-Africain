@@ -1,0 +1,61 @@
+<?php
+
+namespace App\Game\Support;
+
+use App\Game\Events\TurnStarted;
+use App\Game\Jobs\TurnTimeout;
+
+/**
+ * Minuteur de tour, commun à tous les jeux : à l'échéance, TurnTimeout appelle
+ * GameEngine::autoPlay() et l'IA joue à la place du joueur.
+ *
+ * L'état de la partie porte 3 clés gérées ici : turnSeq (numéro du tour, pour ignorer
+ * un job périmé), turnStartsAt et turnDeadline (ms, horloge serveur, envoyées au front).
+ */
+class TurnTimer
+{
+    public function __construct(
+        private readonly GameStateStore $store,
+        private readonly Presence $presence,
+    ) {}
+
+    /**
+     * Démarre le tour du joueur $playerId (index de siège : $state['currentPlayerIndex']).
+     * $delaySeconds décale le départ (ex. affichage du pli terminé côté front).
+     * Joueur absent : l'IA joue vite ; joueur présent : il garde son temps de réflexion.
+     * Renvoie l'état mis à jour (déjà sauvegardé).
+     */
+    public function start(string $roomId, array $state, ?string $playerId, int $delaySeconds = 0): array
+    {
+        $now      = now()->getTimestampMs();
+        $startsAt = $now + $delaySeconds * 1000;
+        $seconds  = $playerId !== null && $this->presence->isAway($roomId, $playerId)
+            ? config('game.away_turn_seconds', 5)
+            : config('game.turn_seconds', 20);
+        $deadline = $startsAt + $seconds * 1000;
+
+        $state['turnSeq']      = ($state['turnSeq'] ?? 0) + 1;
+        $state['turnStartsAt'] = $startsAt;
+        $state['turnDeadline'] = $deadline;
+        $this->store->save($roomId, $state);
+
+        broadcast(new TurnStarted($roomId, $state['currentPlayerIndex'], $startsAt, $deadline, $now));
+
+        // +1 s de marge : le job ne doit pas passer avant l'échéance (sinon il ne fait rien)
+        TurnTimeout::dispatch($roomId, $state['turnSeq'])
+            ->delay(now()->addMilliseconds($deadline - $now + 1000));
+
+        return $state;
+    }
+
+    /** Le tour $turnSeq est-il toujours en cours (dans l'une des $phases) et son délai dépassé ? */
+    public function isExpired(string $roomId, int $turnSeq, array $phases): bool
+    {
+        $state = $this->store->cached($roomId);
+
+        return $state !== null
+            && ($state['turnSeq'] ?? null) === $turnSeq
+            && in_array($state['phase'] ?? null, $phases, true)
+            && now()->getTimestampMs() >= ($state['turnDeadline'] ?? PHP_INT_MAX);
+    }
+}

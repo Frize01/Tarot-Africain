@@ -5,9 +5,10 @@
 // Lancer (Git Bash) :
 //   DB_CONNECTION=mysql DB_DATABASE=tarot_api_test php artisan test --filter=TarotGameFlow
 
-use App\Events\{AllPlayersAnnounced, CardPlayed, DealerSet, GameOver, RoundScored, TrickResolved};
-use App\Contracts\GameServiceContract;
-use App\Jobs\{NextRoundTimeout, TurnTimeout};
+use App\Game\Events\GameOver;
+use App\Games\TarotAfricain\Events\{AllPlayersAnnounced, CardPlayed, DealerSet, RoundScored, TrickResolved};
+use App\Game\Jobs\TurnTimeout;
+use App\Games\TarotAfricain\Jobs\NextRoundTimeout;
 use App\Models\{Game, Room, User};
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\{Cache, Event};
@@ -19,7 +20,7 @@ beforeEach(function () {
     Event::fake([DealerSet::class, AllPlayersAnnounced::class, CardPlayed::class, TrickResolved::class, RoundScored::class, GameOver::class]);
 
     $GLOBALS['gameId'] = Game::create([
-        'name' => 'Tarot Africain', 'slug' => 'tarot-africain',
+        'name' => 'Tarot Africain', 'slug' => 'tarot_africain',
         'min_players' => 3, 'max_players' => 5, 'url' => '/tarot_africain', 'description' => 'test',
     ])->id;
 });
@@ -69,7 +70,7 @@ function dealAll(Room $room, array $users): void
 {
     foreach ($users as $u) {
         as_($u);
-        test()->postJson("/api/rooms/{$room->id}/deal")->assertOk();
+        test()->postJson("/api/rooms/{$room->id}/tarot-africain/deal")->assertOk();
     }
 }
 
@@ -89,7 +90,7 @@ function announceAll(Room $room, array $byId): void
             $count = $count > 0 ? $count - 1 : $count + 1;
         }
         as_($byId[(string) $cur->id]);
-        test()->postJson("/api/rooms/{$room->id}/announce", ['count' => $count])->assertOk();
+        test()->postJson("/api/rooms/{$room->id}/tarot-africain/announce", ['count' => $count])->assertOk();
     }
 }
 
@@ -105,14 +106,14 @@ function playRound(Room $room, array $byId): int
         // manche à 1 carte : cartes déjà retournées, le propriétaire de l'Excuse choisit sa valeur
         if ($s['phase'] === 'excuse') {
             as_($byId[$cur]);
-            test()->postJson("/api/rooms/{$room->id}/play", ['card_id' => 0, 'excuse_value' => 22])->assertOk();
+            test()->postJson("/api/rooms/{$room->id}/tarot-africain/play", ['card_id' => 0, 'excuse_value' => 22])->assertOk();
             continue;
         }
 
         $card    = $s['hands'][$cur][0] ?? null;
         expect($card)->not->toBeNull("le joueur courant $cur n'a plus de carte");
         as_($byId[$cur]);
-        test()->postJson("/api/rooms/{$room->id}/play", [
+        test()->postJson("/api/rooms/{$room->id}/tarot-africain/play", [
             'card_id' => $card['id'],
             'excuse_value' => $card['value'] === null ? [0, 22][random_int(0, 1)] : null,
         ])->assertOk();
@@ -138,7 +139,7 @@ foreach ([3, 4, 5] as $n) {
         $room  = setupRoom($users);
 
         as_($users[0]);
-        $this->postJson("/api/rooms/{$room->id}/dealer")->assertOk();
+        $this->postJson("/api/rooms/{$room->id}/game/init")->assertOk();
 
         $rounds = 0;
         while (!Event::dispatched(GameOver::class)->count()) {
@@ -176,13 +177,13 @@ foreach ([3, 4, 5] as $n) {
                 expect($s['lastResults'])->toHaveCount($n);
 
                 as_($users[1]); // un invité ne peut pas lancer la suite
-                $this->postJson("/api/rooms/{$room->id}/next-round", ['round' => $s['round']])->assertForbidden();
+                $this->postJson("/api/rooms/{$room->id}/tarot-africain/next-round", ['round' => $s['round']])->assertForbidden();
                 expect(state($room)['phase'])->toBe('scoring');
 
                 as_($users[0]);
-                $this->postJson("/api/rooms/{$room->id}/next-round", ['round' => $s['round']])->assertOk();
+                $this->postJson("/api/rooms/{$room->id}/tarot-africain/next-round", ['round' => $s['round']])->assertOk();
                 // double clic : sans effet
-                $this->postJson("/api/rooms/{$room->id}/next-round", ['round' => $s['round']])->assertOk();
+                $this->postJson("/api/rooms/{$room->id}/tarot-africain/next-round", ['round' => $s['round']])->assertOk();
                 expect(state($room)['round'])->toBe($s['round'] + 1);
             }
         }
@@ -198,7 +199,7 @@ foreach ([3, 4, 5] as $n) {
         // après GameOver : salon 'finished', pas de relance, résultat dispo pour un refresh
         expect($room->fresh()->status->value)->toBe('finished');
         as_($users[0]);
-        $this->postJson("/api/rooms/{$room->id}/dealer")->assertStatus(409);
+        $this->postJson("/api/rooms/{$room->id}/game/init")->assertStatus(409);
         $this->getJson("/api/rooms/{$room->code}/state")->assertOk()
             ->assertJsonPath('state', null)
             ->assertJsonPath('gameOver.winnerId', $over->winnerId);
@@ -214,13 +215,13 @@ it('refuse une annonce supérieure au nombre de cartes', function () {
     $byId  = collect($users)->keyBy(fn($u) => (string) $u->id)->all();
     $room  = setupRoom($users);
     as_($users[0]);
-    $this->postJson("/api/rooms/{$room->id}/dealer")->assertOk();
+    $this->postJson("/api/rooms/{$room->id}/game/init")->assertOk();
     dealAll($room, $users);
 
     $s   = state($room);
     $cur = (string) orderedPlayers($room)[$s['currentPlayerIndex']]->id;
     as_($byId[$cur]);
-    $this->postJson("/api/rooms/{$room->id}/announce", ['count' => 99])->assertStatus(400);
+    $this->postJson("/api/rooms/{$room->id}/tarot-africain/announce", ['count' => 99])->assertStatus(400);
 });
 
 it('refuse de jouer une carte pendant la phase d\'annonce', function () {
@@ -228,13 +229,13 @@ it('refuse de jouer une carte pendant la phase d\'annonce', function () {
     $byId  = collect($users)->keyBy(fn($u) => (string) $u->id)->all();
     $room  = setupRoom($users);
     as_($users[0]);
-    $this->postJson("/api/rooms/{$room->id}/dealer")->assertOk();
+    $this->postJson("/api/rooms/{$room->id}/game/init")->assertOk();
     dealAll($room, $users);
 
     $s   = state($room);
     $cur = (string) orderedPlayers($room)[$s['currentPlayerIndex']]->id;
     as_($byId[$cur]);
-    $this->postJson("/api/rooms/{$room->id}/play", ['card_id' => $s['hands'][$cur][0]['id']]);
+    $this->postJson("/api/rooms/{$room->id}/tarot-africain/play", ['card_id' => $s['hands'][$cur][0]['id']]);
     expect(count(state($room)['hands'][$cur]))->toBe($s['cardsPerPlayer'], 'une carte a été jouée pendant les annonces');
 });
 
@@ -243,14 +244,14 @@ it('refuse une annonce pendant la phase de jeu', function () {
     $byId  = collect($users)->keyBy(fn($u) => (string) $u->id)->all();
     $room  = setupRoom($users);
     as_($users[0]);
-    $this->postJson("/api/rooms/{$room->id}/dealer")->assertOk();
+    $this->postJson("/api/rooms/{$room->id}/game/init")->assertOk();
     dealAll($room, $users);
     announceAll($room, $byId);
 
     $s   = state($room);
     $cur = (string) orderedPlayers($room)[$s['currentPlayerIndex']]->id;
     as_($byId[$cur]);
-    $this->postJson("/api/rooms/{$room->id}/announce", ['count' => 0])->assertStatus(400);
+    $this->postJson("/api/rooms/{$room->id}/tarot-africain/announce", ['count' => 0])->assertStatus(400);
 });
 
 it('renvoie une erreur quand on joue hors de son tour', function () {
@@ -258,7 +259,7 @@ it('renvoie une erreur quand on joue hors de son tour', function () {
     $byId  = collect($users)->keyBy(fn($u) => (string) $u->id)->all();
     $room  = setupRoom($users);
     as_($users[0]);
-    $this->postJson("/api/rooms/{$room->id}/dealer")->assertOk();
+    $this->postJson("/api/rooms/{$room->id}/game/init")->assertOk();
     dealAll($room, $users);
     announceAll($room, $byId);
 
@@ -266,7 +267,7 @@ it('renvoie une erreur quand on joue hors de son tour', function () {
     $players = orderedPlayers($room);
     $other   = (string) $players[($s['currentPlayerIndex'] + 1) % 3]->id;
     as_($byId[$other]);
-    $this->postJson("/api/rooms/{$room->id}/play", ['card_id' => $s['hands'][$other][0]['id']])
+    $this->postJson("/api/rooms/{$room->id}/tarot-africain/play", ['card_id' => $s['hands'][$other][0]['id']])
         ->assertStatus(400);
 });
 
@@ -275,12 +276,12 @@ it('ne réinitialise pas une partie en cours si /dealer est rappelé (refresh du
     $byId  = collect($users)->keyBy(fn($u) => (string) $u->id)->all();
     $room  = setupRoom($users);
     as_($users[0]);
-    $this->postJson("/api/rooms/{$room->id}/dealer")->assertOk();
+    $this->postJson("/api/rooms/{$room->id}/game/init")->assertOk();
     dealAll($room, $users);
     announceAll($room, $byId);
 
     as_($users[0]);
-    $this->postJson("/api/rooms/{$room->id}/dealer");
+    $this->postJson("/api/rooms/{$room->id}/game/init");
     expect(state($room)['phase'])->toBe('playing', 'la partie a été remise à zéro');
 });
 
@@ -288,7 +289,38 @@ it('refuse /dealer par un joueur non-host', function () {
     $users = makeUsers(3);
     $room  = setupRoom($users);
     as_($users[1]);
-    $this->postJson("/api/rooms/{$room->id}/dealer")->assertStatus(403);
+    $this->postJson("/api/rooms/{$room->id}/game/init")->assertStatus(403);
+});
+
+it("refuse les actions du Tarot à quelqu'un qui n'est pas dans la partie", function () {
+    $users = makeUsers(3);
+    $room  = setupRoom($users);
+    as_($users[0]);
+    $this->postJson("/api/rooms/{$room->id}/game/init")->assertOk();
+
+    as_(makeUsers(1)[0]);
+    $this->postJson("/api/rooms/{$room->id}/tarot-africain/deal")->assertStatus(403);
+    $this->postJson("/api/rooms/{$room->id}/tarot-africain/announce", ['count' => 0])->assertStatus(403);
+});
+
+it("refuse les routes du Tarot pour une partie d'un autre jeu", function () {
+    $users = makeUsers(3);
+    $room  = setupRoom($users, start: false);
+    $other = Game::create([
+        'name' => 'Autre jeu', 'slug' => 'autre_jeu',
+        'min_players' => 2, 'max_players' => 4, 'url' => '/autre', 'description' => 'test',
+    ]);
+    $room->update(['game_id' => $other->id]);
+
+    as_($users[0]);
+    $this->postJson("/api/rooms/{$room->id}/tarot-africain/deal")->assertStatus(404);
+});
+
+it('indique le jeu de la partie dans /state', function () {
+    $users = makeUsers(3);
+    $room  = setupRoom($users);
+    as_($users[0]);
+    expect($this->getJson("/api/rooms/{$room->code}/state")->assertOk()->json('room.game'))->toBe('tarot_africain');
 });
 
 it('refuse /start par un joueur non-host', function () {
@@ -303,7 +335,7 @@ it("exige une valeur 0 ou 22 pour l'Excuse", function () {
     $byId  = collect($users)->keyBy(fn($u) => (string) $u->id)->all();
     $room  = setupRoom($users);
     as_($users[0]);
-    $this->postJson("/api/rooms/{$room->id}/dealer")->assertOk();
+    $this->postJson("/api/rooms/{$room->id}/game/init")->assertOk();
     dealAll($room, $users);
     announceAll($room, $byId);
 
@@ -314,9 +346,9 @@ it("exige une valeur 0 ou 22 pour l'Excuse", function () {
     Cache::put("game:{$room->id}", $s, 3600);
 
     as_($byId[$cur]);
-    $this->postJson("/api/rooms/{$room->id}/play", ['card_id' => 0])->assertStatus(400);
-    $this->postJson("/api/rooms/{$room->id}/play", ['card_id' => 0, 'excuse_value' => 5])->assertStatus(400);
-    $this->postJson("/api/rooms/{$room->id}/play", ['card_id' => 0, 'excuse_value' => 22])->assertOk();
+    $this->postJson("/api/rooms/{$room->id}/tarot-africain/play", ['card_id' => 0])->assertStatus(400);
+    $this->postJson("/api/rooms/{$room->id}/tarot-africain/play", ['card_id' => 0, 'excuse_value' => 5])->assertStatus(400);
+    $this->postJson("/api/rooms/{$room->id}/tarot-africain/play", ['card_id' => 0, 'excuse_value' => 22])->assertOk();
     expect(state($room)['trick'][0]['excuseValue'])->toBe(22);
 });
 
@@ -330,7 +362,7 @@ it("renvoie l'état de la partie pour reprendre après un refresh", function () 
     $this->getJson("/api/rooms/{$room->code}/state")->assertOk()->assertJsonPath('state', null);
 
     as_($users[0]);
-    $this->postJson("/api/rooms/{$room->id}/dealer")->assertOk();
+    $this->postJson("/api/rooms/{$room->id}/game/init")->assertOk();
     dealAll($room, $users);
     announceAll($room, $byId);
 
@@ -361,7 +393,7 @@ it('redistribue 7 cartes en duel après la manche à 1 carte', function () {
     $byId  = collect($users)->keyBy(fn($u) => (string) $u->id)->all();
     $room  = setupRoom($users);
     as_($users[0]);
-    $this->postJson("/api/rooms/{$room->id}/dealer")->assertOk();
+    $this->postJson("/api/rooms/{$room->id}/game/init")->assertOk();
 
     // On force : un joueur éliminé, manche à 1 carte, vies hautes pour que personne ne meure
     $s = state($room);
@@ -383,7 +415,7 @@ it('redistribue 7 cartes en duel après la manche à 1 carte', function () {
     Event::assertNotDispatched(GameOver::class);
     expect(state($room)['phase'])->toBe('scoring');
     as_($users[0]);
-    $this->postJson("/api/rooms/{$room->id}/next-round", ['round' => state($room)['round']])->assertOk();
+    $this->postJson("/api/rooms/{$room->id}/tarot-africain/next-round", ['round' => state($room)['round']])->assertOk();
     $s = state($room);
     expect($s['phase'])->toBe('dealing')
         ->and($s['cardsPerPlayer'])->toBe(7);
@@ -401,7 +433,7 @@ function blindRound(array $users, array $values): Room
 {
     $room = setupRoom($users);
     as_($users[0]);
-    test()->postJson("/api/rooms/{$room->id}/dealer")->assertOk();
+    test()->postJson("/api/rooms/{$room->id}/game/init")->assertOk();
     $s = state($room);
     $s['cardsPerPlayer'] = 1;
     Cache::put("game:{$room->id}", $s, 3600);
@@ -424,7 +456,7 @@ it('manche à 1 carte : chacun voit les cartes des autres mais pas la sienne', f
 
     foreach ($players as $i => $p) {
         as_($p);
-        $deal = $this->postJson("/api/rooms/{$room->id}/deal")->assertOk()->json();
+        $deal = $this->postJson("/api/rooms/{$room->id}/tarot-africain/deal")->assertOk()->json();
         expect($deal['hand'])->toBe([])
             ->and(array_keys($deal['blindCards']))->not->toContain((string) $p->id)
             ->and($deal['blindCards'])->toHaveCount(2);
@@ -465,10 +497,10 @@ it("manche à 1 carte : le propriétaire de l'Excuse choisit sa valeur une fois 
         ->and((string) orderedPlayers($room)[$s['currentPlayerIndex']]->id)->toBe((string) $owner->id);
 
     as_($other);
-    $this->postJson("/api/rooms/{$room->id}/play", ['card_id' => 0, 'excuse_value' => 22])->assertStatus(400);
+    $this->postJson("/api/rooms/{$room->id}/tarot-africain/play", ['card_id' => 0, 'excuse_value' => 22])->assertStatus(400);
     as_($owner);
-    $this->postJson("/api/rooms/{$room->id}/play", ['card_id' => 0, 'excuse_value' => 7])->assertStatus(400);
-    $this->postJson("/api/rooms/{$room->id}/play", ['card_id' => 0, 'excuse_value' => 22])->assertOk();
+    $this->postJson("/api/rooms/{$room->id}/tarot-africain/play", ['card_id' => 0, 'excuse_value' => 7])->assertStatus(400);
+    $this->postJson("/api/rooms/{$room->id}/tarot-africain/play", ['card_id' => 0, 'excuse_value' => 22])->assertOk();
 
     $s = state($room);
     expect($s['phase'])->toBe('scoring')
@@ -499,14 +531,14 @@ function expireTurn(Room $room): void
 {
     // on se place juste après l'échéance (qui inclut la pause d'affichage du pli éventuelle)
     test()->travelTo(\Illuminate\Support\Carbon::createFromTimestampMs(state($room)['turnDeadline'] + 1));
-    (new TurnTimeout($room->id, state($room)['turnSeq']))->handle(app(GameServiceContract::class));
+    app()->call([new TurnTimeout($room->id, state($room)['turnSeq']), "handle"]);
 }
 
 it('démarre un minuteur à chaque tour et l’expose dans /state', function () {
     $users = makeUsers(3);
     $room  = setupRoom($users);
     as_($users[0]);
-    $this->postJson("/api/rooms/{$room->id}/dealer")->assertOk();
+    $this->postJson("/api/rooms/{$room->id}/game/init")->assertOk();
     dealAll($room, $users);
 
     $s = state($room);
@@ -522,7 +554,7 @@ it("fait annoncer puis jouer l'IA quand le minuteur expire", function () {
     $users = makeUsers(3);
     $room  = setupRoom($users);
     as_($users[0]);
-    $this->postJson("/api/rooms/{$room->id}/dealer")->assertOk();
+    $this->postJson("/api/rooms/{$room->id}/game/init")->assertOk();
     dealAll($room, $users);
 
     $before = state($room);
@@ -548,21 +580,21 @@ it("ne fait rien si le joueur a agi avant l'échéance, ni avant l'échéance", 
     $byId  = collect($users)->keyBy(fn($u) => (string) $u->id)->all();
     $room  = setupRoom($users);
     as_($users[0]);
-    $this->postJson("/api/rooms/{$room->id}/dealer")->assertOk();
+    $this->postJson("/api/rooms/{$room->id}/game/init")->assertOk();
     dealAll($room, $users);
 
     // avant l'échéance : rien
     $seq = state($room)['turnSeq'];
-    (new TurnTimeout($room->id, $seq))->handle(app(GameServiceContract::class));
+    app()->call([new TurnTimeout($room->id, $seq), "handle"]);
     expect(state($room)['announcements'])->toBeEmpty();
 
     // le joueur annonce à temps → le job de son tour devient caduc
     $cur = (string) orderedPlayers($room)[state($room)['currentPlayerIndex']]->id;
     as_($byId[$cur]);
-    $this->postJson("/api/rooms/{$room->id}/announce", ['count' => 0])->assertOk();
+    $this->postJson("/api/rooms/{$room->id}/tarot-africain/announce", ['count' => 0])->assertOk();
 
     $this->travel(config('game.turn_seconds') + 1)->seconds();
-    (new TurnTimeout($room->id, $seq))->handle(app(GameServiceContract::class));
+    app()->call([new TurnTimeout($room->id, $seq), "handle"]);
     expect(state($room)['announcements'])->toHaveCount(1);
 });
 
@@ -570,7 +602,7 @@ it("joue une partie complète uniquement avec l'IA (aucun coup refusé)", functi
     $users = makeUsers(4);
     $room  = setupRoom($users);
     as_($users[0]);
-    $this->postJson("/api/rooms/{$room->id}/dealer")->assertOk();
+    $this->postJson("/api/rooms/{$room->id}/game/init")->assertOk();
 
     $turns = 0;
     while (!Event::dispatched(GameOver::class)->count()) {
@@ -584,10 +616,10 @@ it("joue une partie complète uniquement avec l'IA (aucun coup refusé)", functi
         // Fin de manche sans clic de l'host : le filet relance la manche suivante à l'échéance
         if (state($room)['phase'] === 'scoring') {
             $round = state($room)['round'];
-            (new NextRoundTimeout($room->id, $round))->handle(app(GameServiceContract::class));
+            app()->call([new NextRoundTimeout($room->id, $round), "handle"]);
             expect(state($room)['phase'])->toBe('scoring'); // pas avant l'échéance
             test()->travelTo(\Illuminate\Support\Carbon::createFromTimestampMs(state($room)['nextRoundAt'] + 1));
-            (new NextRoundTimeout($room->id, $round))->handle(app(GameServiceContract::class));
+            app()->call([new NextRoundTimeout($room->id, $round), "handle"]);
             expect(state($room)['round'])->toBe($round + 1);
             continue;
         }
@@ -639,7 +671,7 @@ it("donne 5 s à l'IA quand le joueur courant quitte l'écran, 20 s sinon", func
     $room  = setupRoom($users);
 
     as_($users[0]);
-    $this->postJson("/api/rooms/{$room->id}/dealer")->assertOk();
+    $this->postJson("/api/rooms/{$room->id}/game/init")->assertOk();
     dealAll($room, $users);
 
     $s = state($room);
@@ -704,14 +736,14 @@ it("lance la manche suivante après 5 s si l'host a quitté l'écran de fin de m
     $byId  = collect($users)->keyBy(fn($u) => (string) $u->id)->all();
     $room  = setupRoom($users);
     as_($users[0]);
-    $this->postJson("/api/rooms/{$room->id}/dealer")->assertOk();
+    $this->postJson("/api/rooms/{$room->id}/game/init")->assertOk();
     dealAll($room, $users);
     announceAll($room, $byId);
     playRound($room, $byId);
 
     $s = state($room);
     expect($s['phase'])->toBe('scoring')
-        ->and($s['nextRoundAt'] - now()->getTimestampMs())->toBeGreaterThan(config('game.round_end_auto_seconds') * 1000 - 2_000); // host présent : délai normal
+        ->and($s['nextRoundAt'] - now()->getTimestampMs())->toBeGreaterThan(config('tarot_africain.round_end_auto_seconds') * 1000 - 2_000); // host présent : délai normal
 
     as_($users[0]);
     $this->postJson("/api/rooms/{$room->id}/presence", ['away' => true])->assertOk();

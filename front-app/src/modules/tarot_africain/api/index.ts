@@ -34,24 +34,24 @@ export default {
     return apiHandler('get', `/api/rooms/${roomCode}/state`);
   },
 
-  // (host) désigne le donneur et lance la manche
+  // (host) initialise la partie (route commune à tous les jeux : le Tarot désigne le donneur)
   setDealer(roomId: string | number) {
-    return apiHandler('post', `/api/rooms/${roomId}/dealer`);
+    return apiHandler('post', `/api/rooms/${roomId}/game/init`);
   },
 
   // ask main
   getTarotHand(roomId: string) {
-    return apiHandler('post', `/api/rooms/${roomId}/deal`);
+    return apiHandler('post', `/api/rooms/${roomId}/tarot-africain/deal`);
   },
 
   // deal
   announceTricks(roomId: string, count: number) {
-    return apiHandler('post', `/api/rooms/${roomId}/announce`, { count });
+    return apiHandler('post', `/api/rooms/${roomId}/tarot-africain/announce`, { count });
   },
 
   // joue une carte
   playTarotCard(roomId: string, cardId: number, excuseValue: number | null = null) {
-    return apiHandler('post', `/api/rooms/${roomId}/play`, {
+    return apiHandler('post', `/api/rooms/${roomId}/tarot-africain/play`, {
       card_id: cardId,
       excuse_value: excuseValue
     });
@@ -59,6 +59,6 @@ export default {
 
   // (host) écran de fin de manche → lance la manche suivante ($round = manche terminée)
   nextRound(roomId: string | number, round: number) {
-    return apiHandler('post', `/api/rooms/${roomId}/next-round`, { round });
+    return apiHandler('post', `/api/rooms/${roomId}/tarot-africain/next-round`, { round });
   }
 };

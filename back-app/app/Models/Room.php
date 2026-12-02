@@ -54,11 +54,6 @@ class Room extends Model
     }
 
     // Helpers
-    public function alivePlayers(array $lives): \Illuminate\Support\Collection
-    {
-        return $this->players->filter(fn($p) => ($lives[$p->id] ?? 0) > 0)->values();
-    }
-
     public function isHost(int|string $userId): bool
     {
         return $this->players()->where('user_id', $userId)->wherePivot('is_host', true)->exists();

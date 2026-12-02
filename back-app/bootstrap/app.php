@@ -17,6 +17,9 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->statefulApi();
 
+        // Routes d'un jeu : la room doit être une partie de ce jeu (cf. routes/games/*.php)
+        $middleware->alias(['room.game' => \App\Game\Http\EnsureRoomGame::class]);
+
         // Pas de page « login » côté Laravel (c'est le front Vue qui l'affiche) :
         // un invité non connecté sur l'API reçoit un 401 JSON au lieu d'une redirection
         // vers route('login'), qui n'existe pas (→ erreur 500 « Route [login] not defined »).

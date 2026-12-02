@@ -2,7 +2,7 @@
 
 // Tests de l'IA à règles (TarotBot) : classe pure, pas de base ni de cache.
 
-use App\Services\TarotBot;
+use App\Games\TarotAfricain\TarotBot;
 
 function card(int $id, ?int $value = null): array
 {

@@ -5,7 +5,6 @@ use App\Http\Controllers\RoomController;
 use App\Http\Controllers\GameController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\ProfileController;
-use App\Http\Controllers\TarotAfricainController;
 
 /*
 |--------------------------------------------------------------------------
@@ -29,16 +28,20 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/rooms/{room:code}/join', [RoomController::class, 'join']);
     Route::post('/rooms/{room}/start', [RoomController::class, 'start']);
 
-    // Présence générique (réutilisable par tous les jeux) : away / retour
+    // Présence (tous les jeux) : away / retour
     Route::get('/rooms/{room}/presence', [RoomController::class, 'getPresence']);
     Route::post('/rooms/{room}/presence', [RoomController::class, 'setPresence']);
-    
-    Route::get('/rooms/{room:code}/state', [TarotAfricainController::class, 'state']);
-    Route::post('/rooms/{room}/dealer', [TarotAfricainController::class, 'setDealer']);
-    Route::post('/rooms/{room}/deal', [TarotAfricainController::class, 'deal']);
-    Route::post('/rooms/{room}/announce', [TarotAfricainController::class, 'announce']);
-    Route::post('/rooms/{room}/play', [TarotAfricainController::class, 'playCard']);
-    Route::post('/rooms/{room}/next-round', [TarotAfricainController::class, 'nextRound']);
+
+    // Partie en cours (tous les jeux) : reprise après refresh, initialisation par l'host
+    Route::get('/rooms/{room:code}/state', [RoomController::class, 'state']);
+    Route::post('/rooms/{room}/game/init', [RoomController::class, 'initGame']);
+    // ancienne adresse (front pas encore rechargé après un déploiement) — à retirer
+    Route::post('/rooms/{room}/dealer', [RoomController::class, 'initGame']);
+
+    // Actions propres à chaque jeu : un fichier par jeu
+    foreach (glob(__DIR__ . '/games/*.php') as $gameRoutes) {
+        require $gameRoutes;
+    }
 });
 
 

@@ -4,18 +4,27 @@ namespace App\Http\Controllers;
 
 use App\Models\Room;
 use App\Enums\RoomStatus;
-use App\Contracts\GameServiceContract;
-use App\Events\PlayerJoined;
-use App\Events\GameStarted;
-use App\Events\PlayerPresenceChanged;
+use App\Game\GameRegistry;
+use App\Game\Events\GameStarted;
+use App\Game\Events\PlayerPresenceChanged;
+use App\Game\Support\Presence;
+use App\Models\GameLog;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 use App\Models\Game;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Cache;
+
+/**
+ * Salons et parties, communs à tous les jeux : création, lobby, lancement, reprise (state),
+ * présence. Le moteur du jeu de la room est trouvé par GameRegistry ; les actions propres
+ * à un jeu ont leur propre contrôleur (app/Games/<Jeu>/Http).
+ */
 class RoomController extends Controller
 {
-    public function __construct(private readonly GameServiceContract $gameService) {}
+    public function __construct(
+        private readonly GameRegistry $games,
+        private readonly Presence $presence,
+    ) {}
 
 
     public function getAvailableRooms(Game $game, Room $room = null) {
@@ -152,23 +161,63 @@ class RoomController extends Controller
     }
 
     /* -----------------------------------------------------------------------
-     | Présence générique (réutilisable par tous les jeux)
-     | Un joueur signale qu'il a quitté l'écran de jeu (away) ou qu'il revient.
-     | L'IA joue déjà ses tours via le timeout ; ceci sert à l'affichage.
+     | Partie en cours (tous les jeux)
      * --------------------------------------------------------------------- */
-    private function awayCacheKey(Room $room): string
+
+    /** Reprise après refresh : infos du salon + état de la partie vu par ce joueur (moteur du jeu). */
+    public function state(Request $request, Room $room)
     {
-        return "room:{$room->id}:away";
+        $userId = (string) $request->user()->id;
+        $room->load('players', 'game');
+
+        if (!$room->players->contains('id', (int) $userId)) {
+            return response()->json(['message' => "Vous ne faites pas partie de cette partie."], 403);
+        }
+
+        return response()->json([
+            'room'  => [
+                'id'      => $room->id,
+                'code'    => $room->code,
+                'status'  => $room->status,
+                'game'    => $room->game->slug,
+                'players' => $room->players->sortBy(fn($u) => $u->pivot->position)->values()->map(fn($u) => [
+                    'id'        => $u->id,
+                    'firstname' => $u->firstname,
+                    'lastname'  => $u->lastname,
+                    'position'  => (int) $u->pivot->position,
+                    'pivot'     => ['is_host' => (bool) $u->pivot->is_host],
+                ]),
+            ],
+            'myId'  => (int) $userId,
+            'state' => $this->games->forRoom($room)->playerView($room->id, $userId),
+            // partie terminée : résultat final (l'état de jeu est supprimé au GameOver)
+            'gameOver' => $room->status === RoomStatus::Finished
+                ? GameLog::where('room_id', $room->id)->where('action_type', 'game_over')->latest('id')->first()?->action_data
+                : null,
+        ]);
     }
 
-    private function awaySet(Room $room): array
+    /** L'host arrive sur la table : le moteur du jeu initialise la partie. */
+    public function initGame(Request $request, Room $room)
     {
-        return Cache::get($this->awayCacheKey($room), []);
+        if (!$room->isHost($request->user()->id)) {
+            return response()->json(['message' => 'Seul le host peut lancer la partie.'], 403);
+        }
+
+        $this->games->forRoom($room)->start($room->id);
+
+        return response()->json(['message' => 'Partie initialisée']);
     }
+
+    /* -----------------------------------------------------------------------
+     | Présence (tous les jeux)
+     | Un joueur signale qu'il a quitté l'écran de jeu (away) ou qu'il revient.
+     | L'IA joue déjà ses tours via le minuteur ; ceci raccourcit son tour et sert à l'affichage.
+     * --------------------------------------------------------------------- */
 
     public function getPresence(Request $request, Room $room)
     {
-        return response()->json(['away' => array_values($this->awaySet($room))]);
+        return response()->json(['away' => $this->presence->awayIds($room->id)]);
     }
 
     public function setPresence(Request $request, Room $room)
@@ -183,17 +232,12 @@ class RoomController extends Controller
         }
 
         $away = $request->boolean('away');
-        $set  = $this->awaySet($room);
-        $set  = array_values(array_filter($set, fn ($id) => $id !== $userId));
-        if ($away) {
-            $set[] = $userId;
-        }
-        Cache::put($this->awayCacheKey($room), $set, now()->addHours(6));
+        $set  = $this->presence->setAway($room->id, $userId, $away);
 
         broadcast(new PlayerPresenceChanged((string) $room->id, $userId, $away));
 
         if ($away) {
-            $this->gameService->onPlayerAway((string) $room->id, $userId);
+            $this->games->forRoomId($room->id)?->onPlayerAway((string) $room->id, $userId);
         }
 
         return response()->json(['away' => $set]);
