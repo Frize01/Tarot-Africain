@@ -116,7 +116,7 @@ onUnmounted(() => {
 
         <RouterLink to="/" class="btn btn-ghost gap-2 px-2 text-white normal-case" aria-label="Carte sur table — accueil">
           <img :src="logoEmblem" alt="" class="h-9 w-9 rounded-full" />
-          <span class="text-lg font-bold tracking-wide">Carte sur table</span>
+          <span class="hidden whitespace-nowrap text-lg font-bold tracking-wide sm:inline">Carte sur table</span>
         </RouterLink>
 
       </div>
