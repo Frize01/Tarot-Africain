@@ -55,5 +55,10 @@ export default {
       card_id: cardId,
       excuse_value: excuseValue
     });
+  },
+
+  // (host) écran de fin de manche → lance la manche suivante ($round = manche terminée)
+  nextRound(roomId: string | number, round: number) {
+    return apiHandler('post', `/api/rooms/${roomId}/next-round`, { round });
   }
 };

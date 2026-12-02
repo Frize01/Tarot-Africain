@@ -7,7 +7,7 @@
 
 use App\Events\{AllPlayersAnnounced, CardPlayed, DealerSet, GameOver, RoundScored, TrickResolved};
 use App\Contracts\GameServiceContract;
-use App\Jobs\TurnTimeout;
+use App\Jobs\{NextRoundTimeout, TurnTimeout};
 use App\Models\{Game, Room, User};
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\{Cache, Event};
@@ -158,9 +158,26 @@ foreach ([3, 4, 5] as $n) {
             $before = Event::dispatched(RoundScored::class)->count();
             playRound($room, $byId);
             expect(Event::dispatched(RoundScored::class)->count())->toBe($before + 1, "RoundScored manquant manche $rounds");
+
+            if (!Event::dispatched(GameOver::class)->count()) {
+                // Écran de fin de manche : rien ne repart tant que l'host n'a pas cliqué
+                $s = state($room);
+                expect($s['phase'])->toBe('scoring');
+                expect($s['lastResults'])->toHaveCount($n);
+
+                as_($users[1]); // un invité ne peut pas lancer la suite
+                $this->postJson("/api/rooms/{$room->id}/next-round", ['round' => $s['round']])->assertForbidden();
+                expect(state($room)['phase'])->toBe('scoring');
+
+                as_($users[0]);
+                $this->postJson("/api/rooms/{$room->id}/next-round", ['round' => $s['round']])->assertOk();
+                // double clic : sans effet
+                $this->postJson("/api/rooms/{$room->id}/next-round", ['round' => $s['round']])->assertOk();
+                expect(state($room)['round'])->toBe($s['round'] + 1);
+            }
         }
 
-        // Chaque manche (sauf la dernière) doit relancer un DealerSet (job BroadcastNextDealer, queue sync)
+        // Chaque manche : 1 DealerSet (1re donne + 1 par clic de l'host sur « Manche suivante »)
         expect(Event::dispatched(DealerSet::class)->count())->toBe($rounds);
         Event::assertDispatched(DealerSet::class, fn($e) => count($e->playerIds) === $n);
 
@@ -354,6 +371,9 @@ it('redistribue 7 cartes en duel après la manche à 1 carte', function () {
 
     // une seule perte de vie max (1 carte) → les 2 survivants continuent, en duel à 7 cartes
     Event::assertNotDispatched(GameOver::class);
+    expect(state($room)['phase'])->toBe('scoring');
+    as_($users[0]);
+    $this->postJson("/api/rooms/{$room->id}/next-round", ['round' => state($room)['round']])->assertOk();
     $s = state($room);
     expect($s['phase'])->toBe('dealing')
         ->and($s['cardsPerPlayer'])->toBe(7);
@@ -453,11 +473,22 @@ it("joue une partie complète uniquement avec l'IA (aucun coup refusé)", functi
             continue;
         }
 
+        // Fin de manche sans clic de l'host : le filet relance la manche suivante à l'échéance
+        if (state($room)['phase'] === 'scoring') {
+            $round = state($room)['round'];
+            (new NextRoundTimeout($room->id, $round))->handle(app(GameServiceContract::class));
+            expect(state($room)['phase'])->toBe('scoring'); // pas avant l'échéance
+            test()->travelTo(\Illuminate\Support\Carbon::createFromTimestampMs(state($room)['nextRoundAt'] + 1));
+            (new NextRoundTimeout($room->id, $round))->handle(app(GameServiceContract::class));
+            expect(state($room)['round'])->toBe($round + 1);
+            continue;
+        }
+
         $seq = state($room)['turnSeq'];
         expireTurn($room);
         // un coup refusé laisserait le tour inchangé
         $after = state($room);
-        expect($after === [] || ($after['turnSeq'] ?? 0) > $seq || $after['phase'] === 'dealing')
+        expect($after === [] || ($after['turnSeq'] ?? 0) > $seq || in_array($after['phase'], ['dealing', 'scoring'], true))
             ->toBeTrue("l'IA n'a pas pu jouer (tour $seq)");
     }
 
@@ -557,4 +588,30 @@ it("ne supprime rien si Reverb ne répond pas", function () {
     $this->artisan('rooms:prune-empty');
 
     expect(Room::find($room->id))->not->toBeNull();
+});
+
+
+it("lance la manche suivante après 5 s si l'host a quitté l'écran de fin de manche", function () {
+    $users = makeUsers(3);
+    $byId  = collect($users)->keyBy(fn($u) => (string) $u->id)->all();
+    $room  = setupRoom($users);
+    as_($users[0]);
+    $this->postJson("/api/rooms/{$room->id}/dealer")->assertOk();
+    dealAll($room, $users);
+    announceAll($room, $byId);
+    playRound($room, $byId);
+
+    $s = state($room);
+    expect($s['phase'])->toBe('scoring')
+        ->and($s['nextRoundAt'] - now()->getTimestampMs())->toBeGreaterThan(config('game.round_end_auto_seconds') * 1000 - 2_000); // host présent : délai normal
+
+    as_($users[0]);
+    $this->postJson("/api/rooms/{$room->id}/presence", ['away' => true])->assertOk();
+    expect(state($room)['nextRoundAt'] - now()->getTimestampMs())->toBeLessThanOrEqual(5_000);
+
+    // refresh pendant l'écran de fin : le bilan est renvoyé par /state
+    as_($users[1]);
+    $this->getJson("/api/rooms/{$room->code}/state")->assertOk()
+        ->assertJsonPath('state.phase', 'scoring')
+        ->assertJsonCount(3, 'state.lastResults');
 });

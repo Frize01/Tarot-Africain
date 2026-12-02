@@ -2,8 +2,15 @@
 import { computed, ref, onMounted, onUnmounted } from 'vue'
 import type { GameState } from '../game/types'
 
-const props = defineProps<{ game: GameState; forbiddenBet: number | null }>()
-const emit = defineEmits<{ bet: [n: number]; excuse: [v: 0 | 22]; restart: [] }>()
+const props = defineProps<{ game: GameState; forbiddenBet: number | null; nextLoading?: boolean }>()
+const emit = defineEmits<{ bet: [n: number]; excuse: [v: 0 | 22]; restart: []; next: [] }>()
+
+/** État d'un cœur de l'écran de fin de manche : plein, perdu à cette manche (se brise), ou déjà perdu. */
+function heartState(i: number, lives: number, lost: number): 'full' | 'broken' | 'empty' {
+  if (i <= lives) return 'full'
+  if (i <= lives + lost) return 'broken'
+  return 'empty'
+}
 
 const me = computed(() => props.game.players[props.game.me])
 const myTurn = computed(() => props.game.current === props.game.me)
@@ -82,19 +89,45 @@ const totalBets = computed(() => props.game.players.reduce((s, p) => s + (p.bet 
       </div>
     </transition>
 
-    <!-- Résultats de manche -->
+    <!-- Résultats de manche : vies en cœurs, l'host lance la manche suivante -->
     <transition name="pop">
-      <div v-if="game.phase === 'roundEnd'" class="hud-modal">
-        <div class="hud-modal-title">Fin de la manche {{ game.round }}</div>
-        <table>
-          <tr><th></th><th>Pari</th><th>Plis</th><th>Vies</th></tr>
-          <tr v-for="r in game.results" :key="r.player">
-            <td><span class="dot" :style="{ background: game.players[r.player].color }" />{{ game.players[r.player].name }}</td>
-            <td>{{ r.bet }}</td>
-            <td>{{ r.tricks }}</td>
-            <td :class="r.lost ? 'lost' : 'ok'">{{ r.lost ? `−${r.lost}` : '✓' }} <small>({{ game.players[r.player].lives }})</small></td>
-          </tr>
-        </table>
+      <div v-if="game.phase === 'roundEnd' && game.results.length" class="hud-modal round-end" role="dialog" aria-labelledby="round-end-title">
+        <div id="round-end-title" class="hud-modal-title">Fin de la manche {{ game.round }}</div>
+
+        <ul class="re-list">
+          <li
+            v-for="(r, k) in game.results" :key="r.player"
+            class="re-row" :class="{ me: r.player === game.me, out: r.lives <= 0 }"
+            :style="{ '--d': `${k * 90}ms` }"
+          >
+            <div class="re-head">
+              <span class="dot" :style="{ background: game.players[r.player]?.color }" />
+              <span class="re-name">{{ game.players[r.player]?.name }}<small v-if="r.player === game.me"> (toi)</small></span>
+              <span class="re-bet">pari {{ r.bet }} · plis {{ r.tricks }}</span>
+              <span v-if="r.lives <= 0" class="re-tag out">Éliminé</span>
+              <span v-else-if="r.lost" class="re-tag lost">−{{ r.lost }} ♥</span>
+              <span v-else class="re-tag ok">Parfait</span>
+            </div>
+            <div class="re-hearts" :aria-label="`${r.lives} vie${r.lives > 1 ? 's' : ''} sur ${game.maxLives}`">
+              <span
+                v-for="i in game.maxLives" :key="i"
+                class="heart" :class="heartState(i, r.lives, r.lost)"
+                :style="{ '--hd': `${(i - r.lives) * 120 + k * 90 + 250}ms` }"
+                aria-hidden="true"
+              >♥</span>
+            </div>
+          </li>
+        </ul>
+
+        <div class="re-footer">
+          <button v-if="game.isHost" class="chip wide re-next" :disabled="nextLoading" @click="emit('next')">
+            <span v-if="nextLoading" class="re-spin" aria-hidden="true" />
+            Manche suivante →
+          </button>
+          <p v-else-if="game.hostName" class="re-wait">
+            En attente de <b>{{ game.hostName }}</b> pour la manche suivante<span class="dots" aria-hidden="true"><i>.</i><i>.</i><i>.</i></span>
+          </p>
+        </div>
       </div>
     </transition>
 
@@ -114,7 +147,7 @@ const totalBets = computed(() => props.game.players.reduce((s, p) => s + (p.bet 
         <div>
           <div class="me-name">{{ me.name }} <span v-if="game.dealer === game.me" class="dealer">Donneur</span></div>
           <div class="hearts">
-            <span v-for="i in 10" :key="i" :class="{ empty: i > me.lives }">♥</span>
+            <span v-for="i in game.maxLives" :key="i" :class="{ empty: i > me.lives }">♥</span>
           </div>
         </div>
       </div>
@@ -229,7 +262,54 @@ td:first-child { text-align: left; }
 .rise-enter-from, .rise-leave-to { opacity: 0; transform: translate(-50%, 16px); }
 .pop-enter-from, .pop-leave-to { opacity: 0; transform: translate(-50%, -50%) scale(0.92); }
 
+/* ── Écran de fin de manche ── */
+.round-end { width: min(92vw, 440px); max-height: 82vh; overflow-y: auto; padding: 16px 16px 14px; }
+.re-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; text-align: left; }
+.re-row {
+  padding: 8px 10px; border-radius: 10px;
+  background: rgba(0, 0, 0, 0.22); border: 1px solid rgba(212, 169, 78, 0.25);
+  animation: re-in 0.35s ease both; animation-delay: var(--d);
+}
+.re-row.me { border-color: rgba(240, 207, 122, 0.7); background: rgba(240, 207, 122, 0.08); }
+.re-row.out { opacity: 0.6; }
+.re-head { display: flex; align-items: center; gap: 6px; font-size: 13px; }
+.re-name { font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.re-name small { font-weight: 500; opacity: 0.7; }
+.re-bet { margin-left: auto; font-size: 11px; color: #d9b977; white-space: nowrap; }
+.re-tag { font-size: 11px; font-weight: 800; padding: 1px 7px; border-radius: 999px; white-space: nowrap; }
+.re-tag.ok { color: #8fe0a0; background: rgba(143, 224, 160, 0.12); }
+.re-tag.lost { color: #ff8a7a; background: rgba(255, 138, 122, 0.12); }
+.re-tag.out { color: #fff4dc; background: rgba(255, 77, 94, 0.35); }
+.re-hearts { margin-top: 4px; display: flex; flex-wrap: wrap; gap: 1px; font-size: 17px; line-height: 1; letter-spacing: 0; }
+.heart { display: inline-block; }
+.heart.full { color: #ff4d5e; text-shadow: 0 0 6px rgba(255, 77, 94, 0.35); }
+.heart.empty { color: rgba(255, 255, 255, 0.16); }
+/* cœur perdu à cette manche : il bat, se brise puis s'éteint */
+.heart.broken { color: rgba(255, 255, 255, 0.16); animation: heart-break 0.9s ease both; animation-delay: var(--hd); }
+@keyframes heart-break {
+  0% { color: #ff4d5e; transform: scale(1); }
+  30% { color: #ff4d5e; transform: scale(1.35); }
+  55% { color: #ffb3b3; transform: scale(0.9) rotate(-12deg); }
+  100% { color: rgba(255, 255, 255, 0.16); transform: scale(1) rotate(0); }
+}
+@keyframes re-in { from { opacity: 0; transform: translateY(6px); } }
+.re-footer { margin-top: 14px; }
+.re-next { display: inline-flex; align-items: center; gap: 8px; }
+.re-next:disabled { background: linear-gradient(180deg, #f3d88a, #c9a24a); color: #3a1c0c; text-decoration: none; opacity: 0.75; cursor: progress; }
+.re-spin { width: 14px; height: 14px; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; animation: re-rot 0.7s linear infinite; }
+@keyframes re-rot { to { transform: rotate(360deg); } }
+.re-wait { margin: 0; font-size: 13px; color: #d9b977; }
+.re-wait b { color: #f0cf7a; }
+.dots i { font-style: normal; animation: re-dot 1.2s infinite; }
+.dots i:nth-child(2) { animation-delay: 0.2s; }
+.dots i:nth-child(3) { animation-delay: 0.4s; }
+@keyframes re-dot { 0%, 60%, 100% { opacity: 0.2; } 30% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .re-row, .heart.broken, .dots i { animation: none; }
+}
+
 @media (max-width: 820px) {
+  .re-hearts { font-size: 14px; }
   .turn-pill { padding: 4px 12px; }
   .hud-status { font-size: 12px; }
   .blind-tip { font-size: 10px; top: calc(max(10px, env(safe-area-inset-top)) + 46px); }

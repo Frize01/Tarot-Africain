@@ -32,11 +32,13 @@ Route::middleware('auth:sanctum')->group(function () {
     // Présence générique (réutilisable par tous les jeux) : away / retour
     Route::get('/rooms/{room}/presence', [RoomController::class, 'getPresence']);
     Route::post('/rooms/{room}/presence', [RoomController::class, 'setPresence']);
+    
     Route::get('/rooms/{room:code}/state', [TarotAfricainController::class, 'state']);
     Route::post('/rooms/{room}/dealer', [TarotAfricainController::class, 'setDealer']);
     Route::post('/rooms/{room}/deal', [TarotAfricainController::class, 'deal']);
     Route::post('/rooms/{room}/announce', [TarotAfricainController::class, 'announce']);
     Route::post('/rooms/{room}/play', [TarotAfricainController::class, 'playCard']);
+    Route::post('/rooms/{room}/next-round', [TarotAfricainController::class, 'nextRound']);
 });
 
 

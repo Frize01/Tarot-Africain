@@ -32,6 +32,10 @@ export function useTarotGame(configs: PlayerConfig[], startLives = 10) {
     wonPiles: configs.map(() => []),
     lastTrickWinner: null,
     results: [],
+    turnEndsAt: 0,
+    maxLives: startLives,
+    isHost: false, // démo locale : la manche suivante démarre seule
+    hostName: '',
     winner: null,
   })
 
@@ -157,7 +161,7 @@ export function useTarotGame(configs: PlayerConfig[], startLives = 10) {
     state.results = alivePlayers().map((p) => {
       const lost = Math.abs((p.bet ?? 0) - p.tricks)
       p.lives = Math.max(0, p.lives - lost)
-      return { player: p.id, bet: p.bet ?? 0, tricks: p.tricks, lost }
+      return { player: p.id, bet: p.bet ?? 0, tricks: p.tricks, lost, lives: p.lives }
     })
     await wait(3600)
     if (!alive) return

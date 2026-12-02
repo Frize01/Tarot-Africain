@@ -89,4 +89,15 @@ class TarotAfricainController extends Controller
 
         return response()->json(['message' => 'Carte jouée']);
     }
+
+    // Écran de fin de manche : seul l'host lance la manche suivante.
+    public function nextRound(Request $request, Room $room) {
+        if (!$room->isHost($request->user()->id)) {
+            return response()->json(['message' => "Seul l'host peut lancer la manche suivante."], 403);
+        }
+        $request->validate(['round' => 'required|integer|min:1']);
+
+        $this->gameService->nextRound($room->id, (int) $request->input('round'));
+        return response()->json(['message' => 'Manche suivante lancée']);
+    }
 }

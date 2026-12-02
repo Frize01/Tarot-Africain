@@ -72,6 +72,8 @@ onUnmounted(() => {
         @bet="(n: number) => game.placeBet(state.me, n)"
         @excuse="game.chooseExcuse"
         @restart="() => {}"
+        :next-loading="game.nextRoundLoading.value"
+        @next="game.nextRound"
       />
     </template>
 

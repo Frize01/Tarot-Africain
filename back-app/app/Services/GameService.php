@@ -8,7 +8,7 @@ use App\Events\{
     DealerSet, CardsDealt, PlayerAnnounced, AllPlayersAnnounced,
     CardPlayed, TrickResolved, RoundScored, GameOver, TurnStarted
 };
-use App\Jobs\{BroadcastNextDealer, TurnTimeout};
+use App\Jobs\{NextRoundTimeout, TurnTimeout};
 use App\Models\{GameLog, GameState, Room};
 use Illuminate\Support\Facades\{Broadcast, Cache, DB, Log};
 use Symfony\Component\HttpKernel\Exception\HttpException;
@@ -159,9 +159,13 @@ class GameService implements GameServiceContract
     private function isCurrentPlayerAway(string $roomId, array $state): bool
     {
         $playerId = $this->currentPlayerId($roomId, $state);
-        if ($playerId === null) {
-            return false;
-        }
+
+        return $playerId !== null && $this->isPlayerAway($roomId, $playerId);
+    }
+
+    /** Même test pour n'importe quel joueur (ex. l'host pendant l'écran de fin de manche). */
+    private function isPlayerAway(string $roomId, string $playerId): bool
+    {
 
         if (in_array($playerId, Cache::get("room:{$roomId}:away", []), true)) {
             return true;
@@ -191,6 +195,12 @@ class GameService implements GameServiceContract
         try {
             $this->withGameLock($roomId, function () use ($roomId, $playerId) {
                 $state = Cache::get($this->cacheKey($roomId));
+
+                if (($state['phase'] ?? null) === 'scoring' && $this->hostId($roomId) === $playerId) {
+                    $this->scheduleNextRound($roomId, $state, config('game.away_turn_seconds', 5));
+                    return;
+                }
+
                 if ($state === null
                     || !in_array($state['phase'] ?? null, ['announcing', 'playing'], true)
                     || $this->currentPlayerId($roomId, $state) !== $playerId) {
@@ -304,6 +314,8 @@ class GameService implements GameServiceContract
             'announcements'      => (object) ($state['announcements'] ?? []),
             'tricksWon'          => $state['tricksWon'] ?? [],
             'trick'              => $state['trick'] ?? [],
+            // écran de fin de manche (phase scoring) : bilan à réafficher après un refresh
+            'lastResults'        => ($state['phase'] ?? null) === 'scoring' ? ($state['lastResults'] ?? []) : [],
             // les mains adverses restent cachées : seulement le nombre de cartes
             'handCounts'         => collect($players)->mapWithKeys(fn($p) => [$p['id'] => count($hands[$p['id']] ?? [])])->all(),
             'myHand'             => array_values($hands[$playerId] ?? []),
@@ -597,28 +609,110 @@ class GameService implements GameServiceContract
             return;
         }
 
-        // ── Manche suivante ───────────────────────────────────────────────
-        $numAlive = $survivors->count();
-        $config   = config("game.config.{$numAlive}");
-
-        $state['cardsPerPlayer']      = $state['cardsPerPlayer'] === 1
-                                            ? $config['startCards']
-                                            : $state['cardsPerPlayer'] - 1;
-        $state['round']++;
-        $state['phase']               = 'dealing';
-        $state['dealerIndex']         = $this->nextAliveIndex($state['dealerIndex'], $players, $state['lives']);
-        $state['currentPlayerIndex']  = $this->nextAliveIndex($state['dealerIndex'], $players, $state['lives']);
-
+        // ── Fin de manche : on attend que l'host lance la suivante ─────────
+        // (bouton « Manche suivante » → nextRound). Filet : si l'host ne clique pas
+        // (parti, onglet fermé), la manche suivante démarre seule après un délai.
+        $state['lastResults'] = $results;
         $this->persistState($roomId, $state);
 
-        // Délai 4s avant le prochain DealerSet (comme dans le mock)
-        BroadcastNextDealer::dispatch(
-            $roomId,
-            $state['dealerIndex'],
-            $state['currentPlayerIndex'],
-            $state['round'],
-            array_column($players, 'id'),
-        )->delay(now()->addSeconds(4));
+        $hostId = $this->hostId($roomId);
+        $delay  = $hostId !== null && $this->isPlayerAway($roomId, $hostId)
+            ? config('game.away_turn_seconds', 5)
+            : config('game.round_end_auto_seconds', 20);
+        $this->scheduleNextRound($roomId, $state, $delay);
+    }
+
+    /** Programme le démarrage automatique de la manche suivante (filet si l'host ne clique pas). */
+    private function scheduleNextRound(string $roomId, array $state, int $seconds): void
+    {
+        $state['nextRoundAt'] = now()->getTimestampMs() + $seconds * 1000;
+        $this->saveState($roomId, $state);
+
+        // +1 s de marge, comme TurnTimeout : le job vérifie l'échéance avant d'agir
+        NextRoundTimeout::dispatch($roomId, $state['round'])
+            ->delay(now()->addMilliseconds($seconds * 1000 + 1000));
+    }
+
+    // =========================================================================
+    // nextRound — l'host lance la manche suivante (ou le filet automatique)
+    // =========================================================================
+
+    /**
+     * Passe de l'écran de fin de manche à la manche suivante.
+     * $round = manche terminée visée : un double clic ou un job en retard ne relancent rien.
+     * $auto  = appel du filet automatique : n'agit qu'une fois l'échéance nextRoundAt passée.
+     */
+    public function nextRound(string $roomId, int $round, bool $auto = false): void
+    {
+        // Filet automatique : 1re vérification sans verrou (comme autoPlay). En file « sync »,
+        // le job s'exécute pendant l'action qui l'a programmé, verrou déjà pris → on sort tout de suite.
+        if ($auto) {
+            $cached = Cache::get($this->cacheKey($roomId));
+            if (($cached['phase'] ?? null) !== 'scoring'
+                || ($cached['round'] ?? null) !== $round
+                || now()->getTimestampMs() < ($cached['nextRoundAt'] ?? PHP_INT_MAX)) {
+                return;
+            }
+        }
+
+        try {
+            $this->doNextRound($roomId, $round, $auto);
+        } catch (\Illuminate\Contracts\Cache\LockTimeoutException $e) {
+            if (!$auto) {
+                throw $e;
+            }
+            // une action est en cours : le clic de l'host ou un autre passage du filet s'en charge
+        }
+    }
+
+    private function doNextRound(string $roomId, int $round, bool $auto): void
+    {
+        $this->withGameLock($roomId, function () use ($roomId, $round, $auto) {
+            if (!Cache::has($this->cacheKey($roomId)) && !GameState::where('room_id', $roomId)->exists()) {
+                return; // partie terminée ou supprimée
+            }
+            $state = $this->getState($roomId);
+
+            if (($state['phase'] ?? null) !== 'scoring' || ($state['round'] ?? null) !== $round) {
+                return; // déjà relancée
+            }
+            if ($auto && now()->getTimestampMs() < ($state['nextRoundAt'] ?? PHP_INT_MAX)) {
+                return; // pas encore l'heure (ex. file « sync » en test)
+            }
+
+            $room     = Room::with('players')->findOrFail($roomId);
+            $players  = $this->formatPlayers($room);
+            $numAlive = count($this->alivePlayers($players, $state['lives']));
+            $config   = config("game.config.{$numAlive}");
+
+            $state['cardsPerPlayer']     = $state['cardsPerPlayer'] === 1
+                                               ? $config['startCards']
+                                               : $state['cardsPerPlayer'] - 1;
+            $state['round']++;
+            $state['phase']              = 'dealing';
+            $state['dealerIndex']        = $this->nextAliveIndex($state['dealerIndex'], $players, $state['lives']);
+            $state['currentPlayerIndex'] = $this->nextAliveIndex($state['dealerIndex'], $players, $state['lives']);
+            unset($state['lastResults'], $state['nextRoundAt']);
+
+            $this->persistState($roomId, $state);
+            $this->log($roomId, 'system', 'next_round', ['round' => $state['round'], 'auto' => $auto]);
+
+            broadcast(new DealerSet(
+                $roomId,
+                $state['dealerIndex'],
+                $state['round'],
+                $state['currentPlayerIndex'],
+                array_column($players, 'id'),
+            ));
+        });
+    }
+
+    /** Id (string) de l'host de la room. */
+    private function hostId(string $roomId): ?string
+    {
+        $id = DB::table('room_player')->where('room_id', $roomId)->where('is_host', true)->value('user_id');
+
+        return $id === null ? null : (string) $id;
     }
 
     // =========================================================================

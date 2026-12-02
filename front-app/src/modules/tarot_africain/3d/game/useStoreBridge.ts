@@ -65,6 +65,9 @@ export function useTarotStoreGame() {
     results: [],
     winner: null,
     turnEndsAt: 0,
+    maxLives: 10,
+    isHost: false,
+    hostName: '',
   })
 
   // Synchronise le GameState 3D à chaque changement du store
@@ -118,7 +121,19 @@ export function useTarotStoreGame() {
       store.phase === Phase.GameOver
         ? players.findIndex((p) => p.isAlive ?? (p.lives ?? 0) > 0)
         : null
-    state.results = []
+    // Bilan de la manche (écran de fin de manche) : ordre des sièges
+    state.results = store.lastResults
+      .map((r) => ({
+        player: players.findIndex((p) => sameId(p.id, r.id)),
+        bet: r.announced,
+        tricks: r.tricksWon,
+        lost: r.livesLost,
+        lives: r.livesRemaining,
+      }))
+      .filter((r) => r.player >= 0)
+      .sort((a, b) => a.player - b.player)
+    state.isHost = !!lobby.isHost
+    state.hostName = players.find((p) => p.isHost)?.name ?? ''
     // Partie terminée → plus rien à reprendre
     if (store.phase === Phase.GameOver) activeGame.clear()
   })
@@ -235,7 +250,21 @@ export function useTarotStoreGame() {
     if (lobby.roomId) appApi.presenceBeacon(lobby.roomId, true)
   }
 
+  // (host) Bouton « Manche suivante » de l'écran de fin de manche
+  const nextRoundLoading = ref(false)
+  async function nextRound() {
+    if (nextRoundLoading.value) return
+    nextRoundLoading.value = true
+    try {
+      if (!(await store.nextRound())) toast.error('Impossible de lancer la manche suivante. Réessaie.')
+    } catch {
+      toast.error('Impossible de lancer la manche suivante. Réessaie.')
+    } finally {
+      nextRoundLoading.value = false
+    }
+  }
+
   const canPlay = computed(() => state.phase === 'playing' && state.current === state.me)
 
-  return { state, forbiddenBet, placeBet, playCard, chooseExcuse, init, leave, leaveBeacon, canPlay, lookSync, dispose }
+  return { state, forbiddenBet, placeBet, playCard, chooseExcuse, nextRound, nextRoundLoading, init, leave, leaveBeacon, canPlay, lookSync, dispose }
 }

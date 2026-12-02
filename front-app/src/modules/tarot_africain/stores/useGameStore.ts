@@ -41,6 +41,8 @@ export const useGameStore = defineStore('game', {
     trickHistory: [] as any[],
     // résumé ki joué koi
     roundHistory: [] as any[],
+    // bilan de la manche qui vient de finir (écran de fin de manche, en attente de l'host)
+    lastResults: [] as { id: string; announced: number; tricksWon: number; livesLost: number; livesRemaining: number }[],
     // échéance du tour courant, en horloge CLIENT (ms). 0 = pas de minuteur.
     turnEndsAt: 0,
     // room dont les données sont actuellement chargées (pour distinguer reprise vs nouvelle partie)
@@ -79,6 +81,7 @@ export const useGameStore = defineStore('game', {
 
       channel.listen('DealerSet', async (data: any) => {
         this.trick = []
+        this.lastResults = []
           this.players.forEach(p => {
             p.announced = null
             p.tricksWon = 0
@@ -156,15 +159,9 @@ export const useGameStore = defineStore('game', {
             this.currentPlayerIndex = this.players.findIndex(p => sameId(p.id, data.winnerId))
           }
 
-          const hasCardsLeft = this.currentPlayer && this.currentPlayer.hand && this.currentPlayer.hand.length > 0
-          if (hasCardsLeft) {
-            this.phase = Phase.Playing
-          } else {
-            // attend 'RoundScored' ou 'GameOver'
-            this.phase = Phase.Scoring
-          }
-
-          this.phase = Phase.Playing
+          // RoundScored / GameOver ont pu arriver pendant l'affichage du pli :
+          // on ne repasse en jeu que si on est toujours sur l'affichage du pli.
+          if (this.phase === Phase.Resolving) this.phase = Phase.Playing
         }, 2000)
       })
 
@@ -186,6 +183,7 @@ export const useGameStore = defineStore('game', {
           }
         })
         this.roundHistory.push(data.results)
+        this.lastResults = data.results.map((r: any) => ({ ...r, id: String(r.id) }))
       })
 
       channel.listen('GameOver', (data: any) => {
@@ -220,6 +218,13 @@ export const useGameStore = defineStore('game', {
     async playCard(cardId: number, excuseValue: number | null = null) {
       const lobby = useLobbyStore()
       await apiTarot.playTarotCard(lobby.roomId, cardId, excuseValue)
+    },
+
+    /** (host) Écran de fin de manche → lance la manche suivante. */
+    async nextRound() {
+      const lobby = useLobbyStore()
+      const res = await apiTarot.nextRound(lobby.roomId, this.currentRound)
+      return !!res.success
     },
 
     async sendAnnounce(count: number) {
@@ -272,6 +277,7 @@ export const useGameStore = defineStore('game', {
           lives,
           isAlive: lives > 0,
           away: prevAway.get(pid) ?? false,
+          isHost: !!p.pivot?.is_host,
         }
       }) as any
 
@@ -281,6 +287,8 @@ export const useGameStore = defineStore('game', {
         this.currentPlayerIndex = state.currentPlayerIndex ?? 0
         this.cardsPerPlayer = state.cardsPerPlayer ?? 0
         this.phase = state.phase === 'finished' ? Phase.GameOver : (state.phase as Phase) ?? Phase.Dealing
+        // refresh pendant l'écran de fin de manche : on réaffiche le bilan
+        this.lastResults = (state.lastResults ?? []).map((r: any) => ({ ...r, id: String(r.id) }))
         this.trick = (state.trick ?? []).map((t: any) => ({
           playerId: t.playerId,
           card: t.card,

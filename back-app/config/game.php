@@ -12,6 +12,8 @@ return [
     'turn_seconds' => 20,
     // Joueur absent (écran quitté, onglet fermé) : l'IA joue à sa place au bout de ce délai.
     'away_turn_seconds' => 5,
+    // Écran de fin de manche : l'host lance la suivante ; sans clic, elle démarre seule après ce délai.
+    'round_end_auto_seconds' => 20,
     // Pause d'affichage du pli terminé côté front avant que le gagnant ne rejoue.
     'trick_display_seconds' => 2,
 

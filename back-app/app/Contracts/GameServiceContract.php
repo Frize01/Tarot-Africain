@@ -12,4 +12,5 @@ interface GameServiceContract
     public function playerView(string $roomId, string $playerId): ?array;
     public function autoPlay(string $roomId, int $turnSeq): void;
     public function onPlayerAway(string $roomId, string $playerId): void;
+    public function nextRound(string $roomId, int $round, bool $auto = false): void;
 }

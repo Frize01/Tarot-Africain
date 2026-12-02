@@ -41,6 +41,8 @@ export interface RoundResult {
   bet: number
   tricks: number
   lost: number
+  /** vies restantes après la manche */
+  lives: number
 }
 
 export interface GameState {
@@ -62,6 +64,12 @@ export interface GameState {
   winner: number | null
   /** échéance du tour courant en horloge CLIENT (ms, 0 si aucun minuteur actif) */
   turnEndsAt: number
+  /** vies au départ de la partie (nombre de cœurs affichés) */
+  maxLives: number
+  /** le joueur local est l'host : c'est lui qui lance la manche suivante */
+  isHost: boolean
+  /** prénom de l'host (« En attente de … ») */
+  hostName: string
 }
 
 export const isHidden = (id: CardId) => id.startsWith('X')

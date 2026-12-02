@@ -140,6 +140,12 @@ const nav = [
   { key: 'profile', label: 'Profil', icon: ['M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z', 'M4 21a8 8 0 0 1 16 0'] },
   { key: 'security', label: 'Sécurité', icon: ['M6 11h12a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-8a1 1 0 0 1 1-1Z', 'M8 11V7a4 4 0 0 1 8 0v4'] },
 ]
+const sections: Record<string, { title: string; desc: string }> = {
+  dashboard: { title: 'Tableau de bord', desc: 'Ton activité et ta progression en un coup d’œil.' },
+  profile: { title: 'Mon Profil', desc: 'Ce que les autres joueurs voient de toi, et tes réglages de jeu.' },
+  security: { title: 'Sécurité & Accès', desc: 'Garde ton compte bien protégé.' },
+}
+const section = computed(() => sections[activeNav.value] ?? sections.dashboard)
 const activeIndex = computed(() => Math.max(0, nav.findIndex((n) => n.key === activeNav.value)))
 
 function selectNav(key: string) {
@@ -220,6 +226,8 @@ const btnOutline = 'rounded-md border border-neutral-500/60 text-xs font-semibol
               <div class="min-w-0 pb-1">
                 <p :class="caption">Mon compte</p>
                 <h1 class="truncate text-2xl font-bold leading-tight tracking-tight sm:text-3xl">{{ fullName }}</h1>
+                <!-- Titre du joueur -->
+                <p class="mt-0.5 truncate text-sm text-[#a9c2d6]">Chevalier des Cartes</p>
               </div>
             </div>
 
@@ -257,6 +265,14 @@ const btnOutline = 'rounded-md border border-neutral-500/60 text-xs font-semibol
 
         <!-- ═════════ Contenu ═════════ -->
         <div class="p-3 sm:p-6">
+          <!-- Titre de la section active -->
+          <div class="mb-4 px-1 sm:mb-5 sm:px-0">
+            <h2 class="flex items-center gap-2.5 text-xl font-bold tracking-tight sm:text-2xl">
+              <span class="h-5 w-1 rounded-full bg-[#6f93b0]" aria-hidden="true" />
+              {{ section.title }}
+            </h2>
+            <p class="mt-1 pl-3.5 text-xs text-neutral-400 sm:text-sm">{{ section.desc }}</p>
+          </div>
 
           <!-- ───── Aperçu ───── -->
           <div v-if="activeNav === 'dashboard'" class="grid gap-3 sm:gap-4 md:grid-cols-5">
