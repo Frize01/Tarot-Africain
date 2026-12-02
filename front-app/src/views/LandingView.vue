@@ -87,7 +87,7 @@ onMounted(() => {
          le héros s'agrandit au lieu de faire déborder le titre sous la navbar -->
     <div class="relative min-h-[100svh] w-full overflow-hidden">
 
-      <ParallaxLayer :speed="0.2" direction="up" class="absolute inset-0 w-full h-full z-8">
+      <ParallaxLayer :speed="0.2" direction="up" class="pointer-events-none absolute inset-0 w-full h-full z-8">
         <img
           :src="only_background"
           alt="Arrière-plan"
@@ -95,7 +95,7 @@ onMounted(() => {
         />
       </ParallaxLayer>
 
-      <ParallaxLayer :speed="1" direction="up" class="absolute inset-0 w-full h-full z-10">
+      <ParallaxLayer :speed="1" direction="up" class="pointer-events-none absolute inset-0 w-full h-full z-10">
         <img
           :src="only_castle"
           alt="Château"
@@ -103,7 +103,7 @@ onMounted(() => {
         />
       </ParallaxLayer>
 
-      <ParallaxLayer :speed="2.8" direction="up" class="absolute inset-0 w-full h-full z-12">
+      <ParallaxLayer :speed="2.8" direction="up" class="pointer-events-none absolute inset-0 w-full h-full z-12">
         <img
           :src="bushCastle"
           alt="Buissons premier plan"
