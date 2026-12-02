@@ -16,6 +16,11 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->statefulApi();
+
+        // Pas de page « login » côté Laravel (c'est le front Vue qui l'affiche) :
+        // un invité non connecté sur l'API reçoit un 401 JSON au lieu d'une redirection
+        // vers route('login'), qui n'existe pas (→ erreur 500 « Route [login] not defined »).
+        $middleware->redirectGuestsTo(fn (Request $request) => $request->is('api/*', 'broadcasting/*') ? null : '/');
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

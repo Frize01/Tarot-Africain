@@ -1,0 +1,2 @@
+# Secrets de la stack Docker de prod (DB_PASSWORD, DB_ROOT_PASSWORD)
+.env
