@@ -22,6 +22,7 @@ class AdminTitleResource extends JsonResource
             'label'       => $this->label,
             'description' => $this->description,
             'hidden'      => $this->hidden,
+            'effect'      => $this->effect?->value,
             'source'      => $this->custom ? 'custom' : ($this->achievement_id ? 'achievement' : 'code'),
             'achievement' => $this->achievement ? ['label' => $this->achievement->label, 'description' => $this->achievement->description] : null,
             'holders'     => (int) ($this->holders_count ?? 0),

@@ -37,6 +37,9 @@ Title::make('pioneer', 'Pionnier')->description('Joueur de la première heure')-
 
 Le `code` ne doit plus changer une fois en prod. Les autres conditions sont dans [Condition.php](back-app/app/Rewards/Condition.php).
 
+**Effet sur un titre** (un au plus) : `Title::make(…)->effect(TitleEffect::Shimmer)`. Liste des effets :
+[TitleEffect.php](back-app/app/Rewards/TitleEffect.php) (noms) et [src/rewards/effects/](front-app/src/rewards/effects/) (rendu : un fichier `<clé>.css` par effet).
+
 ```bash
 # vérifier et attribuer les succès et titres aux joueurs existants
 docker exec tarot-backend-prod php artisan stats:rebuild

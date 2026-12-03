@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Rewards\TitleEffect;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\{BelongsTo, BelongsToMany};
@@ -13,9 +14,9 @@ use Illuminate\Database\Eloquent\Relations\{BelongsTo, BelongsToMany};
  */
 class Title extends Model
 {
-    protected $fillable = ['code', 'game_id', 'label', 'description', 'hidden', 'custom', 'achievement_id', 'sort'];
+    protected $fillable = ['code', 'game_id', 'label', 'description', 'hidden', 'effect', 'custom', 'achievement_id', 'sort'];
 
-    protected $casts = ['sort' => 'integer', 'hidden' => 'boolean', 'custom' => 'boolean', 'earned_at' => 'datetime'];
+    protected $casts = ['sort' => 'integer', 'hidden' => 'boolean', 'effect' => TitleEffect::class, 'custom' => 'boolean', 'earned_at' => 'datetime'];
 
     public function holders(): BelongsToMany
     {

@@ -150,6 +150,7 @@ class RewardCatalog
             'label'       => $t->getLabel(),
             'description' => $t->getDescription(),
             'hidden'      => $t->isHidden() || (bool) ($t->unlockedBy() && $this->achievement($t->unlockedBy())?->isHidden()),
+            'effect'      => $t->getEffect()?->value,
         ];
     }
 }

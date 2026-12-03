@@ -11,8 +11,10 @@ import TitleForm from '../components/TitleForm.vue'
 import { type AdminTitle, type AdminUser, type TitleText, fullName } from '../types'
 import { sourceText } from '../labels'
 import { ui } from '../ui'
+import { useTitleEffects } from '../useTitleEffects'
 
 const props = defineProps<{ id: number }>()
+const { labelOf } = useTitleEffects()
 const toast = useToast()
 const router = useRouter()
 
@@ -31,10 +33,10 @@ watch(() => props.id, load, { immediate: true })
 
 /* texte */
 const editing = ref(false)
-const form = ref<TitleText>({ label: '', description: '', hidden: false })
+const form = ref<TitleText>({ label: '', description: '', hidden: false, effect: null })
 const saving = ref(false)
 function startEdit(t: AdminTitle) {
-  form.value = { label: t.label, description: t.description ?? '', hidden: t.hidden }
+  form.value = { label: t.label, description: t.description ?? '', hidden: t.hidden, effect: t.effect }
   editing.value = true
 }
 async function save(t: AdminTitle) {
@@ -93,6 +95,7 @@ const hasTitle = (id: number) => holders.value.some((h) => h.id === id)
         <p class="flex flex-wrap items-center gap-2">
           <span class="text-xl font-bold text-[#f6e3bd]">{{ title.label }}</span>
           <span v-if="title.hidden" :class="ui.tag" class="bg-white/10 text-[#c9d6e3]">Secret</span>
+          <span v-if="title.effect" :class="ui.tag" class="bg-[#d9a441]/20 text-[#f6c27f]">Effet : {{ labelOf(title.effect) }}</span>
         </p>
         <p class="mt-1" :class="ui.muted">{{ sourceText(title) }}</p>
         <p class="mt-3 text-sm text-[#c9d6e3]">

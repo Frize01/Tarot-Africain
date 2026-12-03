@@ -5,6 +5,14 @@ export interface TitleText {
   label: string
   description: string | null
   hidden: boolean
+  /** effet visuel (clé de src/rewards/effects), null = aucun */
+  effect: string | null
+}
+
+/** Effet visuel proposé (GET /api/admin/title-effects) */
+export interface TitleEffectOption {
+  key: string
+  label: string
 }
 
 export interface AdminTitle extends TitleText {

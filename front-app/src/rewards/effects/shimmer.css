@@ -1,0 +1,23 @@
+/*
+ * Effet de titre « Reflet doré » (clé : shimmer) : un éclat de lumière balaie le titre, doré.
+ * Animations coupées (préférence ou système) : reste doré, sans balayage.
+ */
+.title-fx-shimmer {
+  background: linear-gradient(100deg, #b8792b 0%, #e0a94f 35%, #fff4d2 50%, #e0a94f 65%, #b8792b 100%);
+  background-size: 250% 100%;
+  background-position: 100% 0;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 1px 0 rgba(0, 0, 0, 0.35));
+  animation: title-fx-shimmer 3.5s ease-in-out infinite;
+}
+@keyframes title-fx-shimmer {
+  0%, 15% { background-position: 100% 0; }
+  70%, 100% { background-position: 0% 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .title-fx-shimmer { animation: none; background-position: 50% 0; }
+}
+:root[data-reduced-motion] .title-fx-shimmer { animation: none; background-position: 50% 0; }

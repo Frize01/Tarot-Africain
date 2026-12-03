@@ -4,6 +4,7 @@
  */
 export * from './types'
 export { useMyRewards } from './useMyRewards'
+export { titleEffectKeys, titleEffectClass } from './effects'
 export { default as rewardsApi } from './rewardsApi'
 export { default as TitleBadge } from './components/TitleBadge.vue'
 export { default as TitlePicker } from './components/TitlePicker.vue'

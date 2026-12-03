@@ -57,6 +57,7 @@ Route::middleware('auth:sanctum')->group(function () {
 
     // Administration (utilisateurs admin uniquement : Gate « admin ») : titres, succès, joueurs
     Route::prefix('admin')->name('admin.')->middleware('can:admin')->group(function () {
+        Route::get('/title-effects', [Admin\TitleController::class, 'effects']);
         Route::apiResource('titles', Admin\TitleController::class);
         Route::get('/titles/{title}/holders', [Admin\TitleHolderController::class, 'index']);
         Route::post('/titles/{title}/holders', [Admin\TitleHolderController::class, 'store']);
