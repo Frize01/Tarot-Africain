@@ -1,18 +1,19 @@
 <script setup lang="ts">
 /**
- * Tuile carrée de la navbar : icône SVG sur fond nuit, liseré doré, s'enfonce au clic ;
- * le nom s'affiche en bulle au survol / au focus (et sert d'étiquette accessible).
+ * Tuile de la navbar (parallélogramme) : icône SVG sur fond nuit ; chaque tuile a sa couleur
+ * (navColors, ou prop `color`) : teinte au survol, fond plein + légère mise en avant si sélectionnée.
+ * Le nom s'affiche en bulle au survol / au focus (et sert d'étiquette accessible).
  * Lien si `to` est donné, bouton sinon (@click).
  */
 import { RouterLink, type RouteLocationRaw } from 'vue-router'
-import { navIcons, type NavIcon } from './navIcons'
+import { navColors, navIcons, type NavIcon } from './navIcons'
 
-defineProps<{ icon: NavIcon; label: string; to?: RouteLocationRaw; active?: boolean; danger?: boolean; disabled?: boolean }>()
+defineProps<{ icon: NavIcon; label: string; to?: RouteLocationRaw; active?: boolean; danger?: boolean; disabled?: boolean; color?: string }>()
 defineEmits<{ click: [] }>()
 </script>
 
 <template>
-  <component
+  <!-- <component
     :is="to ? RouterLink : 'button'" :to="to" :type="to ? undefined : 'button'" :disabled="disabled"
     class="nav-tile group relative grid h-8 w-8 place-items-center rounded-md border transition sm:h-9 sm:w-9"
     :class="[
@@ -28,27 +29,73 @@ defineEmits<{ click: [] }>()
     <span class="nav-tip pointer-events-none absolute right-0 top-full z-10 mt-2 whitespace-nowrap rounded-md border border-[#b5823f] bg-[#1a2433] px-2 py-1 text-[11px] font-bold text-[#f6e3bd] opacity-0 shadow-lg transition group-hover:opacity-100 group-focus-visible:opacity-100" aria-hidden="true">
       {{ label }}
     </span>
+  </component> -->
+
+  <component
+    :is="to ? RouterLink : 'button'" :to="to" :type="to ? undefined : 'button'" :disabled="disabled"
+    class="nav-tile group relative grid h-8 w-8 place-items-center sm:h-9 sm:w-9"
+    :class="{ 'is-active': active }"
+    :style="{ '--clr': color ?? navColors[icon] }"
+    :aria-label="label" :aria-current="active ? 'page' : undefined"
+    @click="!to && $emit('click')"
+  >
+    <svg viewBox="0 0 24 24" class="nav-icon h-[18px] w-[18px] sm:h-5 sm:w-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path v-for="(d, i) in navIcons[icon]" :key="i" :d="d" />
+    </svg>
+    <span class="nav-tip pointer-events-none absolute right-0 top-full z-10 mt-2 whitespace-nowrap rounded-md border border-[#b5823f] bg-[#1a2433] px-2 py-1 text-[11px] font-bold text-[#f6e3bd] opacity-0 shadow-lg transition group-hover:opacity-100 group-focus-visible:opacity-100" aria-hidden="true">
+      {{ label }}
+    </span>
   </component>
 </template>
 
 <style scoped>
-/* Bouton « jeu vidéo » : fond nuit bombé, ombre portée épaisse qui disparaît quand on appuie */
 .nav-tile {
-  background: linear-gradient(180deg, #26344a, #141d2b);
-  box-shadow: inset 0 1px 0 rgba(255, 230, 180, 0.18), 0 3px 0 #05080d, 0 6px 10px -4px rgba(0, 0, 0, 0.7);
+  position: relative;
+  border: none;
+  color: #f6e3bd;
+  transition: transform .25s, color .25s;
 }
+.nav-tile::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  transform: skewX(-10deg);
+  background: var(--color-base-200);
+  transition: background .25s;
+}
+
+/* survol : fond teinté de la couleur de la tuile */
+.nav-tile:hover:not(:disabled)::before {
+  background: color-mix(in oklab, var(--clr) 30%, var(--color-base-200));
+}
+.nav-tile:hover:not(:disabled) { color: #fff; }
+
+/* sélectionnée : fond plein de sa couleur, légèrement plus grande, au-dessus des voisines */
 .nav-tile.is-active {
-  background: linear-gradient(180deg, #f8d594, #d9a441);
+  z-index: 1;
+  transform: scale(1.1);
+  color: #fff;
 }
-.nav-tile:active:not(:disabled) {
-  transform: translateY(3px);
-  box-shadow: inset 0 1px 0 rgba(255, 230, 180, 0.18), 0 0 0 #05080d;
-}
-.nav-tile:focus-visible {
-  outline: 2px solid #f2c879;
-  outline-offset: 2px;
-}
+.nav-tile.is-active::before { background: var(--clr); }
+.nav-tile.is-active .nav-icon { filter: drop-shadow(0 1px 1px rgba(0, 0, 0, .45)); }
+
+.nav-tile:disabled { cursor: default; opacity: .5; }
+.nav-tile:focus-visible { outline: 2px solid var(--clr); outline-offset: 3px; }
+
 @media (prefers-reduced-motion: reduce) {
-  .nav-tile, .nav-tip { transition: none; }
+  .nav-tile, .nav-tile::before { transition: none; }
 }
+:root[data-reduced-motion] .nav-tile,
+:root[data-reduced-motion] .nav-tile::before { transition: none; }
+
+.nav-tile.is-first::before {
+  inset: 0 -3px 0 -12px;
+  transform: none;
+  /* la partie sous l'emblème (12 px à gauche) s'arrête avant son coin arrondi du bas */
+  clip-path: polygon(0 0, 100% 0, calc(100% - 6px) 100%, 12px 100%, 12px calc(100% - 12px), 0 calc(100% - 12px));
+}
+/* sélectionnée : elle grandit vers le haut et la gauche (sous l'emblème), pas vers le bas,
+   sinon le fond dépasse sous le coin arrondi de l'emblème */
+.nav-tile.is-first.is-active { transform-origin: right bottom; }
 </style>

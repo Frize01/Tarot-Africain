@@ -60,11 +60,11 @@ const is = {
 
 <template>
   <header ref="root" class="absolute right-0 top-0 z-50 p-2.5 sm:p-4">
-    <nav class="flex items-stretch gap-2 sm:gap-2.5" aria-label="Navigation principale">
+    <nav class="flex items-stretch" aria-label="Navigation principale">
       <!-- icône du joueur (cadre doré) : mène à « Mon compte » -->
       <RouterLink
         :to="isMember ? '/account' : '/auth'"
-        class="emblem group block aspect-square h-[66px] shrink-0 rounded-lg p-[3px] transition hover:-translate-y-0.5 sm:h-[74px]"
+        class="emblem group relative z-10 block aspect-square h-[66px] shrink-0 rounded-lg p-[3px] sm:h-[74px]"
         :aria-label="isMember ? 'Mon compte' : 'Se connecter'"
       >
         <span class="block h-full w-full overflow-hidden rounded-[6px] border border-[#b5823f] bg-[radial-gradient(circle_at_50%_35%,#2b3a4f,#111924_75%)]">
@@ -74,7 +74,7 @@ const is = {
 
       <div class="flex min-w-0 flex-col justify-between">
         <!-- prénom + titre -->
-        <p class="acc-wood flex h-[26px] min-w-0 items-center gap-1.5 rounded-md px-2.5 text-sm sm:h-[28px]">
+        <p class="acc-bg name-bar flex h-[26px] min-w-0 items-center gap-1.5 px-2.5 text-sm sm:h-[28px]">
           <template v-if="isLoggedIn">
             <span class="font-display truncate text-[#f6e3bd]">{{ user?.firstname }}</span>
             <span v-if="isGuest" class="shrink-0 rounded bg-black/30 px-1.5 text-[10px] font-bold uppercase tracking-wide text-[#f6c27f]">Invité</span>
@@ -84,8 +84,8 @@ const is = {
         </p>
 
         <!-- tuiles -->
-        <ul class="flex gap-1.5 sm:gap-2">
-          <li><NavTile icon="home" label="Accueil" to="/" :active="is.home.value" /></li>
+        <ul class="flex gap-0.5 sm:gap-1">
+          <li><NavTile class="is-first" icon="home" label="Accueil" to="/" :active="is.home.value" /></li>
 
           <template v-if="isMember">
             <li><NavTile icon="account" label="Mon compte" to="/account" :active="is.account.value" /></li>
@@ -123,6 +123,21 @@ const is = {
 </template>
 
 <style scoped>
+
+.acc-bg {
+  background: var(--color-base-200);
+}
+/* Barre du nom : s'étend jusqu'au coin haut droit de la dernière tuile
+   (tuiles en skewX(-10deg) : le haut dépasse de tan(10°) × demi-hauteur, ≈ 2,8 px en h-8, 3,2 px en h-9) */
+/* … et file à gauche sous l'emblème, comme la première tuile (12 px, compensés dans le padding) */
+.name-bar {
+  margin-left: -12px;
+  padding-left: calc(0.625rem + 12px);
+  margin-right: calc(-1 * tan(10deg) * 16px);
+}
+@media (min-width: 640px) {
+  .name-bar { margin-right: calc(-1 * tan(10deg) * 18px); }
+}
 /* Liseré doré de l'emblème + ombre de carte posée */
 .emblem {
   background: linear-gradient(145deg, #f8d594, #b5823f 45%, #6e4219);
