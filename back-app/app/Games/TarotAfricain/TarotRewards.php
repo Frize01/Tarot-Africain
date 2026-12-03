@@ -38,7 +38,7 @@ class TarotRewards implements RewardSet
                 ->when(Condition::onGame(fn (FinishedGame $g) => $g->isWinner && ($g->me['final'] ?? null) === 1))
                 ->unlocks(Title::make('ta_thread', 'Miraculé')),
 
-            Achievement::make('ta_phoenix', 'Phoénix')->icon('🦅')
+            Achievement::make('ta_phoenix', 'Phénix')->icon('🦅')
                 ->description('Gagner une partie après avoir été seul dernier')
                 ->when(Condition::onGame(fn (FinishedGame $g) => $g->isWinner && self::wasAloneLast($g)))
                 ->unlocks(Title::make('ta_phoenix', 'Le Phénix')),

@@ -37,6 +37,11 @@ Title::make('pioneer', 'Pionnier')->description('Joueur de la première heure')-
 
 Le `code` ne doit plus changer une fois en prod. Les autres conditions sont dans [Condition.php](back-app/app/Rewards/Condition.php).
 
+```bash
+# vérifier et attribuer les succès et titres aux joueurs existants
+docker exec tarot-backend-prod php artisan stats:rebuild
+```
+
 ## Administration (`/admin`)
 
 Premier admin : `docker exec tarot-backend-prod php artisan users:admin moi@mail.fr`, puis bouton « Admin » dans le menu.
