@@ -33,6 +33,7 @@ it("liste mes parties avec adversaires, filtres et pagination", function () {
         ->and($this->getJson('/api/me/games?period=30')->json('total'))->toBe(1)
         ->and($this->getJson('/api/me/games?game=tarot_africain&result=win')->json('total'))->toBe(1);
     $this->getJson('/api/me/games?period=12')->assertStatus(422);
+    expect($this->getJson('/api/me/games?per_page=1')->json('data'))->toHaveCount(1); // aperçu de l'onglet
 
     as_($b);
     $page2 = $this->getJson('/api/me/games?page=2')->assertOk();

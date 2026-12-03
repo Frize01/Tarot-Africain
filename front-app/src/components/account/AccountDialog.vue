@@ -2,6 +2,8 @@
 /**
  * Fenêtre de « Mon compte » (cadre bois + tapis) : monte du bas sur mobile, apparaît au centre sinon.
  * Se ferme avec Échap, la croix ou un clic à côté ; la page ne défile plus derrière.
+ * Les fenêtres peuvent s'empiler (ex. bilan d'une partie par-dessus « Toutes mes parties ») :
+ * Échap ferme seulement celle du dessus, et la page reste bloquée tant qu'il en reste une ouverte.
  */
 import { onUnmounted, useId, watch } from 'vue'
 import './theme.css'
@@ -11,17 +13,26 @@ const emit = defineEmits<{ close: [] }>()
 const titleId = useId()
 
 function onKeydown(e: KeyboardEvent) {
-  if (e.key === 'Escape') emit('close')
+  if (e.key === 'Escape' && stack.at(-1) === titleId) emit('close')
+}
+function remove() {
+  const i = stack.indexOf(titleId)
+  if (i >= 0) stack.splice(i, 1)
+  window.removeEventListener('keydown', onKeydown)
+  if (!stack.length) document.body.style.overflow = ''
 }
 watch(() => props.open, (open) => {
-  document.body.style.overflow = open ? 'hidden' : ''
-  if (open) window.addEventListener('keydown', onKeydown)
-  else window.removeEventListener('keydown', onKeydown)
+  if (!open) return remove()
+  stack.push(titleId)
+  document.body.style.overflow = 'hidden'
+  window.addEventListener('keydown', onKeydown)
 }, { immediate: true })
-onUnmounted(() => {
-  window.removeEventListener('keydown', onKeydown)
-  document.body.style.overflow = ''
-})
+onUnmounted(remove)
+</script>
+
+<script lang="ts">
+/** fenêtres ouvertes, de la plus ancienne à celle du dessus */
+const stack: string[] = []
 </script>
 
 <template>

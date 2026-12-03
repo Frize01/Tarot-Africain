@@ -13,17 +13,18 @@ use Illuminate\Http\Request;
  */
 class GameHistoryController extends Controller
 {
-    private const PER_PAGE = 10;
+    private const PER_PAGE = 10; // par défaut (per_page : 1 à 20)
     private const FORM     = 10; // nombre de parties de la « forme récente »
 
-    /** Historique paginé, filtrable par jeu, résultat (win / loss) et période (7 / 30 jours). */
+    /** Historique paginé, filtrable par jeu, résultat (win / loss) et période (7 / 30 jours) ; per_page = taille de page. */
     public function index(Request $request)
     {
         $filters = $request->validate([
             'game'   => 'nullable|string|exists:games,slug',
             'result' => 'nullable|in:win,loss',
             'period' => 'nullable|in:7,30',
-            'page'   => 'nullable|integer|min:1',
+            'page'     => 'nullable|integer|min:1',
+            'per_page' => 'nullable|integer|min:1|max:20',
         ]);
         $userId = $request->user()->id;
 
@@ -33,7 +34,7 @@ class GameHistoryController extends Controller
             ->when(($filters['result'] ?? null) === 'loss', fn (Builder $q) => $q->where('is_winner', false))
             ->when($filters['period'] ?? null, fn (Builder $q, $days) => $q->where('finished_at', '>=', now()->subDays((int) $days)))
             ->orderByDesc('finished_at')->orderByDesc('id')
-            ->paginate(self::PER_PAGE);
+            ->paginate((int) ($filters['per_page'] ?? self::PER_PAGE));
 
         $roomIds = $page->getCollection()->pluck('room_id');
         // bilans des parties de la page (absents pour les parties jouées avant leur arrivée)

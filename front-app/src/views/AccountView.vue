@@ -203,7 +203,7 @@ function fanStyle(i: number) {
 /* ───────── Styles partagés (univers « Cartes sur Table ») ─────────
    Matières plutôt qu'interface : carte à jouer en parchemin, table en bois + tapis bleu nuit,
    sceaux de cire, blasons, boutons « jeu vidéo » épais qui s'enfoncent au clic.        */
-const display = 'font-display' // ⚠️ remplace par la classe de la police du titre du hero
+const display = 'font-display'
 const inkLabel = 'mb-1 block text-[11px] font-bold uppercase tracking-[0.18em] text-[#8a5a2b]'
 const inkInput = 'w-full border-0 border-b-2 border-dashed border-[#b8925f] bg-transparent px-1 py-2 text-base font-semibold text-[#2b1d0e] placeholder-[#a88a63] outline-none transition focus:border-solid focus:border-[#7a4a1f]'
 const btnGold = 'rounded-xl border-b-4 border-[#9a5a1c] bg-[#f2a65a] px-6 py-3 text-sm font-black uppercase tracking-wider text-[#2a1606] shadow-[0_6px_14px_-4px_rgba(0,0,0,0.6)] transition hover:brightness-110 active:translate-y-[3px] active:border-b disabled:pointer-events-none disabled:opacity-40'
@@ -345,7 +345,7 @@ const btnNight = 'rounded-xl border-b-4 border-black/70 bg-[#1f2a3a] px-6 py-3 t
 
                 <!-- chargement : silhouettes des lignes du registre -->
                 <ul v-else-if="!myStats" aria-busy="true" aria-label="Chargement du registre">
-                  <li v-for="i in 3" :key="i" class="flex items-center gap-3 border-b border-dashed border-[#c4a272] py-2.5 last:border-0">
+                  <li v-for="i in 4" :key="i" class="flex items-center gap-3 border-b border-dashed border-[#c4a272] py-2.5 last:border-0">
                     <VSkeleton class="h-10 w-10 shrink-0 rounded-full !bg-[#8a5a2b]/15" />
                     <div class="flex min-w-0 flex-1 flex-col gap-1.5">
                       <VSkeleton class="h-4 w-32 max-w-full !bg-[#8a5a2b]/15" />
@@ -372,7 +372,7 @@ const btnNight = 'rounded-xl border-b-4 border-black/70 bg-[#1f2a3a] px-6 py-3 t
 
             <!-- ───── Profil ───── -->
             <div v-else-if="activeNav === 'profile'" class="grid gap-5 xl:grid-cols-5">
-              <section class="acc-parchment rounded-lg p-5 text-[#2b1d0e] sm:p-6 xl:col-span-3">
+              <section class="acc-parchment rounded-lg p-4 text-[#2b1d0e] sm:p-5 xl:col-span-3">
                 <h3 :class="display" class="text-xl">Informations personnelles</h3>
                 <p class="mb-5 text-sm text-[#7a5530]">Ces informations te représentent auprès des autres joueurs.</p>
 
@@ -431,7 +431,7 @@ const btnNight = 'rounded-xl border-b-4 border-black/70 bg-[#1f2a3a] px-6 py-3 t
             </div>
 
             <!-- ───── Sécurité ───── -->
-            <section v-else-if="activeNav === 'security'" class="acc-parchment mx-auto max-w-xl rounded-lg p-5 text-[#2b1d0e] sm:p-7">
+            <section v-else-if="activeNav === 'security'" class="acc-parchment rounded-lg p-4 text-[#2b1d0e] sm:p-5">
               <div class="mb-5 flex items-center gap-3">
                 <!-- <span class="acc-seal acc-seal-red grid h-11 w-11 shrink-0 place-items-center text-lg" aria-hidden="true">🔒</span> -->
                 <div>
