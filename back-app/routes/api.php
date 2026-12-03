@@ -7,7 +7,7 @@ use App\Http\Controllers\AuthController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\StatsController;
 use App\Http\Controllers\GameHistoryController;
-use App\Http\Controllers\Admin\AdminTitleController;
+use App\Http\Controllers\Admin;
 
 /*
 |--------------------------------------------------------------------------
@@ -55,17 +55,21 @@ Route::middleware('auth:sanctum')->group(function () {
     // ancienne adresse (front pas encore rechargé après un déploiement) — à retirer
     Route::post('/rooms/{room}/dealer', [RoomController::class, 'initGame']);
 
-    // Administration (utilisateurs admin uniquement) : titres, attribution aux joueurs
-    Route::prefix('admin')->middleware('admin')->group(function () {
-        Route::get('/titles', [AdminTitleController::class, 'index']);
-        Route::post('/titles', [AdminTitleController::class, 'store']);
-        Route::patch('/titles/{title}', [AdminTitleController::class, 'update']);
-        Route::post('/titles/{title}/reset', [AdminTitleController::class, 'reset']);
-        Route::delete('/titles/{title}', [AdminTitleController::class, 'destroy']);
-        Route::get('/titles/{title}/holders', [AdminTitleController::class, 'holders']);
-        Route::post('/titles/{title}/holders', [AdminTitleController::class, 'grant']);
-        Route::delete('/titles/{title}/holders/{user}', [AdminTitleController::class, 'revoke']);
-        Route::get('/users', [AdminTitleController::class, 'searchUsers']);
+    // Administration (utilisateurs admin uniquement : Gate « admin ») : titres, succès, joueurs
+    Route::prefix('admin')->name('admin.')->middleware('can:admin')->group(function () {
+        Route::apiResource('titles', Admin\TitleController::class);
+        Route::post('/titles/{title}/reset', [Admin\TitleController::class, 'reset']);
+        Route::get('/titles/{title}/holders', [Admin\TitleHolderController::class, 'index']);
+        Route::post('/titles/{title}/holders', [Admin\TitleHolderController::class, 'store']);
+        Route::delete('/titles/{title}/holders/{user}', [Admin\TitleHolderController::class, 'destroy']);
+
+        Route::get('/achievements', [Admin\AchievementController::class, 'index']);
+        Route::patch('/achievements/{achievement}', [Admin\AchievementController::class, 'update']);
+        Route::post('/achievements/{achievement}/reset', [Admin\AchievementController::class, 'reset']);
+
+        Route::get('/players', [Admin\PlayerController::class, 'index']);
+        Route::get('/players/{player}', [Admin\PlayerController::class, 'show']);
+        Route::patch('/players/{player}', [Admin\PlayerController::class, 'update']);
     });
 
     // Actions propres à chaque jeu : un fichier par jeu

@@ -1,7 +1,6 @@
 import { createRouter, createWebHistory, type RouteLocationNormalized } from 'vue-router'
 import { gameRoutes, getGameModule } from '@/core/games/registry'
-import { verifySession } from '@/api/session'
-import { currentUser } from '@/composables/useAuth'
+import { adminRoutes } from '@/admin/routes'
 
 /** Jeu inconnu dans l'URL (/jeux/<slug>/…) → accueil */
 const requireKnownGame = (to: RouteLocationNormalized) =>
@@ -24,13 +23,8 @@ const router = createRouter({
       component: () => import('@/views/AuthView.vue'),
       meta: { transition: true, transitionType: 'points', transitionColor: '#000000' }
     },
-    {
-      // Administration : la session est revérifiée (rôle à jour) ; l'API refuse de toute façon les non-admins
-      path: '/admin',
-      name: 'admin',
-      component: () => import('@/views/AdminView.vue'),
-      beforeEnter: async () => ((await verifySession(true)) && currentUser()?.is_admin ? true : { name: 'home' }),
-    },
+    // Administration : /admin/titres, /admin/succes, /admin/joueurs…
+    adminRoutes,
     {
       path:'/account',
       name: 'account',

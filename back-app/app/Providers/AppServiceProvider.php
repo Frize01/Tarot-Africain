@@ -5,7 +5,9 @@ namespace App\Providers;
 use App\Game\GameRegistry;
 use App\Game\Support\{GameLock, GameResults, GameStateStore, Presence, TurnTimer, Votes};
 use App\Rewards\RewardCatalog;
+use App\Models\User;
 use Illuminate\Http\Resources\Json\JsonResource;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -34,5 +36,8 @@ class AppServiceProvider extends ServiceProvider
     {
         // API Resources renvoyées telles quelles (pas d'enveloppe { data: … })
         JsonResource::withoutWrapping();
+
+        // Administration (/admin, routes /api/admin/* : middleware can:admin)
+        Gate::define('admin', fn (User $user) => $user->is_admin);
     }
 }

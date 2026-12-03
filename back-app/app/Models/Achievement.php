@@ -4,7 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\{BelongsTo, HasOne};
+use Illuminate\Database\Eloquent\Relations\{BelongsTo, BelongsToMany, HasOne};
 
 /**
  * Succès, recopié du code (App\Rewards\RewardCatalog) ; obtenus : table user_achievements.
@@ -12,13 +12,19 @@ use Illuminate\Database\Eloquent\Relations\{BelongsTo, HasOne};
  */
 class Achievement extends Model
 {
-    protected $fillable = ['code', 'game_id', 'label', 'description', 'icon', 'hidden', 'goal', 'sort'];
+    protected $fillable = ['code', 'game_id', 'label', 'description', 'icon', 'hidden', 'goal', 'sort', 'edited_at'];
 
-    protected $casts = ['hidden' => 'boolean', 'goal' => 'integer', 'sort' => 'integer', 'earned_at' => 'datetime'];
+    protected $casts = ['hidden' => 'boolean', 'goal' => 'integer', 'sort' => 'integer', 'edited_at' => 'datetime', 'earned_at' => 'datetime'];
 
     public function game(): BelongsTo
     {
         return $this->belongsTo(Game::class);
+    }
+
+    /** Joueurs qui l'ont obtenu. */
+    public function holders(): BelongsToMany
+    {
+        return $this->belongsToMany(User::class, 'user_achievements')->withPivot('room_id', 'earned_at');
     }
 
     /** Titre débloqué avec ce succès. */
