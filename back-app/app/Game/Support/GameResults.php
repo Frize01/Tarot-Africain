@@ -2,7 +2,7 @@
 
 namespace App\Game\Support;
 
-use App\Achievements\AchievementService;
+use App\Rewards\RewardEvaluator;
 use App\Models\{GameResult, Room};
 use DateTimeInterface;
 use Illuminate\Support\Facades\{DB, Log};
@@ -20,7 +20,7 @@ class GameResults
     public function __construct(
         private readonly GameSummaries $summaries,
         private readonly PlayerStats $stats,
-        private readonly AchievementService $achievements,
+        private readonly RewardEvaluator $rewards,
     ) {}
 
     /**
@@ -62,7 +62,7 @@ class GameResults
         if ($recorded) {
             // un succès qui échoue ne doit jamais empêcher la fin de partie
             try {
-                $this->achievements->evaluateGame($roomId, $now);
+                $this->rewards->evaluateGame($roomId, $now);
             } catch (\Throwable $e) {
                 Log::error('Succès non évalués', ['room' => $roomId, 'error' => $e->getMessage()]);
             }

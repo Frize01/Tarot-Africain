@@ -1,8 +1,8 @@
 <?php
 
-namespace App\Achievements;
+namespace App\Rewards;
 
-/** Une partie terminée, vue par un joueur : ce que les conditions « check » des succès examinent. */
+/** Une partie terminée, vue par un joueur : ce que les conditions Condition::onGame() examinent. */
 class FinishedGame
 {
     public function __construct(

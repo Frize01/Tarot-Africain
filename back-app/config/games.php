@@ -7,9 +7,9 @@ return [
         'tarot_africain' => App\Games\TarotAfricain\TarotAfricainEngine::class,
     ],
 
-    // Succès propres à chaque jeu (App\Achievements\AchievementSet) ; les succès communs : App\Achievements\GeneralAchievements
-    'achievements' => [
-        'tarot_africain' => App\Games\TarotAfricain\TarotAchievements::class,
+    // Succès et titres propres à chaque jeu (App\Rewards\RewardSet) ; ceux communs à tous : App\Rewards\GeneralRewards
+    'rewards' => [
+        'tarot_africain' => App\Games\TarotAfricain\TarotRewards::class,
     ],
 
     // Chiffres clés propres à chaque jeu dans « Mon compte › Parties » (App\Game\Contracts\GameStats)

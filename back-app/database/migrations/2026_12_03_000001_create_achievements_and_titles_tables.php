@@ -6,7 +6,7 @@ use Illuminate\Support\Facades\Schema;
 
 /**
  * Succès et titres. Le catalogue (libellés, icônes, objectifs) est décrit dans
- * App\Achievements\AchievementCatalog et recopié ici automatiquement (AchievementService::sync) ;
+ * App\Rewards (GeneralRewards + un RewardSet par jeu) et recopié ici automatiquement (RewardCatalog::sync) ;
  * les conditions restent dans le code. game_id vide = succès / titre commun à tous les jeux.
  */
 return new class extends Migration

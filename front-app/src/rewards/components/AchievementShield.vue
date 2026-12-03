@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /** Blason d'un succès (« Mon compte ») : doré une fois obtenu, avec la progression vers l'objectif sinon. */
-import type { Achievement } from '@/types/game'
+import type { Achievement } from '../types'
 
 defineProps<{ achievement: Achievement; selected?: boolean }>()
 defineEmits<{ select: [] }>()

@@ -2,8 +2,9 @@
 
 namespace App\Http\Controllers;
 
-use App\Achievements\AchievementService;
-use App\Models\{Game, GameResult, GameSummary, PlayerStat};
+use App\Http\Resources\TitleResource;
+use App\Models\{Game, GameResult, GameSummary, PlayerStat, Title};
+use App\Rewards\{PlayerRewards, TitleService};
 use Illuminate\Http\Request;
 
 /**
@@ -12,7 +13,10 @@ use Illuminate\Http\Request;
  */
 class StatsController extends Controller
 {
-    public function __construct(private readonly AchievementService $achievements) {}
+    public function __construct(
+        private readonly PlayerRewards $rewards,
+        private readonly TitleService $titles,
+    ) {}
 
     /** Stats du joueur connecté (« Mon compte ») : totaux, par jeu, meilleure série, 5 dernières parties. */
     public function me(Request $request)
@@ -60,21 +64,21 @@ class StatsController extends Controller
     {
         $rows = PlayerStat::query()
             ->join('users', 'users.id', '=', 'player_stats.user_id')
-            ->leftJoin('titles', 'titles.id', '=', 'users.active_title_id')
             ->where('player_stats.game_id', $game->id)
             ->where('users.is_guest', false)
             ->where('player_stats.played', '>', 0)
-            ->select('users.firstname as name', 'titles.label as title', 'player_stats.played as games', 'player_stats.wins')
+            ->select('users.firstname as name', 'users.active_title_id', 'player_stats.played as games', 'player_stats.wins')
             ->orderByDesc('player_stats.wins')
             ->orderByRaw('player_stats.wins / player_stats.played DESC')
             ->orderByDesc('player_stats.played')
             ->limit(10)
             ->get();
+        $titles = Title::whereIn('id', $rows->pluck('active_title_id')->filter())->get()->keyBy('id');
 
         return response()->json($rows->values()->map(fn ($r, $i) => [
             'rank'    => $i + 1,
             'name'    => $r->name,
-            'title'   => $r->title,
+            'title'   => isset($titles[$r->active_title_id]) ? TitleResource::make($titles[$r->active_title_id]) : null,
             'games'   => (int) $r->games,
             'wins'    => (int) $r->wins,
             'winRate' => round($r->wins * 100 / max(1, $r->games)) . ' %',
@@ -84,15 +88,15 @@ class StatsController extends Controller
     /** Succès (avec progression) et titres du joueur connecté. */
     public function achievements(Request $request)
     {
-        return response()->json($this->achievements->forUser($request->user()));
+        return response()->json($this->rewards->forUser($request->user()));
     }
 
     /** Choisit le titre affiché à côté du pseudo (null = aucun). */
     public function setTitle(Request $request)
     {
         $data = $request->validate(['title_id' => 'nullable|integer']);
-        $this->achievements->setActiveTitle($request->user(), $data['title_id'] ?? null);
+        $this->titles->setActive($request->user(), $data['title_id'] ?? null);
 
-        return response()->json($this->achievements->forUser($request->user()->fresh()));
+        return response()->json($this->rewards->forUser($request->user()->fresh()));
     }
 }

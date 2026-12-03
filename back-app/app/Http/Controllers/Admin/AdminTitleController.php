@@ -2,9 +2,10 @@
 
 namespace App\Http\Controllers\Admin;
 
-use App\Achievements\AchievementService;
 use App\Http\Controllers\Controller;
+use App\Http\Resources\Admin\{AdminTitleResource, AdminUserResource};
 use App\Models\{Title, User};
+use App\Rewards\{RewardCatalog, TitleService};
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 
@@ -16,21 +17,22 @@ use Illuminate\Support\Str;
  */
 class AdminTitleController extends Controller
 {
-    public function __construct(private readonly AchievementService $achievements) {}
+    public function __construct(
+        private readonly RewardCatalog $catalog,
+        private readonly TitleService $titles,
+    ) {}
 
     /** Tous les titres, avec leur origine et leur nombre de détenteurs. */
     public function index()
     {
-        $this->achievements->ensureSynced();
-        $inCode = collect($this->achievements->catalog())->where('title', '!=', null)->pluck('code')
-            ->merge(collect($this->achievements->titleCatalog())->pluck('code'))->flip();
+        $this->catalog->ensureSynced();
 
         $titles = Title::with('achievement:id,label,description')->withCount('holders')
             ->orderBy('custom')->orderBy('sort')->orderBy('id')->get()
             // titre retiré du code (et pas créé ici) : plus utilisé, on ne l'affiche pas
-            ->filter(fn (Title $t) => $t->custom || isset($inCode[$t->code]));
+            ->filter(fn (Title $t) => $t->custom || $this->catalog->title($t->code) !== null);
 
-        return response()->json($titles->values()->map(fn (Title $t) => $this->present($t)));
+        return AdminTitleResource::collection($titles->values());
     }
 
     /** Crée un titre attribué à la main (n'existe qu'en base). */
@@ -44,7 +46,7 @@ class AdminTitleController extends Controller
             'sort'      => (int) Title::max('sort') + 1,
         ]);
 
-        return response()->json($this->present($title->loadCount('holders')), 201);
+        return AdminTitleResource::make($title->loadCount('holders'))->response()->setStatusCode(201);
     }
 
     /** Modifie le texte d'un titre ; il n'est plus repris du code ensuite. */
@@ -52,16 +54,16 @@ class AdminTitleController extends Controller
     {
         $title->update($this->validated($request) + ['edited_at' => now()]);
 
-        return response()->json($this->present($title->load('achievement')->loadCount('holders')));
+        return AdminTitleResource::make($title->load('achievement')->loadCount('holders'));
     }
 
     /** Titre du code : revient au texte défini dans le code. */
     public function reset(Title $title)
     {
         abort_if($title->custom, 422, "Ce titre a été créé ici : il n'a pas de texte d'origine.");
-        $this->achievements->resetTitleText($title);
+        $this->titles->resetText($title);
 
-        return response()->json($this->present($title->fresh()->load('achievement')->loadCount('holders')));
+        return AdminTitleResource::make($title->fresh()->load('achievement')->loadCount('holders'));
     }
 
     /** Supprime un titre créé ici (ceux du code sont liés à une condition). */
@@ -76,13 +78,7 @@ class AdminTitleController extends Controller
     /** Joueurs qui ont ce titre (les plus récents d'abord). */
     public function holders(Title $title)
     {
-        return response()->json(
-            $title->holders()->orderByPivot('earned_at', 'desc')->limit(200)->get()
-                ->map(fn (User $u) => $this->presentUser($u) + [
-                    'earnedAt' => \Illuminate\Support\Carbon::parse($u->pivot->earned_at)->toIso8601String(),
-                    'active'   => $u->active_title_id === $title->id,
-                ]),
-        );
+        return AdminUserResource::collection($title->holders()->orderByPivot('earned_at', 'desc')->limit(200)->get());
     }
 
     public function grant(Request $request, Title $title)
@@ -91,14 +87,14 @@ class AdminTitleController extends Controller
         $user = User::findOrFail($data['user_id']);
         abort_if($user->is_guest, 422, "Un invité ne peut pas recevoir de titre.");
 
-        $this->achievements->grantTitleTo($user, $title);
+        $this->titles->grant($user, $title);
 
         return $this->holders($title);
     }
 
     public function revoke(Title $title, User $user)
     {
-        $this->achievements->revokeTitleFrom($user, $title);
+        $this->titles->revoke($user, $title);
 
         return $this->holders($title);
     }
@@ -108,15 +104,14 @@ class AdminTitleController extends Controller
     {
         $q = trim((string) $request->query('q', ''));
         if (mb_strlen($q) < 2) {
-            return response()->json([]);
+            return AdminUserResource::collection([]);
         }
         $like = '%' . addcslashes($q, '%_\\') . '%';
 
-        return response()->json(
+        return AdminUserResource::collection(
             User::where('is_guest', false)
                 ->where(fn ($w) => $w->where('firstname', 'like', $like)->orWhere('lastname', 'like', $like)->orWhere('email', 'like', $like))
-                ->orderBy('firstname')->limit(20)->get()
-                ->map(fn (User $u) => $this->presentUser($u)),
+                ->orderBy('firstname')->limit(20)->get(),
         );
     }
 
@@ -129,26 +124,5 @@ class AdminTitleController extends Controller
         ]);
 
         return ['label' => trim($data['label']), 'description' => $data['description'] ?? null, 'hidden' => (bool) ($data['hidden'] ?? false)];
-    }
-
-    private function present(Title $t): array
-    {
-        return [
-            'id'          => $t->id,
-            'code'        => $t->code,
-            'label'       => $t->label,
-            'description' => $t->description,
-            'hidden'      => $t->hidden,
-            // origine : débloqué par un succès, titre du code avec sa propre condition / à la main, créé ici
-            'source'      => $t->custom ? 'custom' : ($t->achievement_id ? 'achievement' : 'code'),
-            'achievement' => $t->achievement ? ['label' => $t->achievement->label, 'description' => $t->achievement->description] : null,
-            'edited'      => !$t->custom && $t->edited_at !== null,
-            'holders'     => (int) ($t->holders_count ?? 0),
-        ];
-    }
-
-    private function presentUser(User $u): array
-    {
-        return ['id' => $u->id, 'firstname' => $u->firstname, 'lastname' => $u->lastname, 'email' => $u->email];
     }
 }
