@@ -8,6 +8,7 @@
  *   porte les initiales, pour ne pas dépendre de la couleur seule.
  * - Survol / toucher : repère vertical calé sur la colonne la plus proche, avec toutes les valeurs.
  */
+import { reducedMotion } from '@/core/settings/usePlayerSettings'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 
 export interface LineSeries {
@@ -60,7 +61,6 @@ const xEvery = computed(() => Math.max(1, Math.ceil(props.columns.length / 9)))
 /* ---------- animation : progress = position en colonnes (0 → last) ---------- */
 const progress = ref(0)
 const playing = ref(false)
-const reduced = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
 
 // ~0,6 s par manche, 9 s au plus pour toute la partie ; chaque segment ralentit à l'arrivée
 const stepMs = computed(() => Math.min(650, Math.max(220, 9000 / Math.max(1, last.value))))
@@ -129,7 +129,7 @@ function frame(now: number) {
 
 function play() {
   cancelAnimationFrame(raf)
-  if (!props.animate || reduced || !last.value) {
+  if (!props.animate || reducedMotion() || !last.value) {
     playing.value = false
     progress.value = last.value
     spread.value = {}

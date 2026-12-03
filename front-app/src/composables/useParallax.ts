@@ -1,3 +1,4 @@
+import { reducedMotion } from '@/core/settings/usePlayerSettings'
 import {
   ref,
   onMounted,
@@ -50,12 +51,8 @@ function detachListenerIfIdle() {
   }
 }
 
-function prefersReducedMotion(): boolean {
-  return (
-    typeof window !== 'undefined' &&
-    !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
-  )
-}
+// coupées dans les préférences, ou mouvement réduit demandé par le système
+const prefersReducedMotion = reducedMotion
 
 /* ------------------------------------------------------------------ */
 

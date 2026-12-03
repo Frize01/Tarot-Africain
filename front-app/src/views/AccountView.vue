@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { computed, ref, watch, onMounted } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { useAuth } from '@/composables/useAuth'
 import { useViewPreference } from '@/composables/useViewPreference'
 import apiMethods from '@/api/appApi'
+import { useLogout } from '@/composables/useLogout'
 import type { MyStats } from '@/types/game'
 import { useToast } from 'vue-toastification'
 
@@ -17,7 +18,7 @@ import bushCastle from '@/asset/bushCastle.webp'
 import only_castle from '@/asset/only_castle.webp'
 import only_background from '@/asset/only_background.webp'
 
-const { user, isLoggedIn, isGuest, loginUser, logoutUser } = useAuth()
+const { user, isLoggedIn, isGuest, loginUser } = useAuth()
 
 /* ───────── Préférences de jeu ───────── */
 const { mode: gameView, setMode: setGameView } = useViewPreference()
@@ -26,6 +27,7 @@ const is3D = computed({
   set: (on: boolean) => setGameView(on ? '3d' : '2d'),
 })
 const router = useRouter()
+const route = useRoute()
 const toast = useToast()
 // succès (blasons) et titres : module @/rewards
 const rewards = useMyRewards()
@@ -150,8 +152,21 @@ const myId = computed(() => String(user.value?.id ?? ''))
 
 const fmt = (n: number) => n.toLocaleString('fr-FR')
 
-/* ───────── Navigation (onglets + pastille glissante) ───────── */
-const activeNav = ref('dashboard')
+/* ───────── Navigation (onglets + pastille glissante) ─────────
+   La section est dans l'URL (/account?onglet=parties) : la navbar y mène directement. */
+const SLUGS: Record<string, string> = { dashboard: '', games: 'parties', profile: 'profil', security: 'securite' }
+const keyFromQuery = () => Object.keys(SLUGS).find((k) => SLUGS[k] && SLUGS[k] === route.query.onglet) ?? 'dashboard'
+const activeNav = ref(keyFromQuery())
+watch(() => route.query.onglet, () => { activeNav.value = keyFromQuery() })
+
+// « Voir tous les blasons » : /account?blasons
+const showAllBadges = computed({
+  get: () => route.query.blasons !== undefined,
+  set: (open: boolean) => {
+    const query = Object.fromEntries(Object.entries(route.query).filter(([k]) => k !== 'blasons'))
+    router.replace({ query: open ? { ...query, blasons: null } : query })
+  },
+})
 const nav = [
   { key: 'dashboard', label: 'Aperçu', icon: ['M3 10.5 12 3l9 7.5', 'M5 9v11h5v-6h4v6h5V9'] },
   { key: 'games', label: 'Parties', icon: ['M8 6h13', 'M8 12h13', 'M8 18h13', 'M3 6h.01', 'M3 12h.01', 'M3 18h.01'] },
@@ -169,22 +184,11 @@ const activeIndex = computed(() => Math.max(0, nav.findIndex((n) => n.key === ac
 
 function selectNav(key: string) {
   activeNav.value = key
+  router.replace({ query: SLUGS[key] ? { onglet: SLUGS[key] } : {} })
 }
 
 /* ───────── Déconnexion ───────── */
-const loggingOut = ref(false)
-async function handleLogout() {
-  if (loggingOut.value) return
-  loggingOut.value = true
-  try {
-    await apiMethods.logout()
-    logoutUser()
-    toast.success('À bientôt !')
-    router.push('/')
-  } finally {
-    loggingOut.value = false
-  }
-}
+const { logout: handleLogout, loggingOut } = useLogout()
 
 /* ───────── Onglets en éventail (main de cartes) ───────── */
 function fanStyle(i: number) {
@@ -258,7 +262,7 @@ const btnNight = 'rounded-xl border-b-4 border-black/70 bg-[#1f2a3a] px-6 py-3 t
             <button
               class="mt-auto flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#8a5a2b] underline-offset-4 transition hover:text-[#8a2f22] hover:underline disabled:opacity-50"
               :disabled="loggingOut"
-              @click="handleLogout"
+              @click="handleLogout()"
             >
               <span v-if="loggingOut" class="h-3 w-3 animate-spin rounded-full border-2 border-current border-r-transparent" aria-hidden="true" />
               {{ loggingOut ? 'Déconnexion…' : 'Se déconnecter' }}
@@ -360,7 +364,7 @@ const btnNight = 'rounded-xl border-b-4 border-black/70 bg-[#1f2a3a] px-6 py-3 t
               </section>
 
               <!-- Blasons -->
-              <AchievementShowcase class="xl:col-span-2" />
+              <AchievementShowcase v-model:show-all="showAllBadges" class="xl:col-span-2" />
             </div>
 
             <!-- ───── Parties ───── -->
