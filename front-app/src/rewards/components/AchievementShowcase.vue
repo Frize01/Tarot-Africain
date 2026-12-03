@@ -9,6 +9,7 @@ import { useMyRewards } from '../useMyRewards'
 import type { Achievement } from '../types'
 import AchievementGrid from './AchievementGrid.vue'
 import AchievementDetail from './AchievementDetail.vue'
+import VSkeleton from '@/components/VSkeleton.vue'
 
 const props = withDefaults(defineProps<{ preview?: number }>(), { preview: 6 })
 
@@ -30,21 +31,22 @@ const previewList = computed(() => {
   <section>
     <div class="mb-3 flex items-baseline justify-between px-1">
       <h3 class="font-display text-xl text-[#f6e3bd]">Blasons</h3>
-      <span class="text-xs font-bold tabular-nums text-[#d9a441]">{{ rewards.unlockedCount }} / {{ rewards.achievements.length }}</span>
-    </div>
-
-    <AchievementGrid v-model:selected="selected" :achievements="previewList" class="xl:grid-cols-3" />
-    <AchievementDetail class="mt-4" :achievement="showAll ? null : selected" />
-
-    <div v-if="rewards.achievements.length > preview" class="mt-2 text-center">
+      <!-- tous les blasons : fenêtre « Mes blasons » -->
       <button
-        type="button"
-        class="rounded-xl border-b-4 border-black/70 bg-[#1f2a3a] px-4 py-2 text-xs font-black uppercase tracking-wider text-white shadow-[0_6px_14px_-4px_rgba(0,0,0,0.6)] transition hover:bg-[#26344a] active:translate-y-[3px] active:border-b"
+        v-if="rewards.loaded" type="button"
+        class="shrink-0 rounded-md px-2 py-1 text-xs font-bold uppercase tabular-nums tracking-wider text-[#d9a441] transition hover:bg-white/10"
+        :aria-label="`Voir tous les blasons (${rewards.unlockedCount} obtenus sur ${rewards.achievements.length})`"
         @click="showAll = true"
-      >
-        Voir tous les blasons ({{ rewards.achievements.length }})
-      </button>
+      >{{ rewards.unlockedCount }} / {{ rewards.achievements.length }} ›</button>
+      <VSkeleton v-else class="h-4 w-14" />
     </div>
+
+    <AchievementGrid v-if="rewards.loaded" v-model:selected="selected" :achievements="previewList" class="xl:grid-cols-3" />
+    <!-- chargement : blasons fantômes de la même taille (la page ne grandit pas à l'arrivée des données) -->
+    <div v-else class="grid grid-cols-3 gap-3 sm:grid-cols-6 xl:grid-cols-3" aria-busy="true" aria-label="Chargement des blasons">
+      <VSkeleton v-for="i in preview" :key="i" class="shield-sk mx-auto aspect-[5/6] w-full max-w-[84px]" />
+    </div>
+    <AchievementDetail class="mt-4" :achievement="showAll ? null : selected" />
 
     <AccountDialog :open="showAll" @close="showAll = false">
       <template #title>
@@ -61,3 +63,8 @@ const previewList = computed(() => {
     </AccountDialog>
   </section>
 </template>
+
+<style scoped>
+/* même silhouette que les blasons (AchievementShield) */
+.shield-sk { clip-path: polygon(0 0, 100% 0, 100% 62%, 50% 100%, 0 62%); }
+</style>

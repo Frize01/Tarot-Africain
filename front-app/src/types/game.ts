@@ -15,7 +15,7 @@ export interface MyStats {
   winRate: number
   bestWinStreak: number
   byGame: { slug: string; name: string; played: number; wins: number }[]
-  /** 5 dernières parties */
+  /** 4 dernières parties */
   recent: {
     roomId: string
     /** bilan de fin de partie disponible (absent pour les parties plus anciennes que le bilan) */

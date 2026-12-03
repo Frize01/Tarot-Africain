@@ -18,7 +18,7 @@ class StatsController extends Controller
         private readonly TitleService $titles,
     ) {}
 
-    /** Stats du joueur connecté (« Mon compte ») : totaux, par jeu, meilleure série, 5 dernières parties. */
+    /** Stats du joueur connecté (« Mon compte ») : totaux, par jeu, meilleure série, 4 dernières parties. */
     public function me(Request $request)
     {
         $userId = $request->user()->id;
@@ -29,7 +29,7 @@ class StatsController extends Controller
         $recent = GameResult::with('game:id,name,slug')
             ->where('user_id', $userId)
             ->orderByDesc('finished_at')->orderByDesc('id')
-            ->limit(5)
+            ->limit(4) // registre de l'Aperçu (même nombre que ses squelettes de chargement)
             ->get();
         $withSummary = GameSummary::whereIn('room_id', $recent->pluck('room_id'))->pluck('room_id')->flip();
 
