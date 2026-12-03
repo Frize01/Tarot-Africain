@@ -44,9 +44,9 @@ const isOpen = ref(true)
         <tbody>
           <tr v-for="row in data" :key="row.rank"
               class="hover:bg-orange-900/10 transition-colors group">
-            <td class="text-sm text-white/70">
-              {{ row.name }}
-              <TitleBadge :title="row.title" class="ml-1 text-[11px] text-orange-300/60" />
+            <td class="py-2 text-sm text-white/70">
+              <span class="block">{{ row.name }}</span>
+              <TitleBadge :title="row.title" class="block text-[11px] leading-tight text-orange-300/50" />
             </td>
             <td class="px-5 py-3 text-right font-mono text-xs text-orange-400/80">{{ row.games }}</td>
             <td class="px-5 py-3 text-right font-mono text-xs text-orange-400/80">{{ row.winRate }}</td>

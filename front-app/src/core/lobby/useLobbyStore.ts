@@ -37,6 +37,7 @@ export const useLobbyStore = defineStore('lobby', {
             id: u.id,
             firstname: u.firstname,
             lastname: u.lastname,
+            title: u.title ?? null,
             pivot: { is_host: u.isHost }
           }))
 
@@ -52,6 +53,7 @@ export const useLobbyStore = defineStore('lobby', {
               id: user.id,
               firstname: user.firstname,
               lastname: user.lastname,
+              title: user.title ?? null,
               pivot: { is_host: user.isHost }
             })
             toast.success(`${user.firstname} a rejoint le salon !`)

@@ -1,6 +1,7 @@
 <?php
 
 use Illuminate\Support\Facades\Broadcast;
+use App\Http\Resources\TitleResource;
 use App\Models\Room;
 
 Broadcast::channel('App.Models.User.{id}', function ($user, $id) {
@@ -39,5 +40,6 @@ Broadcast::channel('lobby.{roomId}', function ($user, $roomId) {
         // position : indispensable côté front pour ordonner les joueurs comme le back
         // (les index currentPlayerIndex/dealerIndex sont calculés sur les joueurs triés par position)
         'position' => (int) $member->pivot->position,
+        'title' => $user->activeTitle ? TitleResource::make($user->activeTitle)->resolve() : null,
     ];
 });
