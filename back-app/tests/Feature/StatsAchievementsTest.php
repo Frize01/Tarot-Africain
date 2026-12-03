@@ -7,6 +7,7 @@ use App\Game\Events\GameOver;
 use App\Game\Support\GameResults;
 use App\Games\TarotAfricain\Events\{AllPlayersAnnounced, CardPlayed, DealerSet, RoundScored, TrickResolved};
 use App\Models\{Game, PlayerStat, Room, User};
+use App\Rewards\{Condition, FinishedGame, RewardCatalog, RewardSet, Title};
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\{DB, Event};
 
@@ -79,9 +80,10 @@ it('attribue les succès aux joueurs inscrits seulement, avec leur titre', funct
 
     // l'écran de fin montre les succès obtenus pendant la partie
     as_($a);
-    $unlocked = collect($this->getJson("/api/rooms/{$room->id}/summary")->assertOk()->json('unlocked'));
+    $unlocked = collect($this->getJson("/api/rooms/{$room->id}/summary")->assertOk()->json('unlocked.achievements'));
     expect($unlocked->pluck('code')->sort()->values()->all())->toBe(['first_game', 'first_win', 'ta_thread', 'ta_zero'])
-        ->and($unlocked->firstWhere('code', 'ta_zero')['title'])->toBe('Amateur de zéros');
+        ->and($unlocked->firstWhere('code', 'ta_zero')['title']['label'])->toBe('Amateur de zéros')
+        ->and($unlocked->firstWhere('code', 'first_game')['title'])->toBeNull();
 
     // titres : on ne peut choisir qu'un titre obtenu
     $list    = $this->getJson('/api/me/achievements')->assertOk()->json();
@@ -95,7 +97,7 @@ it('attribue les succès aux joueurs inscrits seulement, avec leur titre', funct
 
     // le titre apparaît au classement
     $this->getJson('/api/games/tarot_africain/leaderboard')->assertOk()
-        ->assertJsonPath('0.name', $a->firstname)->assertJsonPath('0.title', 'Amateur de zéros');
+        ->assertJsonPath('0.name', $a->firstname)->assertJsonPath('0.title.label', 'Amateur de zéros');
 
     $this->putJson('/api/me/title', ['title_id' => null])->assertOk();
     expect($a->fresh()->active_title_id)->toBeNull();
@@ -147,9 +149,9 @@ it('reconstruit les compteurs et les succès à partir de l\'historique (stats:r
 });
 
 /** Titres seuls (sans succès) pour les tests : condition chiffrée, attribution à la main, secret. */
-class StandaloneTitlesForTest implements \App\Achievements\AchievementSet
+class StandaloneTitlesForTest implements RewardSet
 {
-    public function definitions(): array
+    public function achievements(): array
     {
         return [];
     }
@@ -157,25 +159,44 @@ class StandaloneTitlesForTest implements \App\Achievements\AchievementSet
     public function titles(): array
     {
         return [
-            ['code' => 't_double', 'label' => 'Doublé', 'description' => 'Gagner 2 parties de Tarot',
-                'goal' => 2, 'progress' => fn (\App\Achievements\PlayerStatsView $s) => $s->game('tarot_africain', 'wins')],
-            ['code' => 't_pioneer', 'label' => 'Pionnier', 'description' => 'Joueur de la première heure'],
-            ['code' => 't_secret', 'label' => 'Ombre', 'hidden' => true,
-                'check' => fn (\App\Achievements\FinishedGame $g) => $g->players >= 5],
+            Title::make('t_double', 'Doublé')->description('Gagner 2 parties de Tarot')
+                ->when(Condition::gameTotal('tarot_africain', 'wins', 2)),
+            Title::make('t_pioneer', 'Pionnier')->description('Joueur de la première heure')->manual(),
+            Title::make('t_secret', 'Ombre')->hidden()
+                ->when(Condition::onGame(fn (FinishedGame $g) => $g->players >= 5)),
         ];
     }
 }
 
+it('refuse un catalogue où un code est déclaré deux fois', function () {
+    config(['games.rewards.tarot_africain' => DuplicateCodesForTest::class]);
+    expect(fn () => app(RewardCatalog::class)->titles())->toThrow(LogicException::class, 'regular');
+});
+
+/** Un titre seul qui reprend le code du titre d'un succès commun. */
+class DuplicateCodesForTest implements RewardSet
+{
+    public function achievements(): array
+    {
+        return [];
+    }
+
+    public function titles(): array
+    {
+        return [Title::make('regular', 'Doublon')];
+    }
+}
+
 it('gère les titres sans succès : par condition, attribués à la main, secrets', function () {
-    config(['games.achievements.tarot_africain' => StandaloneTitlesForTest::class]);
+    config(['games.rewards.tarot_africain' => StandaloneTitlesForTest::class]);
     [$a, $b] = makeUsers(2);
 
     finishGameFor([p($a, true), p($b, false)]);
     $room = finishGameFor([p($a, true), p($b, false)]); // 2e victoire → « Doublé »
 
     as_($a);
-    $unlocked = collect($this->getJson("/api/rooms/{$room->id}/summary")->assertOk()->json('unlocked'));
-    expect($unlocked->firstWhere('code', 't_double')['title'])->toBe('Doublé');
+    $unlocked = collect($this->getJson("/api/rooms/{$room->id}/summary")->assertOk()->json('unlocked.titles'));
+    expect($unlocked->firstWhere('code', 't_double')['label'])->toBe('Doublé');
 
     $titles = collect($this->getJson('/api/me/achievements')->assertOk()->json('titles'))->keyBy('label');
     expect($titles['Doublé']['earned'])->toBeTrue()

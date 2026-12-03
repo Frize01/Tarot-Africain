@@ -4,6 +4,8 @@ namespace App\Providers;
 
 use App\Game\GameRegistry;
 use App\Game\Support\{GameLock, GameResults, GameStateStore, Presence, TurnTimer, Votes};
+use App\Rewards\RewardCatalog;
+use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -20,6 +22,7 @@ class AppServiceProvider extends ServiceProvider
         TurnTimer::class      => TurnTimer::class,
         GameResults::class    => GameResults::class,
         Votes::class          => Votes::class,
+        RewardCatalog::class  => RewardCatalog::class, // catalogue lu une fois par requête
     ];
 
     public function register(): void
@@ -29,6 +32,7 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
-        //
+        // API Resources renvoyées telles quelles (pas d'enveloppe { data: … })
+        JsonResource::withoutWrapping();
     }
 }

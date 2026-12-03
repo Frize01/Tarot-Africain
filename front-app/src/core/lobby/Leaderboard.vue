@@ -2,6 +2,7 @@
 import { ref } from 'vue'
 
 import type { LeaderboardRow } from '@/types/game'
+import { TitleBadge } from '@/rewards'
 
 defineProps<{
   data: LeaderboardRow[]
@@ -45,7 +46,7 @@ const isOpen = ref(true)
               class="hover:bg-orange-900/10 transition-colors group">
             <td class="text-sm text-white/70">
               {{ row.name }}
-              <span v-if="row.title" class="ml-1 text-[11px] italic text-orange-300/60">« {{ row.title }} »</span>
+              <TitleBadge :title="row.title" class="ml-1 text-[11px] text-orange-300/60" />
             </td>
             <td class="px-5 py-3 text-right font-mono text-xs text-orange-400/80">{{ row.games }}</td>
             <td class="px-5 py-3 text-right font-mono text-xs text-orange-400/80">{{ row.winRate }}</td>

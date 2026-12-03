@@ -4,7 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Room;
 use App\Enums\RoomStatus;
-use App\Achievements\AchievementService;
+use App\Rewards\PlayerRewards;
 use App\Game\GameRegistry;
 use App\Game\Events\GameStarted;
 use App\Game\Events\PlayerPresenceChanged;
@@ -292,7 +292,7 @@ class RoomController extends Controller
             ->mapWithKeys(fn ($p) => [(string) $p->id => (int) $p->pivot->position])->all();
 
         // succès obtenus pendant cette partie par le joueur qui demande
-        $data['unlocked'] = app(AchievementService::class)->unlockedIn($room->id, $request->user()->id);
+        $data['unlocked'] = app(PlayerRewards::class)->unlockedIn($room->id, $request->user());
 
         return response()->json($data);
     }

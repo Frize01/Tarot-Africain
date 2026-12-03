@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Achievements;
+namespace App\Rewards;
 
 use App\Models\PlayerStat;
 use Illuminate\Support\Collection;

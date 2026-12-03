@@ -3,7 +3,7 @@
 // Administration des titres (/api/admin/titles), réservée aux admins.
 // Helpers (makeUsers, as_…) : TarotGameFlowTest.php
 
-use App\Achievements\AchievementService;
+use App\Rewards\RewardCatalog;
 use App\Models\{Game, Title, User};
 use Illuminate\Foundation\Testing\RefreshDatabase;
 
@@ -44,7 +44,7 @@ it('modifie le texte d\'un titre du code sans que la synchronisation l\'écrase,
     $this->patchJson("/api/admin/titles/{$id}", ['label' => 'Pilier du comptoir', 'hidden' => false])
         ->assertOk()->assertJsonPath('edited', true);
 
-    app(AchievementService::class)->sync(); // ex. déploiement suivant
+    app(RewardCatalog::class)->sync(); // ex. déploiement suivant
     expect(Title::find($id)->label)->toBe('Pilier du comptoir');
 
     $this->postJson("/api/admin/titles/{$id}/reset")->assertOk()

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /** Détail du blason sélectionné : comment l'obtenir, date d'obtention ou progression. */
-import type { Achievement } from '@/types/game'
+import type { Achievement } from '../types'
 
 defineProps<{ achievement: Achievement | null }>()
 

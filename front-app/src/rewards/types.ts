@@ -1,0 +1,45 @@
+/**
+ * Succès (blasons) et titres, au format renvoyé par l'API (App\Http\Resources\AchievementResource /
+ * TitleResource) : le même partout (Mon compte, classement, écran de fin).
+ */
+
+/** Titre affiché sous un pseudo. Les champs « joueur » ne sont présents que dans mes titres. */
+export interface Title {
+  id: number
+  code: string
+  label: string
+  /** mes titres seulement : obtenu ? */
+  earned?: boolean
+  earnedAt?: string | null
+  /** mes titres seulement : comment l'obtenir (rédigé par l'API) */
+  hint?: string | null
+}
+
+export interface Achievement {
+  code: string
+  label: string
+  description: string
+  icon: string | null
+  hidden: boolean
+  /** null = commun à tous les jeux */
+  game?: { slug: string; name: string } | null
+  earnedAt?: string | null
+  /** objectif chiffré pas encore atteint */
+  progress?: { current: number; goal: number } | null
+  /** titre débloqué avec ce succès (écran de fin) */
+  title?: Title | null
+}
+
+/** Mes succès et titres (GET /api/me/achievements) */
+export interface MyRewards {
+  achievements: Achievement[]
+  titles: Title[]
+  activeTitleId: number | null
+}
+
+/** Obtenus pendant une partie (bilan de fin : unlocked) */
+export interface UnlockedInGame {
+  achievements: Achievement[]
+  /** titres seuls, sans succès */
+  titles: Title[]
+}

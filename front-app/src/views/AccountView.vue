@@ -1,16 +1,14 @@
 <script setup lang="ts">
-import { computed, ref, watch, onMounted, onUnmounted } from 'vue'
+import { computed, ref, watch, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAuth } from '@/composables/useAuth'
 import { useViewPreference } from '@/composables/useViewPreference'
 import apiMethods from '@/api/appApi'
-import type { Achievement, MyAchievements, MyStats } from '@/types/game'
+import type { MyStats } from '@/types/game'
 import { useToast } from 'vue-toastification'
 
 import AppNavbar from '@/components/AppNavbar.vue'
-import AchievementShield from '@/components/account/AchievementShield.vue'
-import AchievementDetail from '@/components/account/AchievementDetail.vue'
-import AccountDialog from '@/components/account/AccountDialog.vue'
+import { AchievementShowcase, TitlePicker, useMyRewards } from '@/rewards'
 import GamesTab from '@/components/account/GamesTab.vue'
 import GameSummaryDialog, { type SummaryTarget } from '@/components/account/GameSummaryDialog.vue'
 import '@/components/account/theme.css'
@@ -29,12 +27,14 @@ const is3D = computed({
 })
 const router = useRouter()
 const toast = useToast()
+// succès (blasons) et titres : module @/rewards
+const rewards = useMyRewards()
 
 onMounted(() => {
   if (!isLoggedIn.value) return router.replace('/auth')
   if (isGuest.value) return router.replace('/')
   loadStats()
-  loadAchievements()
+  rewards.load()
 })
 
 /* ───────── Identité ───────── */
@@ -148,72 +148,6 @@ const recentGames = computed(() =>
 const summaryTarget = ref<SummaryTarget | null>(null)
 const myId = computed(() => String(user.value?.id ?? ''))
 
-/* ───────── Succès (blasons) et titres (GET /api/me/achievements) ───────── */
-const mine = ref<MyAchievements | null>(null)
-async function loadAchievements() {
-  const res = await apiMethods.getMyAchievements()
-  if (res.success) mine.value = res.data
-}
-const achievements = computed(() => mine.value?.achievements ?? [])
-const unlockedCount = computed(() => achievements.value.filter((a) => a.earnedAt).length)
-const selectedAchievement = ref<Achievement | null>(null)
-const selectAchievement = (a: Achievement) =>
-  (selectedAchievement.value = selectedAchievement.value?.code === a.code ? null : a)
-
-// Aperçu : 6 blasons (les derniers obtenus, puis les plus avancés) ; le reste dans « Voir tout »
-const PREVIEW_ACHIEVEMENTS = 6
-const previewAchievements = computed(() => {
-  const ratio = (a: Achievement) => (a.progress ? a.progress.current / a.progress.goal : 0)
-  const earned = achievements.value.filter((a) => a.earnedAt)
-    .sort((a, b) => String(b.earnedAt).localeCompare(String(a.earnedAt)))
-  const locked = achievements.value.filter((a) => !a.earnedAt).sort((a, b) => ratio(b) - ratio(a))
-  return [...earned, ...locked].slice(0, PREVIEW_ACHIEVEMENTS)
-})
-
-const titles = computed(() => mine.value?.titles ?? [])
-const activeTitle = computed(() => titles.value.find((t) => t.id === mine.value?.activeTitleId)?.label ?? null)
-// Bulle de choix du titre, ouverte depuis le libellé sous le pseudo : titres obtenus d'abord
-const titleMenu = ref(false)
-const titleMenuEl = ref<HTMLElement>()
-const sortedTitles = computed(() => [...titles.value].sort((a, b) => Number(b.earned) - Number(a.earned)))
-const earnedTitles = computed(() => titles.value.filter((t) => t.earned).length)
-async function pickTitle(id: number | null) {
-  await chooseTitle(id)
-  titleMenu.value = false
-}
-// clic en dehors de la bulle : elle se ferme
-function onPointerDown(e: PointerEvent) {
-  if (titleMenu.value && !titleMenuEl.value?.contains(e.target as Node)) titleMenu.value = false
-}
-
-/* ───────── « Voir tout » : fenêtre avec tous les blasons ───────── */
-const allAchievements = ref(false)
-function onKeydown(e: KeyboardEvent) {
-  if (e.key === 'Escape') titleMenu.value = false
-}
-window.addEventListener('keydown', onKeydown)
-document.addEventListener('pointerdown', onPointerDown)
-onUnmounted(() => {
-  window.removeEventListener('keydown', onKeydown)
-  document.removeEventListener('pointerdown', onPointerDown)
-})
-const savingTitle = ref(false)
-async function chooseTitle(id: number | null) {
-  if (savingTitle.value || id === (mine.value?.activeTitleId ?? null)) return
-  savingTitle.value = true
-  try {
-    const res = await apiMethods.setMyTitle(id)
-    if (res.success) {
-      mine.value = res.data
-      toast.success(id === null ? 'Titre retiré' : 'Titre mis à jour ✅')
-    } else {
-      toast.error(res.message || 'Impossible de changer de titre')
-    }
-  } finally {
-    savingTitle.value = false
-  }
-}
-
 const fmt = (n: number) => n.toLocaleString('fr-FR')
 
 /* ───────── Navigation (onglets + pastille glissante) ───────── */
@@ -308,50 +242,7 @@ const btnNight = 'rounded-xl border-b-4 border-black/70 bg-[#1f2a3a] px-6 py-3 t
 
             <h1 :class="display" class="mt-3 w-full truncate text-center text-2xl leading-tight sm:text-3xl">{{ fullName }}</h1>
             <!-- titre : un clic ouvre la bulle pour le choisir -->
-            <div ref="titleMenuEl" class="relative">
-              <button
-                type="button"
-                class="inline-flex items-center gap-1 text-sm italic text-[#7a5530] underline-offset-4 transition hover:text-[#8a2f22] hover:underline"
-                :aria-expanded="titleMenu" aria-haspopup="true" aria-controls="title-menu"
-                title="Choisir mon titre"
-                @click="titleMenu = !titleMenu"
-              >
-                {{ activeTitle ?? 'Sans titre' }}
-                <svg viewBox="0 0 24 24" class="h-3 w-3 transition" :class="titleMenu ? 'rotate-180' : ''" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
-              </button>
-
-              <Transition name="bubble">
-                <div
-                  v-if="titleMenu" id="title-menu"
-                  class="title-bubble absolute left-1/2 top-full z-30 mt-3 w-60 -translate-x-1/2 rounded-xl border-2 border-[#b5823f] bg-[#1a2433] p-1.5 text-left not-italic text-[#f6e3bd] shadow-[0_18px_30px_-10px_rgba(0,0,0,0.8)]"
-                  role="radiogroup" aria-label="Mon titre"
-                >
-                  <p class="px-2 pb-1.5 pt-1 text-[10px] font-bold uppercase tracking-[0.16em] text-[#d9a441]">
-                    Mon titre <span class="tabular-nums">· {{ earnedTitles }} / {{ titles.length }}</span>
-                  </p>
-                  <div class="max-h-60 overflow-y-auto">
-                    <button
-                      v-for="t in [{ id: null, label: 'Sans titre', earned: true, hint: null }, ...sortedTitles]" :key="t.id ?? 'none'"
-                      type="button" role="radio"
-                      :aria-checked="(mine?.activeTitleId ?? null) === t.id" :disabled="!t.earned || savingTitle"
-                      class="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-sm transition disabled:cursor-not-allowed"
-                      :class="(mine?.activeTitleId ?? null) === t.id
-                        ? 'bg-[#f2a65a]/15 font-bold text-[#f6c27f]'
-                        : t.earned ? 'hover:bg-white/10' : 'text-[#5d6f84]'"
-                      @click="pickTitle(t.id)"
-                    >
-                      <span class="w-4 shrink-0 text-center text-xs" aria-hidden="true">
-                        {{ (mine?.activeTitleId ?? null) === t.id ? '✓' : t.earned ? '' : '' }}
-                      </span>
-                      <span class="min-w-0">
-                        <span class="block truncate" :class="t.id === null ? 'italic' : ''">{{ t.label }}</span>
-                        <span v-if="!t.earned && t.hint" class="block truncate text-[11px]">{{ t.hint }}</span>
-                      </span>
-                    </button>
-                  </div>
-                </div>
-              </Transition>
-            </div>
+            <TitlePicker />
 
             <div class="my-3 flex w-full items-center gap-2 text-[#b5823f]" aria-hidden="true">
               <span class="h-px flex-1 bg-current" /><span class="text-xs">♦</span><span class="h-px flex-1 bg-current" />
@@ -469,28 +360,7 @@ const btnNight = 'rounded-xl border-b-4 border-black/70 bg-[#1f2a3a] px-6 py-3 t
               </section>
 
               <!-- Blasons -->
-              <section class="xl:col-span-2">
-                <div class="mb-3 flex items-baseline justify-between px-1">
-                  <h3 :class="display" class="text-xl text-[#f6e3bd]">Blasons</h3>
-                  <span class="text-xs font-bold tabular-nums text-[#d9a441]">{{ unlockedCount }} / {{ achievements.length }}</span>
-                </div>
-
-                <div class="grid grid-cols-3 gap-3 sm:grid-cols-6 xl:grid-cols-3">
-                  <AchievementShield
-                    v-for="a in previewAchievements" :key="a.code"
-                    :achievement="a" :selected="selectedAchievement?.code === a.code"
-                    @select="selectAchievement(a)"
-                  />
-                </div>
-
-                <AchievementDetail class="mt-4" :achievement="allAchievements ? null : selectedAchievement" />
-
-                <div v-if="achievements.length > PREVIEW_ACHIEVEMENTS" class="mt-2 text-center">
-                  <button :class="btnNight" class="!px-4 !py-2 !text-xs" @click="allAchievements = true">
-                    Voir tous les blasons ({{ achievements.length }})
-                  </button>
-                </div>
-              </section>
+              <AchievementShowcase class="xl:col-span-2" />
             </div>
 
             <!-- ───── Parties ───── -->
@@ -594,27 +464,6 @@ const btnNight = 'rounded-xl border-b-4 border-black/70 bg-[#1f2a3a] px-6 py-3 t
     </div>
   </main>
 
-  <!-- ═════════ « Voir tout » : tous les blasons ═════════ -->
-  <AccountDialog :open="allAchievements" @close="allAchievements = false">
-    <template #title>
-      Mes blasons
-      <span class="ml-1 align-middle font-sans text-sm font-bold tabular-nums text-[#d9a441]">{{ unlockedCount }} / {{ achievements.length }}</span>
-    </template>
-
-    <div class="grid grid-cols-3 gap-3 sm:grid-cols-6">
-      <AchievementShield
-        v-for="a in achievements" :key="a.code"
-        :achievement="a" :selected="selectedAchievement?.code === a.code"
-        @select="selectAchievement(a)"
-      />
-    </div>
-
-    <!-- détail du blason sélectionné, toujours visible en bas -->
-    <template #footer>
-      <AchievementDetail class="border-t border-white/10 px-4 py-3 sm:px-6" :achievement="selectedAchievement" />
-    </template>
-  </AccountDialog>
-
   <!-- ═════════ Bilan d'une partie du registre ═════════ -->
   <GameSummaryDialog :target="summaryTarget" :my-id="myId" @close="summaryTarget = null" />
 </template>
@@ -625,13 +474,4 @@ const btnNight = 'rounded-xl border-b-4 border-black/70 bg-[#1f2a3a] px-6 py-3 t
   background: linear-gradient(145deg, #f8d594, #b5823f 45%, #6e4219);
   box-shadow: 0 30px 50px -18px rgba(0, 0, 0, 0.85), 0 0 0 1px rgba(0, 0, 0, 0.4);
 }
-
-/* Bulle du titre : pointe vers le libellé, s'ouvre en glissant */
-.title-bubble::before {
-  content: ''; position: absolute; left: 50%; top: -8px; width: 14px; height: 14px;
-  transform: translateX(-50%) rotate(45deg);
-  background: #1a2433; border-left: 2px solid #b5823f; border-top: 2px solid #b5823f;
-}
-.bubble-enter-active, .bubble-leave-active { transition: opacity 0.18s ease, transform 0.18s ease; }
-.bubble-enter-from, .bubble-leave-to { opacity: 0; transform: translate(-50%, -6px); }
 </style>

@@ -1,3 +1,5 @@
+import type { Title } from '@/rewards'
+
 /** Jeu tel que renvoyé par l'API (/api/games, /api/games/{id}). */
 export interface GameTag {
   id: number
@@ -67,40 +69,12 @@ export interface MyGamesOverview {
   highlights: { key: string; label: string; value: string; hint?: string | null }[]
 }
 
-/** Succès du joueur (GET /api/me/achievements) ; un succès secret non obtenu reste masqué */
-export interface Achievement {
-  code: string
-  label: string
-  description: string
-  icon: string | null
-  hidden: boolean
-  /** null = commun à tous les jeux */
-  game: { slug: string; name: string } | null
-  earnedAt: string | null
-  /** objectif chiffré pas encore atteint */
-  progress: { current: number; goal: number } | null
-}
-
-export interface PlayerTitle {
-  id: number
-  label: string
-  earned: boolean
-  /** comment l'obtenir (rédigé par l'API) */
-  hint: string | null
-}
-
-export interface MyAchievements {
-  achievements: Achievement[]
-  titles: PlayerTitle[]
-  activeTitleId: number | null
-}
-
 /** Ligne du classement d'un jeu (GET /api/games/{slug}/leaderboard) */
 export interface LeaderboardRow {
   rank: number
   name: string
   /** titre choisi par le joueur */
-  title: string | null
+  title: Title | null
   games: number
   wins: number
   winRate: string

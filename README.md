@@ -19,39 +19,47 @@ et termine par quelques vérifications.
 - Retour au front précédent : `cd /opt/tarot-africain/front-app && rm -rf dist && mv dist-old dist`
 - Caddy n'a pas besoin d'être redémarré.
 
-## Ajouter un succès (et son titre)
+## Succès et titres
 
-Tout se fait dans le code, la base se met à jour toute seule :
+Tout est dans [app/Rewards/](back-app/app/Rewards/) (API) et [src/rewards/](front-app/src/rewards/) (front).
+Le **code** déclare les conditions, la base se met à jour toute seule ; le **texte** des titres et
+l'**attribution à la main** se gèrent dans l'administration.
 
-1. Ajouter une entrée dans [GeneralAchievements.php](back-app/app/Achievements/GeneralAchievements.php) (tous les jeux)
-   ou dans la classe du jeu, ex. [TarotAchievements.php](back-app/app/Games/TarotAfricain/TarotAchievements.php) :
-
-   ```php
-   [
-       'code' => 'ta_tricks_500', 'icon' => '🏰', 'label' => 'Château de plis',
-       'description' => 'Remporter 500 plis',
-       'goal' => 500, 'progress' => $counter('tricksWon'),   // objectif chiffré (compteurs player_stats)
-       // ou : 'check' => fn (FinishedGame $g) => $g->isWinner && …, // condition sur une partie
-       'title' => 'Le Bâtisseur',                             // optionnel : titre débloqué
-       // 'hidden' => true,                                   // optionnel : succès secret
-   ],
-   ```
-
-   `code` est unique et ne doit plus changer une fois en prod ; le reste peut être modifié à tout moment.
-2. Besoin d'une nouvelle statistique ? La calculer dans [TarotSummary.php](back-app/app/Games/TarotAfricain/TarotSummary.php)
-   (`$stats`), et l'ajouter à `'counters'` si elle doit se cumuler d'une partie à l'autre.
-3. Déployer. Optionnel, pour l'attribuer aux joueurs qui le méritent déjà :
-   `docker exec tarot-backend-prod php artisan stats:rebuild`
-
-**Titre sans succès** : dans la méthode `titles()` de la même classe.
+**Ajouter un succès** : dans [GeneralRewards.php](back-app/app/Rewards/GeneralRewards.php) (tous les jeux)
+ou dans la liste du jeu, ex. [TarotRewards.php](back-app/app/Games/TarotAfricain/TarotRewards.php) :
 
 ```php
-['code' => 'pioneer', 'label' => 'Pionnier', 'description' => 'Joueur de la première heure'],
+Achievement::make('ta_tricks_500', 'Château de plis')->icon('🏰')
+    ->description('Remporter 500 plis')
+    ->when(Condition::counter('tarot_africain', 'tricksWon', 500))   // objectif chiffré
+    ->unlocks(Title::make('ta_tricks_500', 'Le Bâtisseur')),          // optionnel : titre débloqué
 ```
 
-Avec `goal` + `progress` ou `check` (comme un succès), il s'obtient tout seul ; sans condition, il s'attribue à la main
-depuis l'administration (ci-dessous), ou en ligne de commande :
-`php artisan titles:grant joueur@mail.fr pioneer` (et `titles:revoke` pour le retirer).
+- Conditions ([Condition.php](back-app/app/Rewards/Condition.php)) : `total('wins', 25)`, `bestStreak(3)`,
+  `gameTotal($jeu, 'wins', 10)`, `counter($jeu, 'tricksWon', 500)`, `onGame(fn (FinishedGame $g) => …)`
+  (sur la partie qui vient de finir), `manual()` (à la main).
+- `->hidden()` : succès secret (son titre aussi).
+- `code` est unique et ne doit plus changer une fois en prod ; le reste peut changer.
+- Nouvelle statistique ? La calculer dans [TarotSummary.php](back-app/app/Games/TarotAfricain/TarotSummary.php)
+  (`$stats`), et l'ajouter à `'counters'` si elle doit se cumuler d'une partie à l'autre.
+- Après déploiement, optionnel, pour l'attribuer à ceux qui le méritent déjà :
+  `docker exec tarot-backend-prod php artisan stats:rebuild`
+
+**Titre sans succès** : dans `titles()` de la même classe.
+
+```php
+Title::make('pioneer', 'Pionnier')->description('Joueur de la première heure')->manual(),
+Title::make('double', 'Doublé')->when(Condition::gameTotal('tarot_africain', 'wins', 2)),
+```
+
+À la main : depuis l'administration, ou `php artisan titles:grant joueur@mail.fr pioneer` (`titles:revoke` pour le retirer).
+
+**Nouveau jeu** : une classe qui implémente `RewardSet`, déclarée dans `config/games.php` (`'rewards'`).
+
+**Front** : tout s'importe depuis `@/rewards` — `useMyRewards()` (mes succès / titres, changer de titre),
+`TitleBadge` (un titre sous un pseudo), `TitlePicker` (choix du titre), `AchievementShowcase` (aperçu + « voir tout »),
+`AchievementGrid`, `UnlockedRewards` (écran de fin). L'API renvoie partout le même format
+(`TitleResource`, `AchievementResource`).
 
 ## Administration (`/admin`)
 
