@@ -45,11 +45,11 @@ const is = {
 
 <template>
   <header class="absolute right-0 top-0 z-50 p-2.5 sm:p-4">
-    <nav class="flex items-stretch" aria-label="Navigation principale">
+    <nav class="nav-plate flex items-stretch" aria-label="Navigation principale">
       <!-- icône du joueur (cadre doré) : mène à « Mon compte » -->
       <RouterLink
         :to="isMember ? '/account' : '/auth'"
-        class="emblem group relative z-10 block aspect-square h-[66px] shrink-0 rounded-lg p-[3px] sm:h-[74px]"
+        class="emblem group relative z-10 block aspect-square h-[76px] shrink-0 rounded-lg p-[3px] sm:h-[86px]"
         :aria-label="isMember ? 'Mon compte' : 'Se connecter'"
       >
         <span class="block h-full w-full overflow-hidden rounded-[6px] border border-[#b5823f] bg-[radial-gradient(circle_at_50%_35%,#2b3a4f,#111924_75%)]">
@@ -59,7 +59,7 @@ const is = {
 
       <div class="flex min-w-0 flex-col justify-between">
         <!-- prénom + titre -->
-        <p class="acc-bg name-bar flex h-[26px] min-w-0 items-center gap-1.5 px-2.5 text-sm sm:h-[28px]">
+        <p class="acc-bg name-bar flex h-[30px] min-w-0 items-center gap-1.5 px-2.5 text-[15px] sm:h-[32px] sm:text-base">
           <template v-if="isLoggedIn">
             <span class="font-display truncate text-[#f6e3bd]">{{ user?.firstname }}</span>
             <span v-if="isGuest" class="shrink-0 rounded bg-black/30 px-1.5 text-[10px] font-bold uppercase tracking-wide text-[#f6c27f]">Invité</span>
@@ -96,16 +96,20 @@ const is = {
 .acc-bg {
   background: var(--color-base-200);
 }
-/* Barre du nom : s'étend jusqu'au coin haut droit de la dernière tuile
-   (tuiles en skewX(-10deg) : le haut dépasse de tan(10°) × demi-hauteur, ≈ 2,8 px en h-8, 3,2 px en h-9) */
-/* … et file à gauche sous l'emblème, comme la première tuile (12 px, compensés dans le padding) */
+/* Tuiles : taille et inclinaison communes (NavTile les lit), pour que la barre du nom s'aligne dessus */
+.nav-plate {
+  --nav-tile: 40px;
+  --nav-skew: 15deg;
+}
+@media (min-width: 640px) {
+  .nav-plate { --nav-tile: 46px; }
+}
+/* Barre du nom : s'étend jusqu'au coin haut droit de la dernière tuile (le haut d'une tuile inclinée
+   dépasse de tan(angle) × demi-hauteur), et file à gauche sous l'emblème (12 px, compensés dans le padding) */
 .name-bar {
   margin-left: -12px;
   padding-left: calc(0.625rem + 12px);
-  margin-right: calc(-1 * tan(10deg) * 16px);
-}
-@media (min-width: 640px) {
-  .name-bar { margin-right: calc(-1 * tan(10deg) * 18px); }
+  margin-right: calc(-1 * tan(var(--nav-skew)) * var(--nav-tile) / 2);
 }
 /* Liseré doré de l'emblème + ombre de carte posée */
 .emblem {

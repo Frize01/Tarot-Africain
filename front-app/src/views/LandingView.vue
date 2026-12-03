@@ -188,7 +188,7 @@ onMounted(() => {
 
 .resume-bubble {
   position: fixed;
-  top: 5.6rem;      /* sous la plaque du joueur (navbar) */
+  top: 6.4rem;      /* sous la plaque du joueur (navbar) */
   right: 0.625rem;
   z-index: 50;
   padding: 0.85rem 1.6rem 0.85rem 1.1rem;

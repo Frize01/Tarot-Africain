@@ -33,13 +33,13 @@ defineEmits<{ click: [] }>()
 
   <component
     :is="to ? RouterLink : 'button'" :to="to" :type="to ? undefined : 'button'" :disabled="disabled"
-    class="nav-tile group relative grid h-8 w-8 place-items-center sm:h-9 sm:w-9"
+    class="nav-tile group relative grid place-items-center"
     :class="{ 'is-active': active }"
     :style="{ '--clr': color ?? navColors[icon] }"
     :aria-label="label" :aria-current="active ? 'page' : undefined"
     @click="!to && $emit('click')"
   >
-    <svg viewBox="0 0 24 24" class="nav-icon h-[18px] w-[18px] sm:h-5 sm:w-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <svg viewBox="0 0 24 24" class="nav-icon h-[21px] w-[21px] sm:h-6 sm:w-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
       <path v-for="(d, i) in navIcons[icon]" :key="i" :d="d" />
     </svg>
     <span class="nav-tip pointer-events-none absolute right-0 top-full z-10 mt-2 whitespace-nowrap rounded-md border border-[#b5823f] bg-[#1a2433] px-2 py-1 text-[11px] font-bold text-[#f6e3bd] opacity-0 shadow-lg transition group-hover:opacity-100 group-focus-visible:opacity-100" aria-hidden="true">
@@ -50,6 +50,12 @@ defineEmits<{ click: [] }>()
 
 <style scoped>
 .nav-tile {
+  /* taille et inclinaison : réglées par la navbar (--nav-tile, --nav-skew), pour que la barre du nom suive ;
+     --lean = décalage du haut (et du bas) dû à l'inclinaison = tan(angle) × demi-hauteur */
+  --size: var(--nav-tile, 40px);
+  --lean: calc(tan(var(--nav-skew, 15deg)) * var(--size) / 2);
+  width: var(--size);
+  height: var(--size);
   position: relative;
   border: none;
   color: #f6e3bd;
@@ -60,7 +66,7 @@ defineEmits<{ click: [] }>()
   position: absolute;
   inset: 0;
   z-index: -1;
-  transform: skewX(-10deg);
+  transform: skewX(calc(-1 * var(--nav-skew, 15deg)));
   background: var(--color-base-200);
   transition: background .25s;
 }
@@ -90,10 +96,10 @@ defineEmits<{ click: [] }>()
 :root[data-reduced-motion] .nav-tile::before { transition: none; }
 
 .nav-tile.is-first::before {
-  inset: 0 -3px 0 -12px;
+  inset: 0 calc(-1 * var(--lean)) 0 -12px;
   transform: none;
   /* la partie sous l'emblème (12 px à gauche) s'arrête avant son coin arrondi du bas */
-  clip-path: polygon(0 0, 100% 0, calc(100% - 6px) 100%, 12px 100%, 12px calc(100% - 12px), 0 calc(100% - 12px));
+  clip-path: polygon(0 0, 100% 0, calc(100% - 2 * var(--lean)) 100%, 12px 100%, 12px calc(100% - 12px), 0 calc(100% - 12px));
 }
 /* sélectionnée : elle grandit vers le haut et la gauche (sous l'emblème), pas vers le bas,
    sinon le fond dépasse sous le coin arrondi de l'emblème */
