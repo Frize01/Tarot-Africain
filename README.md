@@ -21,59 +21,28 @@ et termine par quelques vérifications.
 
 ## Succès et titres
 
-Tout est dans [app/Rewards/](back-app/app/Rewards/) (API) et [src/rewards/](front-app/src/rewards/) (front).
-Le **code** déclare les conditions, la base se met à jour toute seule ; le **texte** des titres et
-l'**attribution à la main** se gèrent dans l'administration.
-
-**Ajouter un succès** : dans [GeneralRewards.php](back-app/app/Rewards/GeneralRewards.php) (tous les jeux)
-ou dans la liste du jeu, ex. [TarotRewards.php](back-app/app/Games/TarotAfricain/TarotRewards.php) :
+Dans [GeneralRewards.php](back-app/app/Rewards/GeneralRewards.php) (tous les jeux) ou
+[TarotRewards.php](back-app/app/Games/TarotAfricain/TarotRewards.php) :
 
 ```php
+// succès (+ titre optionnel)
 Achievement::make('ta_tricks_500', 'Château de plis')->icon('🏰')
     ->description('Remporter 500 plis')
-    ->when(Condition::counter('tarot_africain', 'tricksWon', 500))   // objectif chiffré
-    ->unlocks(Title::make('ta_tricks_500', 'Le Bâtisseur')),          // optionnel : titre débloqué
-```
+    ->when(Condition::counter('tarot_africain', 'tricksWon', 500))
+    ->unlocks(Title::make('ta_tricks_500', 'Le Bâtisseur')),
 
-- Conditions ([Condition.php](back-app/app/Rewards/Condition.php)) : `total('wins', 25)`, `bestStreak(3)`,
-  `gameTotal($jeu, 'wins', 10)`, `counter($jeu, 'tricksWon', 500)`, `onGame(fn (FinishedGame $g) => …)`
-  (sur la partie qui vient de finir), `manual()` (à la main).
-- `->hidden()` : succès secret (son titre aussi).
-- `code` est unique et ne doit plus changer une fois en prod ; le reste peut changer.
-- Nouvelle statistique ? La calculer dans [TarotSummary.php](back-app/app/Games/TarotAfricain/TarotSummary.php)
-  (`$stats`), et l'ajouter à `'counters'` si elle doit se cumuler d'une partie à l'autre.
-- Après déploiement, optionnel, pour l'attribuer à ceux qui le méritent déjà :
-  `docker exec tarot-backend-prod php artisan stats:rebuild`
-
-**Titre sans succès** : dans `titles()` de la même classe.
-
-```php
+// titre seul, dans titles()
 Title::make('pioneer', 'Pionnier')->description('Joueur de la première heure')->manual(),
-Title::make('double', 'Doublé')->when(Condition::gameTotal('tarot_africain', 'wins', 2)),
 ```
 
-À la main : depuis l'administration, ou `php artisan titles:grant joueur@mail.fr pioneer` (`titles:revoke` pour le retirer).
-
-**Nouveau jeu** : une classe qui implémente `RewardSet`, déclarée dans `config/games.php` (`'rewards'`).
-
-**Front** : tout s'importe depuis `@/rewards` — `useMyRewards()` (mes succès / titres, changer de titre),
-`TitleBadge` (un titre sous un pseudo), `TitlePicker` (choix du titre), `AchievementShowcase` (aperçu + « voir tout »),
-`AchievementGrid`, `UnlockedRewards` (écran de fin). L'API renvoie partout le même format
-(`TitleResource`, `AchievementResource`).
+Le `code` ne doit plus changer une fois en prod. Les autres conditions sont dans [Condition.php](back-app/app/Rewards/Condition.php).
 
 ## Administration (`/admin`)
 
-Réservée aux comptes admin. Donner (ou retirer avec `--remove`) le rôle :
+Premier admin : `docker exec tarot-backend-prod php artisan users:admin moi@mail.fr`, puis bouton « Admin » dans le menu.
 
-```bash
-docker exec tarot-backend-prod php artisan users:admin moi@mail.fr
-```
+- **Titres** : modifier le texte, en créer (attribués à la main), les attribuer ou les retirer.
+- **Succès** : modifier le texte (nom, description, icône, secret).
+- **Joueurs** : fiche (stats, titres, succès, parties) et accès admin.
 
-Un bouton « Admin » apparaît alors dans le menu. Onglet **Titres** :
-
-- modifier le nom / la description / le secret d'un titre : la base a ensuite le dernier mot, le code n'écrase plus
-  ce texte (« Texte d'origine » pour revenir à celui du code) ;
-- créer un titre attribué à la main (sans code), le supprimer ;
-- attribuer / retirer un titre à un joueur (recherche par prénom, nom ou email).
-
-Règle : tout ce qui a une **condition** se déclare dans le code ; le **texte** et l'**attribution à la main** se gèrent dans l'administration.
+Un texte modifié ici n'est plus écrasé par le code (« Texte d'origine » pour y revenir).

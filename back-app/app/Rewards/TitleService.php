@@ -59,13 +59,6 @@ class TitleService
         $user->forceFill(['active_title_id' => $titleId])->save();
     }
 
-    /** Remet le texte d'un titre modifié dans l'administration à celui du code. */
-    public function resetText(Title $title): void
-    {
-        $title->forceFill(['edited_at' => null])->save();
-        $this->catalog->sync();
-    }
-
     private function find(string $code): Title
     {
         $this->catalog->ensureSynced();

@@ -27,6 +27,11 @@ class AdminTitleResource extends JsonResource
             // texte modifié ici : le code ne l'écrase plus (« Texte d'origine » pour revenir à celui du code)
             'edited'      => !$this->custom && $this->edited_at !== null,
             'holders'     => (int) ($this->holders_count ?? 0),
+            // chargé avec earnedBy($user) (fiche joueur) : date d'obtention, null s'il ne l'a pas
+            'earnedAt'    => $this->when(
+                array_key_exists('earned_at', $this->resource->getAttributes()),
+                fn () => $this->earned_at?->toIso8601String(),
+            ),
         ];
     }
 }

@@ -21,8 +21,6 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             // Routes d'un jeu : la room doit être une partie de ce jeu (cf. routes/games/*.php)
             'room.game' => \App\Game\Http\EnsureRoomGame::class,
-            // Administration : réservée aux utilisateurs admin (users.is_admin)
-            'admin'     => \App\Http\Middleware\EnsureAdmin::class,
         ]);
 
         // Pas de page « login » côté Laravel (c'est le front Vue qui l'affiche) :

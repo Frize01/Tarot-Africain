@@ -1,6 +1,6 @@
 <?php
 
-// Administration des titres (/api/admin/titles), réservée aux admins.
+// Administration (/api/admin/*), réservée aux admins : titres, succès, joueurs.
 // Helpers (makeUsers, as_…) : TarotGameFlowTest.php
 
 use App\Rewards\RewardCatalog;
@@ -28,7 +28,8 @@ it("refuse l'administration aux joueurs qui ne sont pas admin", function () {
     as_(makeUsers(1)[0]);
     $this->getJson('/api/admin/titles')->assertForbidden();
     $this->postJson('/api/admin/titles', ['label' => 'Pirate'])->assertForbidden();
-    $this->getJson('/api/admin/users?q=P1')->assertForbidden();
+    $this->getJson('/api/admin/players?q=P1')->assertForbidden();
+    $this->getJson('/api/admin/achievements')->assertForbidden();
 
     $this->app['auth']->forgetGuards();
     $this->getJson('/api/admin/titles')->assertUnauthorized();
@@ -62,7 +63,7 @@ it('crée un titre attribué à la main, le donne, le retire puis le supprime', 
         ->assertCreated()->assertJsonPath('source', 'custom')->json();
 
     // recherche : joueurs inscrits seulement
-    $found = collect($this->getJson('/api/admin/users?q=bob')->assertOk()->json());
+    $found = collect($this->getJson('/api/admin/players?q=bob')->assertOk()->json());
     expect($found->pluck('id')->all())->toBe([$bob->id]);
 
     $this->postJson("/api/admin/titles/{$title['id']}/holders", ['user_id' => $guest->id])->assertStatus(422);
@@ -91,4 +92,48 @@ it('donne ou retire le rôle admin en ligne de commande', function () {
     expect($u->fresh()->is_admin)->toBeTrue();
     $this->artisan('users:admin', ['email' => $u->email, '--remove' => true])->assertSuccessful();
     expect($u->fresh()->is_admin)->toBeFalse();
+});
+
+it("modifie le texte d'un succès sans que la synchronisation l'écrase, et peut le remettre", function () {
+    as_(admin());
+    $list = collect($this->getJson('/api/admin/achievements')->assertOk()->json())->keyBy('code');
+    expect($list['ta_metronome']['game']['slug'])->toBe('tarot_africain')
+        ->and($list['ta_metronome']['title']['label'])->toBe('Le Métronome')
+        ->and($list['ta_metronome']['goal'])->toBe(50);
+
+    $id = $list['first_win']['id'];
+    $this->patchJson("/api/admin/achievements/{$id}", ['label' => 'Première victoire', 'description' => 'Gagner une partie', 'icon' => '🥳'])
+        ->assertOk()->assertJsonPath('edited', true)->assertJsonPath('icon', '🥳');
+
+    app(RewardCatalog::class)->sync();
+    expect(\App\Models\Achievement::find($id)->label)->toBe('Première victoire');
+
+    $this->postJson("/api/admin/achievements/{$id}/reset")->assertOk()
+        ->assertJsonPath('label', 'Baptême du feu')->assertJsonPath('icon', '🏆')->assertJsonPath('edited', false);
+});
+
+it('affiche la fiche d\'un joueur et gère son rôle admin', function () {
+    $me = admin();
+    [$bob] = makeUsers(1);
+    $guest = User::create(['firstname' => 'Invité', 'lastname' => '', 'email' => 'g2@guest.local', 'password' => 'x', 'is_guest' => true]);
+
+    as_($me);
+    // sans recherche : les derniers inscrits (pas les invités)
+    $ids = collect($this->getJson('/api/admin/players')->assertOk()->json())->pluck('id');
+    expect($ids)->toContain($bob->id)->not->toContain($guest->id);
+
+    app(RewardCatalog::class)->ensureSynced();
+    $beta = Title::where('code', 'beta_tester')->value('id');
+    $this->postJson("/api/admin/titles/{$beta}/holders", ['user_id' => $bob->id])->assertOk();
+
+    $fiche = $this->getJson("/api/admin/players/{$bob->id}")->assertOk();
+    expect($fiche->json('player.id'))->toBe($bob->id)
+        ->and($fiche->json('stats.played'))->toBe(0)
+        ->and(collect($fiche->json('titles'))->firstWhere('code', 'beta_tester')['earnedAt'])->not->toBeNull()
+        ->and(collect($fiche->json('achievements'))->firstWhere('code', 'ta_untouchable')['label'])->toBe('Intouchable'); // l'admin voit les secrets
+    $this->getJson("/api/admin/players/{$guest->id}")->assertNotFound();
+
+    $this->patchJson("/api/admin/players/{$bob->id}", ['is_admin' => true])->assertOk()->assertJsonPath('isAdmin', true);
+    expect($bob->fresh()->is_admin)->toBeTrue();
+    $this->patchJson("/api/admin/players/{$me->id}", ['is_admin' => false])->assertStatus(422);
 });
