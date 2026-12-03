@@ -116,7 +116,7 @@ onMounted(() => {
 
       <!-- pt = hauteur de la navbar ; pb remonte légèrement le bloc (au lieu d'un -mt qui le faisait passer dessous) -->
       <div
-        class="relative z-10 flex min-h-[100svh] w-full items-center justify-start px-4 pt-24 pb-16 sm:px-8 md:px-16 sm:pb-32"
+        class="relative z-10 flex min-h-[100svh] w-full items-center justify-start px-4 pb-16 sm:px-8 md:px-16 sm:pb-32"
       >
         <div class="hero-block mx-auto flex flex-col items-center sm:mx-0">
           <h1 class="hero-title font-luckiest text-white text-center sm:text-left">
