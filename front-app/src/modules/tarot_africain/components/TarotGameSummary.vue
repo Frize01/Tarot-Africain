@@ -7,6 +7,7 @@
 import { computed, onMounted, ref } from 'vue'
 import roomsApi from '@/core/api/rooms'
 import LineChart, { type LineSeries } from '@/core/charts/LineChart.vue'
+import { PLAYER_COLORS } from '../stores/useGameStore'
 
 interface SummaryPlayer {
   id: string
@@ -30,12 +31,15 @@ interface Summary {
   awards: { key: string; icon: string | null; title: string; text: string; playerIds: string[] }[]
   /** succès obtenus par moi pendant cette partie (title = titre débloqué) */
   unlocked?: { code: string; label: string; description: string; icon: string | null; title: string | null }[]
+  /** place de chaque joueur à la table (couleur quand le bilan est revu depuis l'historique) */
+  seats?: Record<string, number>
 }
+
 
 const props = defineProps<{
   roomId: string
-  /** couleurs des joueurs à la table (par id utilisateur) */
-  colors: Record<string, string>
+  /** couleurs des joueurs à la table (par id utilisateur) ; à défaut, d'après leur place */
+  colors?: Record<string, string>
   myId: string
 }>()
 
@@ -53,12 +57,17 @@ async function load(attempt = 0) {
 }
 onMounted(load)
 
+function colorOf(id: string): string {
+  const seat = summary.value?.seats?.[id]
+  return props.colors?.[id] ?? (seat !== undefined ? PLAYER_COLORS[seat % PLAYER_COLORS.length] : undefined) ?? '#d9b977'
+}
+
 const name = (id: string) => summary.value?.players.find((p) => p.id === id)?.name ?? '?'
 
 const series = computed<LineSeries[]>(() => (summary.value?.players ?? []).map((p) => ({
   id: p.id,
   name: p.name,
-  color: props.colors[p.id] ?? '#d9b977',
+  color: colorOf(p.id),
   values: p.lives,
   highlight: p.id === props.myId,
 })))
@@ -128,7 +137,7 @@ const duration = computed(() => {
             <tr v-for="p in summary.players" :key="p.id" :class="{ me: p.id === myId }">
               <td>{{ p.rank ?? '–' }}</td>
               <td class="l">
-                <span class="dot" :style="{ background: colors[p.id] ?? '#d9b977' }" aria-hidden="true" />
+                <span class="dot" :style="{ background: colorOf(p.id) }" aria-hidden="true" />
                 {{ p.name }}<span v-if="p.isWinner" class="crown" title="Gagnant"> 👑</span>
               </td>
               <td>{{ p.final }}</td>

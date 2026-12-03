@@ -6,6 +6,7 @@ use App\Http\Controllers\GameController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\StatsController;
+use App\Http\Controllers\GameHistoryController;
 use App\Http\Controllers\Admin\AdminTitleController;
 
 /*
@@ -24,6 +25,9 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::put('/password', [ProfileController::class, 'updatePassword']);
     // Stats du joueur (tous les jeux)
     Route::get('/me/stats', [StatsController::class, 'me']);
+    // Historique des parties (« Mon compte › Parties »)
+    Route::get('/me/games', [GameHistoryController::class, 'index']);
+    Route::get('/me/games/overview', [GameHistoryController::class, 'overview']);
     // Succès et titres (tous les jeux)
     Route::get('/me/achievements', [StatsController::class, 'achievements']);
     Route::put('/me/title', [StatsController::class, 'setTitle']);

@@ -11,4 +11,9 @@ return [
     'achievements' => [
         'tarot_africain' => App\Games\TarotAfricain\TarotAchievements::class,
     ],
+
+    // Chiffres clés propres à chaque jeu dans « Mon compte › Parties » (App\Game\Contracts\GameStats)
+    'stats' => [
+        'tarot_africain' => App\Games\TarotAfricain\TarotStats::class,
+    ],
 ];

@@ -10,6 +10,7 @@ use App\Game\Events\GameStarted;
 use App\Game\Events\PlayerPresenceChanged;
 use App\Game\Support\{GameSummaries, Presence, RoomPlayers, Votes};
 use App\Models\GameLog;
+use App\Models\GameResult;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 use App\Models\Game;
@@ -274,11 +275,21 @@ class RoomController extends Controller
      */
     public function summary(Request $request, string $room)
     {
-        $room = Room::withTrashed()->findOrFail($room);
-        abort_unless($room->players()->where('user_id', $request->user()->id)->exists(), 403, "Vous ne faites pas partie de cette partie.");
+        $room   = Room::withTrashed()->findOrFail($room);
+        $userId = $request->user()->id;
+        // joueur encore à la table, ou qui a terminé la partie (historique de « Mon compte »)
+        abort_unless(
+            $room->players()->where('user_id', $userId)->exists()
+                || GameResult::where('room_id', $room->id)->where('user_id', $userId)->exists(),
+            403, "Vous ne faites pas partie de cette partie.",
+        );
 
         $data = $this->summaries->get($room->id);
         abort_if($data === null, 404, "Pas encore de bilan pour cette partie.");
+
+        // place de chaque joueur à la table (couleurs, quand le bilan est revu depuis l'historique)
+        $data['seats'] = (object) $room->players()->get()
+            ->mapWithKeys(fn ($p) => [(string) $p->id => (int) $p->pivot->position])->all();
 
         // succès obtenus pendant cette partie par le joueur qui demande
         $data['unlocked'] = app(AchievementService::class)->unlockedIn($room->id, $request->user()->id);

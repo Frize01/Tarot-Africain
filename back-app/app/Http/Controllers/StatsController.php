@@ -3,7 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Achievements\AchievementService;
-use App\Models\{Game, GameResult, PlayerStat};
+use App\Models\{Game, GameResult, GameSummary, PlayerStat};
 use Illuminate\Http\Request;
 
 /**
@@ -14,7 +14,7 @@ class StatsController extends Controller
 {
     public function __construct(private readonly AchievementService $achievements) {}
 
-    /** Stats du joueur connecté (« Mon compte ») : totaux, par jeu, meilleure série, dernières parties. */
+    /** Stats du joueur connecté (« Mon compte ») : totaux, par jeu, meilleure série, 5 dernières parties. */
     public function me(Request $request)
     {
         $userId = $request->user()->id;
@@ -25,8 +25,9 @@ class StatsController extends Controller
         $recent = GameResult::with('game:id,name,slug')
             ->where('user_id', $userId)
             ->orderByDesc('finished_at')->orderByDesc('id')
-            ->limit(10)
+            ->limit(5)
             ->get();
+        $withSummary = GameSummary::whereIn('room_id', $recent->pluck('room_id'))->pluck('room_id')->flip();
 
         return response()->json([
             'played'        => $played,
@@ -41,6 +42,8 @@ class StatsController extends Controller
                 'counters' => (object) ($s->counters ?? []),
             ])->values(),
             'recent'        => $recent->map(fn (GameResult $r) => [
+                'roomId'     => $r->room_id,
+                'hasSummary' => $withSummary->has($r->room_id),
                 'game'       => $r->game->name,
                 'slug'       => $r->game->slug,
                 'finishedAt' => $r->finished_at->toIso8601String(),

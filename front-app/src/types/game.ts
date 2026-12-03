@@ -13,7 +13,11 @@ export interface MyStats {
   winRate: number
   bestWinStreak: number
   byGame: { slug: string; name: string; played: number; wins: number }[]
+  /** 5 dernières parties */
   recent: {
+    roomId: string
+    /** bilan de fin de partie disponible (absent pour les parties plus anciennes que le bilan) */
+    hasSummary: boolean
     game: string
     slug: string
     finishedAt: string
@@ -23,6 +27,44 @@ export interface MyStats {
     /** propre au jeu (Tarot : vies restantes) */
     score: number | null
   }[]
+}
+
+/** Une partie de mon historique (GET /api/me/games) */
+export interface MyGame {
+  roomId: string
+  game: string
+  slug: string
+  finishedAt: string
+  rank: number
+  players: number
+  won: boolean
+  score: number | null
+  hasSummary: boolean
+  durationSec: number | null
+  opponents: { name: string; rank: number; won: boolean }[]
+}
+
+export interface MyGamesPage {
+  data: MyGame[]
+  page: number
+  lastPage: number
+  total: number
+  /** jeux auxquels j'ai déjà joué (filtre) */
+  games: { slug: string; name: string }[]
+}
+
+/** Aperçu de mes résultats (GET /api/me/games/overview) */
+export interface MyGamesOverview {
+  played: number
+  wins: number
+  winRate: number
+  places: { rank: number; count: number }[]
+  /** 10 dernières parties, de la plus ancienne à la plus récente */
+  form: { won: boolean; rank: number; players: number; game: string; finishedAt: string }[]
+  currentStreak: number
+  bestStreak: number
+  /** chiffres clés propres au jeu filtré (vide pour « tous les jeux ») */
+  highlights: { key: string; label: string; value: string; hint?: string | null }[]
 }
 
 /** Succès du joueur (GET /api/me/achievements) ; un succès secret non obtenu reste masqué */

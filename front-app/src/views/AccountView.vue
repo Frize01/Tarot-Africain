@@ -10,6 +10,11 @@ import { useToast } from 'vue-toastification'
 import AppNavbar from '@/components/AppNavbar.vue'
 import AchievementShield from '@/components/account/AchievementShield.vue'
 import AchievementDetail from '@/components/account/AchievementDetail.vue'
+import AccountDialog from '@/components/account/AccountDialog.vue'
+import GamesTab from '@/components/account/GamesTab.vue'
+import GameSummaryDialog, { type SummaryTarget } from '@/components/account/GameSummaryDialog.vue'
+import '@/components/account/theme.css'
+import VSkeleton from '@/components/VSkeleton.vue'
 import bushCastle from '@/asset/bushCastle.webp'
 import only_castle from '@/asset/only_castle.webp'
 import only_background from '@/asset/only_background.webp'
@@ -131,6 +136,8 @@ const stats = computed(() => [
 const dateFmt = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
 const recentGames = computed(() =>
   (myStats.value?.recent ?? []).map((g) => ({
+    // bilan de la partie, revu dans une fenêtre (« Détails »)
+    target: g.hasSummary ? { roomId: g.roomId, slug: g.slug, game: g.game, finishedAt: g.finishedAt } : null,
     title: g.game,
     date: dateFmt.format(new Date(g.finishedAt)),
     win: g.won,
@@ -138,6 +145,8 @@ const recentGames = computed(() =>
     place: `${g.rank}${g.rank === 1 ? 'er' : 'e'} / ${g.players}`,
   })),
 )
+const summaryTarget = ref<SummaryTarget | null>(null)
+const myId = computed(() => String(user.value?.id ?? ''))
 
 /* ───────── Succès (blasons) et titres (GET /api/me/achievements) ───────── */
 const mine = ref<MyAchievements | null>(null)
@@ -180,19 +189,14 @@ function onPointerDown(e: PointerEvent) {
 /* ───────── « Voir tout » : fenêtre avec tous les blasons ───────── */
 const allAchievements = ref(false)
 function onKeydown(e: KeyboardEvent) {
-  if (e.key !== 'Escape') return
-  allAchievements.value = false
-  titleMenu.value = false
+  if (e.key === 'Escape') titleMenu.value = false
 }
 window.addEventListener('keydown', onKeydown)
 document.addEventListener('pointerdown', onPointerDown)
 onUnmounted(() => {
   window.removeEventListener('keydown', onKeydown)
   document.removeEventListener('pointerdown', onPointerDown)
-  document.body.style.overflow = ''
 })
-// la page ne défile plus derrière la fenêtre
-watch(allAchievements, (open) => { document.body.style.overflow = open ? 'hidden' : '' })
 const savingTitle = ref(false)
 async function chooseTitle(id: number | null) {
   if (savingTitle.value || id === (mine.value?.activeTitleId ?? null)) return
@@ -222,6 +226,7 @@ const nav = [
 ]
 const sections: Record<string, { title: string; desc: string }> = {
   dashboard: { title: 'Tableau de bord', desc: 'Ton activité et ta progression en un coup d’œil.' },
+  games: { title: 'Mes parties', desc: 'Tout ton historique : retrouve et revois chacune de tes parties.' },
   profile: { title: 'Mon Profil', desc: 'Ce que les autres joueurs voient de toi, et tes réglages de jeu.' },
   security: { title: 'Sécurité & Accès', desc: 'Garde ton compte bien protégé.' },
 }
@@ -229,8 +234,7 @@ const section = computed(() => sections[activeNav.value] ?? sections.dashboard)
 const activeIndex = computed(() => Math.max(0, nav.findIndex((n) => n.key === activeNav.value)))
 
 function selectNav(key: string) {
-  if (['dashboard', 'profile', 'security'].includes(key)) activeNav.value = key
-  else toast.info('Fonctionnalité à venir 🙂')
+  activeNav.value = key
 }
 
 /* ───────── Déconnexion ───────── */
@@ -286,7 +290,7 @@ const btnNight = 'rounded-xl border-b-4 border-black/70 bg-[#1f2a3a] px-6 py-3 t
       <!-- z-20 : la bulle du titre passe par-dessus les onglets en cartes (en dessous sur mobile) -->
       <aside class="relative z-20 lg:sticky lg:top-28">
         <div class="player-card group relative mx-auto w-full max-w-[250px] rounded-[22px] p-2 transition duration-300 sm:max-w-[290px]">
-          <div class="parchment relative flex aspect-[5/7] flex-col items-center rounded-[16px] border-2 border-[#b5823f] px-4 pb-4 pt-9 text-[#2b1d0e]">
+          <div class="acc-parchment relative flex aspect-[5/7] flex-col items-center rounded-[16px] border-2 border-[#b5823f] px-4 pb-4 pt-9 text-[#2b1d0e]">
             <!-- Coins façon carte à jouer -->
             <div class="absolute left-2.5 top-2 flex flex-col items-center leading-none text-[#8a2f22]">
               <span :class="display" class="text-lg">{{ initials }}</span><span class="text-sm">♥</span>
@@ -380,7 +384,7 @@ const btnNight = 'rounded-xl border-b-4 border-black/70 bg-[#1f2a3a] px-6 py-3 t
             :key="item.key"
             class="flex h-24 w-[4.6rem] origin-bottom flex-col items-center justify-center gap-2 rounded-xl border-2 shadow-[0_10px_20px_-6px_rgba(0,0,0,0.7)] transition-all duration-300 ease-out sm:h-28 sm:w-24"
             :class="activeNav === item.key
-              ? 'parchment border-[#b5823f] text-[#2b1d0e]'
+              ? 'acc-parchment border-[#b5823f] text-[#2b1d0e]'
               : 'border-[#3a4a60] bg-[#1a2433] text-[#9fb1c2] hover:-translate-y-1 hover:text-white'"
             :style="fanStyle(i)"
             :aria-current="activeNav === item.key ? 'page' : undefined"
@@ -394,8 +398,8 @@ const btnNight = 'rounded-xl border-b-4 border-black/70 bg-[#1f2a3a] px-6 py-3 t
         </nav>
 
         <!-- ═════════ La table : cadre bois + tapis ═════════ -->
-        <div class="wood rounded-[28px] p-2.5 shadow-[0_30px_60px_-20px_rgba(0,0,0,0.8)] sm:p-3">
-          <div class="felt rounded-[20px] px-3 pb-5 pt-10 sm:px-6 sm:pb-7 sm:pt-12">
+        <div class="acc-wood rounded-[28px] p-2.5 shadow-[0_30px_60px_-20px_rgba(0,0,0,0.8)] sm:p-3">
+          <div class="acc-felt rounded-[20px] px-3 pb-5 pt-10 sm:px-6 sm:pb-7 sm:pt-12">
 
             <div class="mb-6 text-center">
               <h2 :class="display" class="flex items-center justify-center gap-3 text-2xl text-[#f6e3bd] [text-shadow:0_3px_0_rgba(0,0,0,0.4)] sm:text-4xl">
@@ -409,8 +413,15 @@ const btnNight = 'rounded-xl border-b-4 border-black/70 bg-[#1f2a3a] px-6 py-3 t
             <!-- ───── Aperçu ───── -->
             <div v-if="activeNav === 'dashboard'" class="grid gap-5 xl:grid-cols-5">
               <!-- Registre des parties -->
-              <section class="parchment rounded-lg p-4 text-[#2b1d0e] sm:p-5 xl:col-span-3">
-                <h3 :class="display" class="mb-2 text-xl">Registre des parties</h3>
+              <section class="acc-parchment rounded-lg p-4 text-[#2b1d0e] sm:p-5 xl:col-span-3">
+                <div class="mb-2 flex items-baseline justify-between gap-2">
+                  <h3 :class="display" class="text-xl">Registre des parties</h3>
+                  <button
+                    v-if="recentGames.length" type="button"
+                    class="text-xs font-bold uppercase tracking-wider text-[#8a5a2b] underline-offset-4 transition hover:text-[#8a2f22] hover:underline"
+                    @click="selectNav('games')"
+                  >Tout l'historique ›</button>
+                </div>
 
                 <ul v-if="recentGames.length">
                   <li
@@ -419,8 +430,8 @@ const btnNight = 'rounded-xl border-b-4 border-black/70 bg-[#1f2a3a] px-6 py-3 t
                     class="flex items-center gap-3 border-b border-dashed border-[#c4a272] py-2.5 last:border-0"
                   >
                     <span
-                      class="seal grid h-10 w-10 shrink-0 place-items-center text-sm font-black text-white/90"
-                      :class="g.win ? 'seal-green' : 'seal-red'"
+                      class="acc-seal grid h-10 w-10 shrink-0 place-items-center text-sm font-black text-white/90"
+                      :class="g.win ? 'acc-seal-green' : 'acc-seal-red'"
                       :title="g.win ? 'Victoire' : 'Défaite'"
                     >{{ g.win ? 'V' : 'D' }}</span>
                     <div class="min-w-0 flex-1">
@@ -429,10 +440,23 @@ const btnNight = 'rounded-xl border-b-4 border-black/70 bg-[#1f2a3a] px-6 py-3 t
                     </div>
                     <span :class="display" class="text-lg tabular-nums">{{ g.place }}</span>
                     <button
+                      v-if="g.target"
                       class="shrink-0 rounded-md px-2 py-1 text-xs font-bold uppercase tracking-wider text-[#8a5a2b] transition hover:bg-[#8a5a2b]/10"
-                      aria-label="Revoir les détails"
-                      @click="toast.info('Fonctionnalité à venir 🙂')"
-                    >Détails ›</button>
+                      aria-label="Revoir le bilan de la partie"
+                      @click="summaryTarget = g.target"
+                    >Bilan ›</button>
+                  </li>
+                </ul>
+
+                <!-- chargement : silhouettes des lignes du registre -->
+                <ul v-else-if="!myStats" aria-busy="true" aria-label="Chargement du registre">
+                  <li v-for="i in 3" :key="i" class="flex items-center gap-3 border-b border-dashed border-[#c4a272] py-2.5 last:border-0">
+                    <VSkeleton class="h-10 w-10 shrink-0 rounded-full !bg-[#8a5a2b]/15" />
+                    <div class="flex min-w-0 flex-1 flex-col gap-1.5">
+                      <VSkeleton class="h-4 w-32 max-w-full !bg-[#8a5a2b]/15" />
+                      <VSkeleton class="h-3 w-40 max-w-full !bg-[#8a5a2b]/15" />
+                    </div>
+                    <VSkeleton class="h-5 w-12 shrink-0 !bg-[#8a5a2b]/15" />
                   </li>
                 </ul>
 
@@ -469,9 +493,12 @@ const btnNight = 'rounded-xl border-b-4 border-black/70 bg-[#1f2a3a] px-6 py-3 t
               </section>
             </div>
 
+            <!-- ───── Parties ───── -->
+            <GamesTab v-else-if="activeNav === 'games'" :my-id="myId" />
+
             <!-- ───── Profil ───── -->
             <div v-else-if="activeNav === 'profile'" class="grid gap-5 xl:grid-cols-5">
-              <section class="parchment rounded-lg p-5 text-[#2b1d0e] sm:p-6 xl:col-span-3">
+              <section class="acc-parchment rounded-lg p-5 text-[#2b1d0e] sm:p-6 xl:col-span-3">
                 <h3 :class="display" class="text-xl">Informations personnelles</h3>
                 <p class="mb-5 text-sm text-[#7a5530]">Ces informations te représentent auprès des autres joueurs.</p>
 
@@ -514,7 +541,7 @@ const btnNight = 'rounded-xl border-b-4 border-black/70 bg-[#1f2a3a] px-6 py-3 t
                     :aria-checked="is3D === opt.v"
                     class="flex aspect-[5/6] flex-col items-center justify-center rounded-xl border-2 transition-all duration-300"
                     :class="is3D === opt.v
-                      ? 'parchment -translate-y-1.5 border-[#b5823f] text-[#2b1d0e] shadow-[0_14px_24px_-8px_rgba(0,0,0,0.8)]'
+                      ? 'acc-parchment -translate-y-1.5 border-[#b5823f] text-[#2b1d0e] shadow-[0_14px_24px_-8px_rgba(0,0,0,0.8)]'
                       : 'border-[#3a4a60] bg-[#1a2433] text-[#9fb1c2] hover:text-white'"
                     @click="is3D = opt.v"
                   >
@@ -530,9 +557,9 @@ const btnNight = 'rounded-xl border-b-4 border-black/70 bg-[#1f2a3a] px-6 py-3 t
             </div>
 
             <!-- ───── Sécurité ───── -->
-            <section v-else-if="activeNav === 'security'" class="parchment mx-auto max-w-xl rounded-lg p-5 text-[#2b1d0e] sm:p-7">
+            <section v-else-if="activeNav === 'security'" class="acc-parchment mx-auto max-w-xl rounded-lg p-5 text-[#2b1d0e] sm:p-7">
               <div class="mb-5 flex items-center gap-3">
-                <!-- <span class="seal seal-red grid h-11 w-11 shrink-0 place-items-center text-lg" aria-hidden="true">🔒</span> -->
+                <!-- <span class="acc-seal acc-seal-red grid h-11 w-11 shrink-0 place-items-center text-lg" aria-hidden="true">🔒</span> -->
                 <div>
                   <h3 :class="display" class="text-xl">Changer le mot de passe</h3>
                   <p class="text-sm text-[#7a5530]">Au moins 8 caractères. Tu resteras connecté après le changement.</p>
@@ -568,91 +595,36 @@ const btnNight = 'rounded-xl border-b-4 border-black/70 bg-[#1f2a3a] px-6 py-3 t
   </main>
 
   <!-- ═════════ « Voir tout » : tous les blasons ═════════ -->
-  <Teleport to="body">
-    <Transition name="coll">
-      <div
-        v-if="allAchievements" class="fixed inset-0 z-50 flex items-end justify-center bg-black/70 p-0 backdrop-blur-sm sm:items-center sm:p-6"
-        @click.self="allAchievements = false"
-      >
-        <div
-          class="wood coll-panel flex max-h-[88vh] w-full max-w-2xl flex-col rounded-t-[24px] p-2 sm:rounded-[24px] sm:p-2.5"
-          role="dialog" aria-modal="true" aria-labelledby="coll-title"
-        >
-          <div class="felt flex min-h-0 flex-1 flex-col rounded-[18px] sm:rounded-[16px]">
-            <div class="flex items-center justify-between gap-3 px-4 pb-2 pt-4 sm:px-6">
-              <h2 id="coll-title" :class="display" class="text-2xl text-[#f6e3bd]">
-                Mes blasons
-                <span class="ml-1 align-middle font-sans text-sm font-bold tabular-nums text-[#d9a441]">{{ unlockedCount }} / {{ achievements.length }}</span>
-              </h2>
-              <button
-                type="button" class="grid h-9 w-9 place-items-center rounded-full text-[#9fb1c2] transition hover:bg-white/10 hover:text-white"
-                aria-label="Fermer" @click="allAchievements = false"
-              >
-                <svg viewBox="0 0 24 24" class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18" /></svg>
-              </button>
-            </div>
+  <AccountDialog :open="allAchievements" @close="allAchievements = false">
+    <template #title>
+      Mes blasons
+      <span class="ml-1 align-middle font-sans text-sm font-bold tabular-nums text-[#d9a441]">{{ unlockedCount }} / {{ achievements.length }}</span>
+    </template>
 
-            <div class="min-h-0 flex-1 overflow-y-auto border-t border-white/10 px-4 py-5 sm:px-6">
-              <div class="grid grid-cols-3 gap-3 sm:grid-cols-6">
-                <AchievementShield
-                  v-for="a in achievements" :key="a.code"
-                  :achievement="a" :selected="selectedAchievement?.code === a.code"
-                  @select="selectAchievement(a)"
-                />
-              </div>
-            </div>
+    <div class="grid grid-cols-3 gap-3 sm:grid-cols-6">
+      <AchievementShield
+        v-for="a in achievements" :key="a.code"
+        :achievement="a" :selected="selectedAchievement?.code === a.code"
+        @select="selectAchievement(a)"
+      />
+    </div>
 
-            <!-- détail du blason sélectionné, toujours visible en bas -->
-            <AchievementDetail class="border-t border-white/10 px-4 py-3 sm:px-6" :achievement="selectedAchievement" />
-          </div>
-        </div>
-      </div>
-    </Transition>
-  </Teleport>
+    <!-- détail du blason sélectionné, toujours visible en bas -->
+    <template #footer>
+      <AchievementDetail class="border-t border-white/10 px-4 py-3 sm:px-6" :achievement="selectedAchievement" />
+    </template>
+  </AccountDialog>
+
+  <!-- ═════════ Bilan d'une partie du registre ═════════ -->
+  <GameSummaryDialog :target="summaryTarget" :my-id="myId" @close="summaryTarget = null" />
 </template>
 
 <style scoped>
-/* Papier vieilli : dégradé chaud + vignette intérieure */
-.parchment {
-  background:
-    radial-gradient(circle at 18% 12%, rgba(255, 250, 235, 0.7), transparent 45%),
-    radial-gradient(circle at 85% 90%, rgba(170, 120, 60, 0.18), transparent 50%),
-    linear-gradient(160deg, #f4e7c9, #e7d3a8 60%, #dcc290);
-  box-shadow: inset 0 0 36px rgba(120, 80, 30, 0.28);
-}
-
 /* Carte du joueur : liseré doré extérieur + ombre portée de carte posée */
 .player-card {
   background: linear-gradient(145deg, #f8d594, #b5823f 45%, #6e4219);
   box-shadow: 0 30px 50px -18px rgba(0, 0, 0, 0.85), 0 0 0 1px rgba(0, 0, 0, 0.4);
 }
-
-/* Cadre de table en bois (veinage en dégradés répétés) */
-.wood {
-  background:
-    repeating-linear-gradient(92deg, rgba(0, 0, 0, 0.12) 0 2px, transparent 2px 9px),
-    repeating-linear-gradient(88deg, rgba(255, 210, 150, 0.06) 0 1px, transparent 1px 13px),
-    linear-gradient(180deg, #7a4c27, #4a2c15);
-  box-shadow: inset 0 2px 0 rgba(255, 210, 150, 0.25), inset 0 -3px 0 rgba(0, 0, 0, 0.4);
-}
-
-/* Tapis de jeu bleu nuit, avec le reflet orangé du ciel */
-.felt {
-  background:
-    radial-gradient(ellipse 80% 50% at 50% 0%, rgba(242, 166, 90, 0.14), transparent 70%),
-    radial-gradient(ellipse at 50% 120%, rgba(0, 0, 0, 0.45), transparent 60%),
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.07'/%3E%3C/svg%3E"),
-    #142131;
-  box-shadow: inset 0 0 50px rgba(0, 0, 0, 0.6);
-}
-
-/* Sceaux de cire */
-.seal {
-  border-radius: 46% 54% 50% 50% / 52% 48% 52% 48%;
-  box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.25), inset 0 2px 0 rgba(255, 255, 255, 0.25), 0 2px 4px rgba(0, 0, 0, 0.35);
-}
-.seal-green { background: radial-gradient(circle at 35% 30%, #4caf50, #2e7d32 70%); }
-.seal-red  { background: radial-gradient(circle at 35% 30%, #c4483c, #7d1f1a 70%); }
 
 /* Bulle du titre : pointe vers le libellé, s'ouvre en glissant */
 .title-bubble::before {
@@ -662,13 +634,4 @@ const btnNight = 'rounded-xl border-b-4 border-black/70 bg-[#1f2a3a] px-6 py-3 t
 }
 .bubble-enter-active, .bubble-leave-active { transition: opacity 0.18s ease, transform 0.18s ease; }
 .bubble-enter-from, .bubble-leave-to { opacity: 0; transform: translate(-50%, -6px); }
-
-/* Fenêtre « Voir tout » : monte du bas sur mobile, apparaît au centre sinon */
-.coll-enter-active, .coll-leave-active { transition: opacity 0.25s ease; }
-.coll-enter-active .coll-panel, .coll-leave-active .coll-panel { transition: transform 0.3s cubic-bezier(0.2, 0.9, 0.3, 1); }
-.coll-enter-from, .coll-leave-to { opacity: 0; }
-.coll-enter-from .coll-panel, .coll-leave-to .coll-panel { transform: translateY(40px); }
-@media (prefers-reduced-motion: reduce) {
-  .coll-enter-active .coll-panel, .coll-leave-active .coll-panel { transition: none; }
-}
 </style>

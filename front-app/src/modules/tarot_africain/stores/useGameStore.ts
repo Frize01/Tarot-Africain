@@ -11,7 +11,7 @@ import appApi from '@/api/appApi'
 import { useLobbyStore } from '@/core/lobby/useLobbyStore'
 
 // Palette de secours (le backend ne renvoie pas toujours de couleur par joueur)
-const PLAYER_COLORS = ['#29a8e0', '#f0435f', '#3fb56b', '#f29a2e', '#9b5de5']
+export const PLAYER_COLORS = ['#29a8e0', '#f0435f', '#3fb56b', '#f29a2e', '#9b5de5']
 
 // Les events backend envoient playerId en string ; on compare toujours en string.
 const sameId = (a: unknown, b: unknown) => String(a) === String(b)

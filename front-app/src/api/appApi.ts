@@ -15,6 +15,17 @@ export default {
     return apiHandler('get', '/api/me/stats');
   },
 
+  /** historique paginé de mes parties (« Mon compte › Parties ») */
+  getMyGames(params: { game?: string; result?: 'win' | 'loss'; period?: '7' | '30'; page?: number } = {}) {
+    const q = new URLSearchParams(Object.entries(params).filter(([, v]) => v).map(([k, v]) => [k, String(v)]))
+    return apiHandler('get', `/api/me/games${q.size ? `?${q}` : ''}`);
+  },
+
+  /** répartition des places, forme récente, séries et chiffres clés (d'un jeu ou de tous) */
+  getMyGamesOverview(game?: string) {
+    return apiHandler('get', `/api/me/games/overview${game ? `?game=${encodeURIComponent(game)}` : ''}`);
+  },
+
   /** succès (avec progression) et titres du joueur connecté */
   getMyAchievements() {
     return apiHandler('get', '/api/me/achievements');
