@@ -3,16 +3,15 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
-use App\Http\Requests\Admin\RewardTextRequest;
+use App\Http\Requests\Admin\TitleRequest;
 use App\Http\Resources\Admin\AdminTitleResource;
 use App\Models\Title;
 use App\Rewards\RewardCatalog;
 use Illuminate\Support\Str;
 
 /**
- * Administration des titres : modifier le texte, créer un titre attribué à la main, le supprimer.
- * Les titres liés à une condition restent déclarés dans le code ; une fois modifiés ici,
- * leur texte n'est plus repris du code (edited_at).
+ * Administration des titres : tous les voir ; créer, modifier et supprimer les titres attribués à la main.
+ * Les titres du code (texte et condition) se changent dans le code.
  */
 class TitleController extends Controller
 {
@@ -37,33 +36,24 @@ class TitleController extends Controller
     }
 
     /** Crée un titre attribué à la main (n'existe qu'en base). */
-    public function store(RewardTextRequest $request)
+    public function store(TitleRequest $request)
     {
         $title = Title::create($request->text() + [
             'code'      => 'custom_' . Str::lower(Str::random(10)),
             'custom'    => true,
-            'edited_at' => now(),
             'sort'      => (int) Title::max('sort') + 1,
         ]);
 
         return AdminTitleResource::make($title->loadCount('holders'))->response()->setStatusCode(201);
     }
 
-    /** Modifie le texte ; il n'est plus repris du code ensuite. */
-    public function update(RewardTextRequest $request, Title $title)
+    /** Modifie un titre créé ici (ceux du code se modifient dans le code). */
+    public function update(TitleRequest $request, Title $title)
     {
-        $title->update($request->text() + ['edited_at' => now()]);
+        abort_unless($title->custom, 422, 'Ce titre est défini dans le code : il se modifie dans le code.');
+        $title->update($request->text());
 
         return $this->show($title);
-    }
-
-    /** Titre du code : revient au texte défini dans le code. */
-    public function reset(Title $title)
-    {
-        abort_if($title->custom, 422, "Ce titre a été créé ici : il n'a pas de texte d'origine.");
-        $this->catalog->resetText($title);
-
-        return $this->show($title->fresh());
     }
 
     /** Supprime un titre créé ici (ceux du code sont liés à une condition). */

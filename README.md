@@ -41,8 +41,8 @@ Le `code` ne doit plus changer une fois en prod. Les autres conditions sont dans
 
 Premier admin : `docker exec tarot-backend-prod php artisan users:admin moi@mail.fr`, puis bouton « Admin » dans le menu.
 
-- **Titres** : modifier le texte, en créer (attribués à la main), les attribuer ou les retirer.
-- **Succès** : modifier le texte (nom, description, icône, secret).
+- **Titres** : créer / modifier / supprimer des titres attribués à la main, attribuer ou retirer n'importe quel titre.
+- **Succès** : consultation.
 - **Joueurs** : fiche (stats, titres, succès, parties) et accès admin.
 
-Un texte modifié ici n'est plus écrasé par le code (« Texte d'origine » pour y revenir).
+Le texte des succès et titres du code se modifie uniquement dans le code.

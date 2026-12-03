@@ -13,9 +13,9 @@ use Illuminate\Database\Eloquent\Relations\{BelongsTo, BelongsToMany};
  */
 class Title extends Model
 {
-    protected $fillable = ['code', 'game_id', 'label', 'description', 'hidden', 'custom', 'edited_at', 'achievement_id', 'sort'];
+    protected $fillable = ['code', 'game_id', 'label', 'description', 'hidden', 'custom', 'achievement_id', 'sort'];
 
-    protected $casts = ['sort' => 'integer', 'hidden' => 'boolean', 'custom' => 'boolean', 'edited_at' => 'datetime', 'earned_at' => 'datetime'];
+    protected $casts = ['sort' => 'integer', 'hidden' => 'boolean', 'custom' => 'boolean', 'earned_at' => 'datetime'];
 
     public function holders(): BelongsToMany
     {

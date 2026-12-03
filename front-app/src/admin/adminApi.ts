@@ -1,5 +1,5 @@
 import { apiHandler } from '@/api/utils'
-import type { RewardText } from './types'
+import type { TitleText } from './types'
 
 /** Administration (réservée aux admins ; l'API refuse tout aux autres). */
 export default {
@@ -11,16 +11,12 @@ export default {
     return apiHandler('get', `/api/admin/titles/${id}`)
   },
   /** titre créé ici : attribué à la main */
-  createTitle(data: RewardText) {
+  createTitle(data: TitleText) {
     return apiHandler('post', '/api/admin/titles', data)
   },
-  /** modifie le texte (il n'est plus repris du code ensuite) */
-  updateTitle(id: number, data: RewardText) {
+  /** titre créé ici seulement (ceux du code se modifient dans le code) */
+  updateTitle(id: number, data: TitleText) {
     return apiHandler('patch', `/api/admin/titles/${id}`, data)
-  },
-  /** titre du code : revient au texte du code */
-  resetTitle(id: number) {
-    return apiHandler('post', `/api/admin/titles/${id}/reset`)
   },
   deleteTitle(id: number) {
     return apiHandler('delete', `/api/admin/titles/${id}`)
@@ -37,15 +33,9 @@ export default {
     return apiHandler('delete', `/api/admin/titles/${titleId}/holders/${userId}`)
   },
 
-  // ---- succès ----
+  // ---- succès (consultation : ils se définissent dans le code) ----
   getAchievements() {
     return apiHandler('get', '/api/admin/achievements')
-  },
-  updateAchievement(id: number, data: RewardText) {
-    return apiHandler('patch', `/api/admin/achievements/${id}`, data)
-  },
-  resetAchievement(id: number) {
-    return apiHandler('post', `/api/admin/achievements/${id}/reset`)
   },
 
   // ---- joueurs inscrits ----

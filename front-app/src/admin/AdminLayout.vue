@@ -19,7 +19,7 @@ const sections = [
     <div class="mx-auto max-w-5xl">
       <header class="mb-6">
         <h1 class="font-display text-3xl text-[#f6e3bd] sm:text-4xl">Administration</h1>
-        <p class="mt-1 text-sm text-[#9fb1c2]">Le code définit les conditions ; le texte et l’attribution à la main se gèrent ici.</p>
+        <p class="mt-1 text-sm text-[#9fb1c2]">Succès et titres se définissent dans le code ; ici : les titres attribués à la main, l’attribution et les joueurs.</p>
       </header>
 
       <nav class="mb-6 flex gap-5 border-b border-white/10" aria-label="Sections de l'administration">

@@ -4,8 +4,8 @@ import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useToast } from 'vue-toastification'
 import adminApi from '../adminApi'
-import RewardTextForm from '../components/RewardTextForm.vue'
-import type { AdminTitle, RewardText } from '../types'
+import TitleForm from '../components/TitleForm.vue'
+import type { AdminTitle, TitleText } from '../types'
 import { sourceText } from '../labels'
 import { ui } from '../ui'
 
@@ -29,7 +29,7 @@ const shown = computed(() => {
 })
 
 /* création */
-const draft = ref<RewardText>({ label: '', description: '', hidden: false })
+const draft = ref<TitleText>({ label: '', description: '', hidden: false })
 const creating = ref(false)
 async function create() {
   creating.value = true
@@ -61,7 +61,6 @@ async function create() {
               <span class="flex flex-wrap items-center gap-2">
                 <span class="font-bold text-[#f6e3bd]">{{ t.label }}</span>
                 <span v-if="t.hidden" :class="ui.tag" class="bg-white/10 text-[#c9d6e3]">Secret</span>
-                <span v-if="t.edited" :class="ui.tag" class="bg-[#d9a441]/20 text-[#f6c27f]">Modifié</span>
               </span>
               <span class="mt-0.5 block truncate" :class="ui.muted">{{ sourceText(t) }}</span>
             </span>
@@ -74,7 +73,7 @@ async function create() {
     <aside :class="ui.card" class="lg:sticky lg:top-28 lg:self-start">
       <h2 :class="ui.h2" class="mb-1">Nouveau titre</h2>
       <p class="mb-3" :class="ui.muted">Attribué à la main. Un titre avec une condition se déclare dans le code (voir README).</p>
-      <RewardTextForm v-model="draft" submit-label="Créer" :busy="creating" :cancellable="false" description-hint="Comment l’obtenir (optionnel)" @submit="create" />
+      <TitleForm v-model="draft" submit-label="Créer" :busy="creating" :cancellable="false" @submit="create" />
     </aside>
   </div>
 </template>

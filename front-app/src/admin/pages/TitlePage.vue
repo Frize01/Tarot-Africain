@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Un titre : son texte (modifier, revenir au texte du code, supprimer) et ses détenteurs (attribuer, retirer). */
+/** Un titre : son texte (modifiable / supprimable s'il a été créé ici) et ses détenteurs (attribuer, retirer). */
 import { ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { useToast } from 'vue-toastification'
@@ -7,8 +7,8 @@ import { TitleBadge } from '@/rewards'
 import adminApi from '../adminApi'
 import HoldersList from '../components/HoldersList.vue'
 import PlayerSearch from '../components/PlayerSearch.vue'
-import RewardTextForm from '../components/RewardTextForm.vue'
-import { type AdminTitle, type AdminUser, type RewardText, fullName } from '../types'
+import TitleForm from '../components/TitleForm.vue'
+import { type AdminTitle, type AdminUser, type TitleText, fullName } from '../types'
 import { sourceText } from '../labels'
 import { ui } from '../ui'
 
@@ -31,7 +31,7 @@ watch(() => props.id, load, { immediate: true })
 
 /* texte */
 const editing = ref(false)
-const form = ref<RewardText>({ label: '', description: '', hidden: false })
+const form = ref<TitleText>({ label: '', description: '', hidden: false })
 const saving = ref(false)
 function startEdit(t: AdminTitle) {
   form.value = { label: t.label, description: t.description ?? '', hidden: t.hidden }
@@ -45,13 +45,6 @@ async function save(t: AdminTitle) {
   title.value = res.data
   editing.value = false
   toast.success('Titre modifié')
-}
-async function reset(t: AdminTitle) {
-  if (!confirm(`Remettre « ${t.label} » au texte défini dans le code ?`)) return
-  const res = await adminApi.resetTitle(t.id)
-  if (!res.success) return toast.error(res.message || 'Impossible')
-  title.value = res.data
-  toast.success('Texte d’origine remis')
 }
 async function remove(t: AdminTitle) {
   if (!confirm(`Supprimer « ${t.label} » ? Les ${t.holders} joueur(s) qui l’ont le perdront.`)) return
@@ -100,23 +93,20 @@ const hasTitle = (id: number) => holders.value.some((h) => h.id === id)
         <p class="flex flex-wrap items-center gap-2">
           <span class="text-xl font-bold text-[#f6e3bd]">{{ title.label }}</span>
           <span v-if="title.hidden" :class="ui.tag" class="bg-white/10 text-[#c9d6e3]">Secret</span>
-          <span v-if="title.edited" :class="ui.tag" class="bg-[#d9a441]/20 text-[#f6c27f]" title="Texte modifié ici : il n'est plus repris du code">Modifié</span>
         </p>
         <p class="mt-1" :class="ui.muted">{{ sourceText(title) }}</p>
         <p class="mt-3 text-sm text-[#c9d6e3]">
           Aperçu sous un pseudo : <span class="font-bold">Joueur</span> <TitleBadge :title="title" class="text-[#f6c27f]" />
         </p>
-        <div class="mt-4 flex flex-wrap gap-2">
+        <div v-if="title.source === 'custom'" class="mt-4 flex flex-wrap gap-2">
           <button type="button" :class="ui.btnGhost" @click="startEdit(title)">Modifier</button>
-          <button v-if="title.edited" type="button" :class="ui.btnGhost" @click="reset(title)">Texte d’origine</button>
-          <button v-if="title.source === 'custom'" type="button" :class="ui.btnDanger" @click="remove(title)">Supprimer</button>
+          <button type="button" :class="ui.btnDanger" @click="remove(title)">Supprimer</button>
         </div>
+        <p v-else class="mt-4" :class="ui.muted">
+          Défini dans le code (<code class="text-[#c9d6e3]">{{ title.code }}</code>) : son nom se modifie dans le code, voir README.
+        </p>
       </template>
-      <RewardTextForm
-        v-else v-model="form" :busy="saving" :with-description="title.source !== 'achievement'"
-        description-hint="Comment l’obtenir (montré aux joueurs qui ne l’ont pas)"
-        @submit="save(title)" @cancel="editing = false"
-      />
+      <TitleForm v-else v-model="form" :busy="saving" @submit="save(title)" @cancel="editing = false" />
     </section>
 
     <aside :class="ui.card" class="flex flex-col gap-4" aria-label="Détenteurs">

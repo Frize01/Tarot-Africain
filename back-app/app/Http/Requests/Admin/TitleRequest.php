@@ -5,10 +5,10 @@ namespace App\Http\Requests\Admin;
 use Illuminate\Foundation\Http\FormRequest;
 
 /**
- * Texte d'un succès ou d'un titre modifié depuis l'administration (nom, description, secret ;
- * icône pour un succès). L'accès est déjà réservé aux admins par la route (can:admin).
+ * Texte d'un titre créé dans l'administration (nom, description, secret).
+ * L'accès est déjà réservé aux admins par la route (can:admin).
  */
-class RewardTextRequest extends FormRequest
+class TitleRequest extends FormRequest
 {
     public function rules(): array
     {
@@ -16,7 +16,6 @@ class RewardTextRequest extends FormRequest
             'label'       => 'required|string|max:60',
             'description' => 'nullable|string|max:255',
             'hidden'      => 'boolean',
-            'icon'        => 'nullable|string|max:16',
         ];
     }
 
@@ -30,10 +29,5 @@ class RewardTextRequest extends FormRequest
             'description' => $description !== '' ? $description : null,
             'hidden'      => $this->boolean('hidden'),
         ];
-    }
-
-    public function icon(): ?string
-    {
-        return trim((string) $this->validated('icon')) ?: null;
     }
 }

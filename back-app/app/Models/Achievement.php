@@ -12,9 +12,9 @@ use Illuminate\Database\Eloquent\Relations\{BelongsTo, BelongsToMany, HasOne};
  */
 class Achievement extends Model
 {
-    protected $fillable = ['code', 'game_id', 'label', 'description', 'icon', 'hidden', 'goal', 'sort', 'edited_at'];
+    protected $fillable = ['code', 'game_id', 'label', 'description', 'icon', 'hidden', 'goal', 'sort'];
 
-    protected $casts = ['hidden' => 'boolean', 'goal' => 'integer', 'sort' => 'integer', 'edited_at' => 'datetime', 'earned_at' => 'datetime'];
+    protected $casts = ['hidden' => 'boolean', 'goal' => 'integer', 'sort' => 'integer', 'earned_at' => 'datetime'];
 
     public function game(): BelongsTo
     {

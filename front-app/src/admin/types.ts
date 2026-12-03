@@ -1,36 +1,34 @@
 /** Formats renvoyés par l'API d'administration (App\Http\Resources\Admin\*). */
 
-/** Texte modifiable d'un succès ou d'un titre */
-export interface RewardText {
+/** Texte d'un titre créé dans l'administration (les autres se définissent dans le code) */
+export interface TitleText {
   label: string
   description: string | null
   hidden: boolean
-  /** succès seulement */
-  icon?: string | null
 }
 
-export interface AdminTitle extends RewardText {
+export interface AdminTitle extends TitleText {
   id: number
   code: string
   /** achievement = débloqué par un succès ; code = titre seul du code ; custom = créé dans l'administration */
   source: 'achievement' | 'code' | 'custom'
   achievement: { label: string; description: string } | null
-  /** texte modifié ici : le code ne l'écrase plus */
-  edited: boolean
   holders: number
   /** fiche joueur : date d'obtention (null = pas obtenu) */
   earnedAt?: string | null
 }
 
-export interface AdminAchievement extends RewardText {
+export interface AdminAchievement {
   id: number
   code: string
+  label: string
+  description: string
+  hidden: boolean
   icon: string | null
   goal: number | null
   /** null = commun à tous les jeux */
   game: { slug: string; name: string } | null
   title: { id: number; label: string } | null
-  edited: boolean
   holders: number
   earnedAt?: string | null
 }

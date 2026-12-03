@@ -24,8 +24,6 @@ class AdminTitleResource extends JsonResource
             'hidden'      => $this->hidden,
             'source'      => $this->custom ? 'custom' : ($this->achievement_id ? 'achievement' : 'code'),
             'achievement' => $this->achievement ? ['label' => $this->achievement->label, 'description' => $this->achievement->description] : null,
-            // texte modifié ici : le code ne l'écrase plus (« Texte d'origine » pour revenir à celui du code)
-            'edited'      => !$this->custom && $this->edited_at !== null,
             'holders'     => (int) ($this->holders_count ?? 0),
             // chargé avec earnedBy($user) (fiche joueur) : date d'obtention, null s'il ne l'a pas
             'earnedAt'    => $this->when(

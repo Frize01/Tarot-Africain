@@ -58,14 +58,11 @@ Route::middleware('auth:sanctum')->group(function () {
     // Administration (utilisateurs admin uniquement : Gate « admin ») : titres, succès, joueurs
     Route::prefix('admin')->name('admin.')->middleware('can:admin')->group(function () {
         Route::apiResource('titles', Admin\TitleController::class);
-        Route::post('/titles/{title}/reset', [Admin\TitleController::class, 'reset']);
         Route::get('/titles/{title}/holders', [Admin\TitleHolderController::class, 'index']);
         Route::post('/titles/{title}/holders', [Admin\TitleHolderController::class, 'store']);
         Route::delete('/titles/{title}/holders/{user}', [Admin\TitleHolderController::class, 'destroy']);
 
         Route::get('/achievements', [Admin\AchievementController::class, 'index']);
-        Route::patch('/achievements/{achievement}', [Admin\AchievementController::class, 'update']);
-        Route::post('/achievements/{achievement}/reset', [Admin\AchievementController::class, 'reset']);
 
         Route::get('/players', [Admin\PlayerController::class, 'index']);
         Route::get('/players/{player}', [Admin\PlayerController::class, 'show']);

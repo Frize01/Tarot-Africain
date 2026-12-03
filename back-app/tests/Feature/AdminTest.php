@@ -35,21 +35,19 @@ it("refuse l'administration aux joueurs qui ne sont pas admin", function () {
     $this->getJson('/api/admin/titles')->assertUnauthorized();
 });
 
-it('modifie le texte d\'un titre du code sans que la synchronisation l\'écrase, et peut le remettre', function () {
+it('liste les titres ; ceux du code ne se modifient pas ici, leur texte vient toujours du code', function () {
     as_(admin());
     $titles = collect($this->getJson('/api/admin/titles')->assertOk()->json())->keyBy('code');
     expect($titles['beta_tester']['label'])->toBe("L'Immortel")->and($titles['beta_tester']['source'])->toBe('code')
         ->and($titles['regular']['source'])->toBe('achievement')->and($titles['regular']['achievement']['label'])->toBe('Habitué');
 
     $id = $titles['regular']['id'];
-    $this->patchJson("/api/admin/titles/{$id}", ['label' => 'Pilier du comptoir', 'hidden' => false])
-        ->assertOk()->assertJsonPath('edited', true);
+    $this->patchJson("/api/admin/titles/{$id}", ['label' => 'Pilier du comptoir'])->assertStatus(422);
 
-    app(RewardCatalog::class)->sync(); // ex. déploiement suivant
-    expect(Title::find($id)->label)->toBe('Pilier du comptoir');
-
-    $this->postJson("/api/admin/titles/{$id}/reset")->assertOk()
-        ->assertJsonPath('label', 'Habitué de la table')->assertJsonPath('edited', false);
+    // texte changé en base par un autre moyen : la synchronisation remet celui du code
+    Title::whereKey($id)->update(['label' => 'Pilier du comptoir']);
+    app(RewardCatalog::class)->sync();
+    expect(Title::find($id)->label)->toBe('Habitué de la table');
 });
 
 it('crée un titre attribué à la main, le donne, le retire puis le supprime', function () {
@@ -62,6 +60,9 @@ it('crée un titre attribué à la main, le donne, le retire puis le supprime', 
     $title = $this->postJson('/api/admin/titles', ['label' => 'Pirate des mers', 'description' => 'Événement de juin'])
         ->assertCreated()->assertJsonPath('source', 'custom')->json();
 
+    $this->patchJson("/api/admin/titles/{$title['id']}", ['label' => 'Pirate des sept mers', 'description' => 'Événement de juin'])
+        ->assertOk()->assertJsonPath('label', 'Pirate des sept mers');
+
     // recherche : joueurs inscrits seulement
     $found = collect($this->getJson('/api/admin/players?q=bob')->assertOk()->json());
     expect($found->pluck('id')->all())->toBe([$bob->id]);
@@ -73,7 +74,7 @@ it('crée un titre attribué à la main, le donne, le retire puis le supprime', 
     // le joueur le voit et peut l'afficher
     as_($bob);
     $mine = collect($this->getJson('/api/me/achievements')->json('titles'))->firstWhere('id', $title['id']);
-    expect($mine['earned'])->toBeTrue()->and($mine['label'])->toBe('Pirate des mers');
+    expect($mine['earned'])->toBeTrue()->and($mine['label'])->toBe('Pirate des sept mers');
     $this->putJson('/api/me/title', ['title_id' => $title['id']])->assertOk();
 
     as_($admin);
@@ -94,22 +95,15 @@ it('donne ou retire le rôle admin en ligne de commande', function () {
     expect($u->fresh()->is_admin)->toBeFalse();
 });
 
-it("modifie le texte d'un succès sans que la synchronisation l'écrase, et peut le remettre", function () {
+it('liste les succès avec leur jeu, leur objectif et leur titre (consultation seulement)', function () {
     as_(admin());
     $list = collect($this->getJson('/api/admin/achievements')->assertOk()->json())->keyBy('code');
     expect($list['ta_metronome']['game']['slug'])->toBe('tarot_africain')
         ->and($list['ta_metronome']['title']['label'])->toBe('Le Métronome')
-        ->and($list['ta_metronome']['goal'])->toBe(50);
+        ->and($list['ta_metronome']['goal'])->toBe(50)
+        ->and($list['first_win']['game'])->toBeNull();
 
-    $id = $list['first_win']['id'];
-    $this->patchJson("/api/admin/achievements/{$id}", ['label' => 'Première victoire', 'description' => 'Gagner une partie', 'icon' => '🥳'])
-        ->assertOk()->assertJsonPath('edited', true)->assertJsonPath('icon', '🥳');
-
-    app(RewardCatalog::class)->sync();
-    expect(\App\Models\Achievement::find($id)->label)->toBe('Première victoire');
-
-    $this->postJson("/api/admin/achievements/{$id}/reset")->assertOk()
-        ->assertJsonPath('label', 'Baptême du feu')->assertJsonPath('icon', '🏆')->assertJsonPath('edited', false);
+    $this->patchJson("/api/admin/achievements/{$list['first_win']['id']}", ['label' => 'X'])->assertNotFound(); // pas de route de modification
 });
 
 it('affiche la fiche d\'un joueur et gère son rôle admin', function () {
