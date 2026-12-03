@@ -8,8 +8,8 @@
  *      abandonner (définitif).
  */
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { useViewPreference } from '@/composables/useViewPreference'
-import { canVibrate, usePlayerSettings, type Quality3D } from '@/core/settings/usePlayerSettings'
+import PlayerPreferences from '@/core/settings/PlayerPreferences.vue'
+import '@/core/settings/settings.css'
 import type { TableFact, TablePlayer } from './types'
 
 const props = defineProps<{
@@ -27,15 +27,6 @@ const open = ref(false)
 const tab = ref<'prefs' | 'partie'>('prefs')
 // action en attente de confirmation (une seule à la fois)
 const confirming = ref<'quit' | 'stop' | 'abandon' | null>(null)
-
-const settings = usePlayerSettings()
-const { mode, setMode } = useViewPreference()
-
-const QUALITIES: { value: Quality3D; label: string }[] = [
-  { value: 'low', label: 'Basse' },
-  { value: 'medium', label: 'Moyenne' },
-  { value: 'high', label: 'Haute' },
-]
 
 function toggle() {
   open.value = !open.value
@@ -102,53 +93,8 @@ function propose(type: 'stop' | 'ai', target?: string) {
         </div>
 
         <div class="gs-body">
-          <!-- ───────── Préférences ───────── -->
-          <div v-if="tab === 'prefs'" role="tabpanel" class="gs-list">
-            <div class="gs-row">
-              <div>
-                <p class="gs-label">Affichage</p>
-                <p class="gs-hint">La table bascule aussitôt.</p>
-              </div>
-              <div class="gs-seg" role="radiogroup" aria-label="Affichage">
-                <button role="radio" :aria-checked="mode === '2d'" :class="{ on: mode === '2d' }" @click="setMode('2d')">2D</button>
-                <button role="radio" :aria-checked="mode === '3d'" :class="{ on: mode === '3d' }" @click="setMode('3d')">3D</button>
-              </div>
-            </div>
-
-            <div class="gs-row" :class="{ disabled: mode !== '3d' }">
-              <div>
-                <p class="gs-label">Qualité 3D</p>
-                <p class="gs-hint">{{ mode === '3d' ? 'Recharge la scène (quelques secondes).' : 'Seulement en vue 3D.' }}</p>
-              </div>
-              <div class="gs-seg" role="radiogroup" aria-label="Qualité 3D">
-                <button
-                  v-for="q in QUALITIES" :key="q.value" role="radio"
-                  :aria-checked="settings.quality === q.value" :class="{ on: settings.quality === q.value }"
-                  :disabled="mode !== '3d'" @click="settings.quality = q.value"
-                >{{ q.label }}</button>
-              </div>
-            </div>
-
-            <div class="gs-row gs-col">
-              <div class="gs-line">
-                <p class="gs-label">Son</p>
-                <span class="gs-value">{{ settings.volume }} %</span>
-              </div>
-              <input
-                v-model.number="settings.volume" type="range" min="0" max="100" step="5"
-                class="gs-range" aria-label="Volume" :style="{ '--fill': `${settings.volume}%` }"
-              />
-              <p class="gs-hint">Les sons du jeu arrivent bientôt.</p>
-            </div>
-
-            <label v-if="canVibrate" class="gs-row gs-click">
-              <div>
-                <p class="gs-label">Vibrations</p>
-                <p class="gs-hint">Quand c'est à toi de jouer.</p>
-              </div>
-              <input v-model="settings.vibrations" type="checkbox" class="gs-switch" />
-            </label>
-          </div>
+          <!-- ───────── Préférences (communes à la navbar) ───────── -->
+          <PlayerPreferences v-if="tab === 'prefs'" in-game role="tabpanel" />
 
           <!-- ───────── Partie ───────── -->
           <div v-else role="tabpanel" class="gs-list">
@@ -250,14 +196,10 @@ function propose(type: 'stop' | 'ai', target?: string) {
 
 <style scoped>
 .gs {
-  --gs-gold: #d4a94e;
-  --gs-gold-soft: #f0cf7a;
-  --gs-text: #f6ead2;
-  --gs-muted: #bfa986;
+  /* couleurs (--gs-gold…) : core/settings/settings.css */
   --gs-left: max(12px, env(safe-area-inset-left));
   --gs-top: max(12px, env(safe-area-inset-top));
   font-family: 'Poppins', system-ui, sans-serif;
-  color: var(--gs-text);
 }
 
 /* ---------- rouage ---------- */
@@ -335,55 +277,7 @@ function propose(type: 'stop' | 'ai', target?: string) {
 }
 
 .gs-body { overflow-y: auto; padding: 14px; overscroll-behavior: contain; }
-.gs-list { display: flex; flex-direction: column; gap: 10px; }
-
-.gs-row {
-  display: flex; align-items: center; justify-content: space-between; gap: 12px;
-  padding: 10px 12px; border-radius: 12px;
-  background: rgba(0, 0, 0, .22); border: 1px solid rgba(212, 169, 78, .15);
-}
-.gs-row.gs-col { flex-direction: column; align-items: stretch; gap: 8px; }
-.gs-row.disabled { opacity: .55; }
-.gs-click { cursor: pointer; }
-.gs-line { display: flex; justify-content: space-between; align-items: baseline; }
-.gs-label { font-size: 14px; font-weight: 700; }
-.gs-hint { margin-top: 2px; font-size: 11.5px; color: var(--gs-muted); }
-.gs-value { font-size: 13px; font-weight: 700; color: var(--gs-gold-soft); font-variant-numeric: tabular-nums; }
-
-/* sélecteur segmenté */
-.gs-seg { display: flex; flex-shrink: 0; padding: 3px; gap: 2px; border-radius: 10px; background: rgba(0, 0, 0, .35); }
-.gs-seg button {
-  padding: 6px 10px; border: none; border-radius: 8px;
-  background: transparent; color: var(--gs-muted);
-  font: inherit; font-size: 12.5px; font-weight: 700; cursor: pointer;
-}
-.gs-seg button.on { background: var(--gs-gold); color: #2e180b; }
-.gs-seg button:disabled { cursor: not-allowed; }
-
-/* barre de son */
-.gs-range {
-  width: 100%; height: 6px; border-radius: 999px; appearance: none; -webkit-appearance: none;
-  background: linear-gradient(90deg, var(--gs-gold) var(--fill), rgba(255, 255, 255, .15) var(--fill));
-  cursor: pointer;
-}
-.gs-range::-webkit-slider-thumb {
-  -webkit-appearance: none; width: 18px; height: 18px; border-radius: 50%;
-  background: #f3d88a; border: 2px solid #8a6a22;
-}
-.gs-range::-moz-range-thumb { width: 16px; height: 16px; border-radius: 50%; background: #f3d88a; border: 2px solid #8a6a22; }
-
-/* interrupteur */
-.gs-switch {
-  appearance: none; -webkit-appearance: none; flex-shrink: 0;
-  position: relative; width: 44px; height: 24px; border-radius: 999px;
-  background: rgba(255, 255, 255, .18); cursor: pointer; transition: background .2s;
-}
-.gs-switch::after {
-  content: ''; position: absolute; top: 3px; left: 3px;
-  width: 18px; height: 18px; border-radius: 50%; background: #fff; transition: transform .2s;
-}
-.gs-switch:checked { background: var(--gs-gold); }
-.gs-switch:checked::after { transform: translateX(20px); }
+/* lignes, sélecteurs, barre de son, interrupteur : core/settings/settings.css */
 
 /* boutons */
 .gs-btn {

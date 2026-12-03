@@ -16,12 +16,10 @@ const router = createRouter({
       path: '/',
       name: 'home',
       component: () => import('@/views/LandingView.vue'),
-      meta: { transition: true, transitionType: 'split', transitionColor: '#130303' }
     },
     {
       path:'/auth',
       component: () => import('@/views/AuthView.vue'),
-      meta: { transition: true, transitionType: 'points', transitionColor: '#000000' }
     },
     // Administration : /admin/titres, /admin/succes, /admin/joueurs…
     adminRoutes,
@@ -29,7 +27,6 @@ const router = createRouter({
       path:'/account',
       name: 'account',
       component: () => import('@/views/AccountView.vue'),
-      // meta: { transition: true, transitionType: 'split', transitionColor: '#14863a' }
     },
 
     // ---- Communs à tous les jeux : fiche du jeu (salons publics, création) et lobby ----
@@ -39,6 +36,7 @@ const router = createRouter({
       component: () => import('@/core/lobby/GameDetails.vue'),
       props: true,
       beforeEnter: requireKnownGame,
+      // transition spéciale : seulement en entrant dans un jeu (pas en revenant de son salon, cf. useRouteTransition)
       meta: { transition: true, transitionType: 'split', transitionColor: '#130303' }
     },
     {

@@ -46,7 +46,7 @@ onMounted(() => {
 
   <!-- Reprise de partie en cours (générique, tous jeux) -->
   <Transition name="resume-fade">
-    <!-- Bulle accrochée sous la navbar (pointe vers le compte), cliquable en entier -->
+    <!-- Bulle accrochée sous la navbar (pointe vers la plaque du joueur), cliquable en entier -->
     <div v-if="activeGame.hasActive" role="status" class="resume-bubble group">
       <button
         type="button"
@@ -188,8 +188,8 @@ onMounted(() => {
 
 .resume-bubble {
   position: fixed;
-  top: 4.75rem;
-  right: 1rem;
+  top: 5.6rem;      /* sous la plaque du joueur (navbar) */
+  right: 0.625rem;
   z-index: 50;
   padding: 0.85rem 1.6rem 0.85rem 1.1rem;
   border-radius: 1rem;
@@ -199,7 +199,7 @@ onMounted(() => {
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.04);
   backdrop-filter: blur(6px);
 }
-/* Pointe de la bulle, vers le bouton du compte */
+/* Pointe de la bulle, vers la plaque du joueur */
 .resume-bubble::before {
   content: '';
   position: absolute;
@@ -213,8 +213,8 @@ onMounted(() => {
   transform: rotate(45deg);
   border-top-left-radius: 3px;
 }
-@media (min-width: 1024px) {
-  .resume-bubble { right: 2rem; }
+@media (min-width: 640px) {
+  .resume-bubble { top: 6.6rem; right: 1rem; }
 }
 
 .resume-fade-enter-active, .resume-fade-leave-active { transition: opacity 0.3s ease, transform 0.3s ease; }

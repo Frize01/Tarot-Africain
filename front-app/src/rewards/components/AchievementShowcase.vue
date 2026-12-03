@@ -14,7 +14,8 @@ const props = withDefaults(defineProps<{ preview?: number }>(), { preview: 6 })
 
 const rewards = useMyRewards()
 const selected = ref<Achievement | null>(null)
-const showAll = ref(false)
+/** fenêtre « Voir tout » ouverte (v-model:show-all : ex. ouverte depuis l'URL) */
+const showAll = defineModel<boolean>('showAll', { default: false })
 
 const previewList = computed(() => {
   const ratio = (a: Achievement) => (a.progress ? a.progress.current / a.progress.goal : 0)

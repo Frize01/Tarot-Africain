@@ -11,6 +11,8 @@ export const useMyRewards = defineStore('myRewards', {
     achievements: [] as Achievement[],
     titles: [] as Title[],
     activeTitleId: null as number | null,
+    /** joueur dont les données sont chargées (null = rien de chargé) */
+    userId: null as number | string | null,
     loaded: false,
     saving: false,
   }),
@@ -35,6 +37,14 @@ export const useMyRewards = defineStore('myRewards', {
       const res = await rewardsApi.getMine()
       if (res.success) this.apply(res.data as MyRewards)
       return res
+    },
+
+    /** Charge les données de ce joueur si ce n'est pas déjà fait (navbar : une fois, pas à chaque page). */
+    async ensureLoaded(userId: number | string) {
+      if (this.userId === userId) return
+      this.userId = userId
+      const res = await this.load()
+      if (!res.success) this.userId = null
     },
 
     /** Change le titre affiché (null = aucun). */

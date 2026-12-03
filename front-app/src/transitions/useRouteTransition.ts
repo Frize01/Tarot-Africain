@@ -7,6 +7,10 @@ const transitionImporters: Record<string, () => Promise<any>> = {
 }
 
 import DefaultTransition from '@/transitions/template/SplitRowsTransition.vue'
+import { reducedMotion } from '@/core/settings/usePlayerSettings'
+
+/** La navigation en cours joue la transition spéciale : le fondu entre pages (App.vue) ne s'y ajoute pas. */
+export const specialTransition = ref(false)
 
 export function useRouteTransition() {
   const activeOverlay              = ref<any>(null)
@@ -23,11 +27,16 @@ export function useRouteTransition() {
   router.push = (to: RouteLocationRaw) => (isAnimating.value ? Promise.resolve(undefined) : push(to))
   router.replace = (to: RouteLocationRaw) => (isAnimating.value ? Promise.resolve(undefined) : replace(to))
 
-  router.beforeEach(async (to) => {
+  router.beforeEach(async (to, from) => {
     // Filet de sécurité (bouton retour du navigateur pendant l'animation…)
     if (isAnimating.value) return false
 
-    if (!to.meta.transition) return true
+    specialTransition.value = false
+    if (!to.meta.transition || reducedMotion()) return true
+    // déjà dans ce jeu (retour du salon ou de la table vers sa fiche) : pas d'animation
+    const game = to.params.slug ? `/jeux/${String(to.params.slug)}` : null
+    if (game && (from.path === game || from.path.startsWith(`${game}/`))) return true
+    specialTransition.value = true
 
     // Verrou posé AVANT tout await : sinon les clics suivants passent pendant le chargement du composant
     isAnimating.value = true
