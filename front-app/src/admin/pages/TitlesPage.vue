@@ -8,6 +8,7 @@ import TitleForm from '../components/TitleForm.vue'
 import type { AdminTitle, TitleText } from '../types'
 import { sourceText } from '../labels'
 import { ui } from '../ui'
+import { TitleBadge } from '@/rewards'
 
 const toast = useToast()
 const router = useRouter()
@@ -29,7 +30,7 @@ const shown = computed(() => {
 })
 
 /* création */
-const draft = ref<TitleText>({ label: '', description: '', hidden: false })
+const draft = ref<TitleText>({ label: '', description: '', hidden: false, effect: null })
 const creating = ref(false)
 async function create() {
   creating.value = true
@@ -59,7 +60,7 @@ async function create() {
           >
             <span class="min-w-0 flex-1">
               <span class="flex flex-wrap items-center gap-2">
-                <span class="font-bold text-[#f6e3bd]">{{ t.label }}</span>
+                <TitleBadge :title="t" class="font-bold not-italic text-[#f6e3bd]" />
                 <span v-if="t.hidden" :class="ui.tag" class="bg-white/10 text-[#c9d6e3]">Secret</span>
               </span>
               <span class="mt-0.5 block truncate" :class="ui.muted">{{ sourceText(t) }}</span>

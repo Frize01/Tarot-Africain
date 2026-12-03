@@ -7,6 +7,7 @@ import { onMounted, onUnmounted, ref } from 'vue'
 import { useToast } from 'vue-toastification'
 import { useMyRewards } from '../useMyRewards'
 import TitleBadge from './TitleBadge.vue'
+import { titleEffectClass } from '../effects'
 
 const rewards = useMyRewards()
 const toast = useToast()
@@ -69,7 +70,7 @@ const NONE = { id: null, label: 'Sans titre', earned: true, hint: null }
           >
             <span class="w-4 shrink-0 text-center text-xs" aria-hidden="true">{{ rewards.activeTitleId === t.id ? '✓' : '' }}</span>
             <span class="min-w-0">
-              <span class="block truncate" :class="t.id === null ? 'italic' : ''">{{ t.label }}</span>
+              <span class="block truncate" :class="[t.id === null ? 'italic' : '', t.earned && 'effect' in t ? titleEffectClass(t.effect) : '']">{{ t.label }}</span>
               <span v-if="!t.earned && t.hint" class="block truncate text-[11px]">{{ t.hint }}</span>
             </span>
           </button>

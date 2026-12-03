@@ -8,6 +8,8 @@ export interface Title {
   id: number
   code: string
   label: string
+  /** effet visuel (clé de src/rewards/effects), null = aucun */
+  effect?: string | null
   /** mes titres seulement : obtenu ? */
   earned?: boolean
   earnedAt?: string | null

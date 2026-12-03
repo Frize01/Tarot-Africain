@@ -4,6 +4,10 @@ import type { TitleText } from './types'
 /** Administration (réservée aux admins ; l'API refuse tout aux autres). */
 export default {
   // ---- titres ----
+  /** effets visuels disponibles pour un titre */
+  getTitleEffects() {
+    return apiHandler('get', '/api/admin/title-effects')
+  },
   getTitles() {
     return apiHandler('get', '/api/admin/titles')
   },

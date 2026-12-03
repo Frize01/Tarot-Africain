@@ -1,0 +1,77 @@
+/*
+ * Effet de titre « Flamme » (clé : flame) : le texte brûle — des couches d'ombre jaune → orange → rouge
+ * montent au-dessus des lettres et dansent de gauche à droite, comme des langues de feu.
+ * Technique éprouvée (jQuery Burn, CodePen « Blazing ») : text-shadow multi-couches animé.
+ * Tailles en em : l'effet s'adapte du petit sous-titre au grand titre, sur fond clair comme sombre.
+ * Animations coupées (préférence ou système) : flammes figées.
+ */
+.title-fx-flame {
+  color: #ff7a12;
+  /* Les flammes débordent largement des lettres (vers le haut surtout). Quand le titre est tronqué
+     (« … », overflow: hidden, ex. dans la navbar), tout ce qui dépasse de sa boîte est coupé net :
+     on agrandit la boîte par du padding, compensé par une marge négative (rien ne bouge autour). */
+  padding: 1.4em 0.7em 0.25em;
+  margin: -1.4em -0.7em -0.25em;
+  text-shadow:
+    0 0 0.04em #7a1a08,                          /* liseré sombre : lisible même sur parchemin */
+    0 -0.04em 0.12em #fff1b8,                    /* cœur blanc-jaune, collé aux lettres */
+    0.03em -0.15em 0.16em #ffd23f,                 /* flamme jaune */
+    -0.04em -0.27em 0.24em #ff9a1a,               /* flamme orange */
+    0.05em -0.42em 0.336em #f2560d,               /* flamme rouge-orangé */
+    -0.03em -0.6em 0.48em rgba(200, 35, 10, 0.7); /* pointe rouge qui se dissipe */
+  animation: title-fx-flame 1.4s ease-in-out infinite alternate;
+}
+
+/* Les couches partent chacune de leur côté : la flamme ondule et grandit par à-coups */
+@keyframes title-fx-flame {
+  0% {
+    text-shadow:
+      0 0 0.04em #7a1a08,
+      0 -0.04em 0.12em #fff1b8,
+      0.03em -0.15em 0.16em #ffd23f,
+      -0.04em -0.27em 0.24em #ff9a1a,
+      0.05em -0.42em 0.336em #f2560d,
+      -0.03em -0.6em 0.48em rgba(200, 35, 10, 0.7);
+  }
+  25% {
+    text-shadow:
+      0 0 0.04em #7a1a08,
+      0 -0.05em 0.14em #fff1b8,
+      -0.04em -0.195em 0.176em #ffd23f,
+      0.05em -0.33em 0.272em #ff9a1a,
+      -0.06em -0.51em 0.384em #f2560d,
+      0.05em -0.75em 0.56em rgba(200, 35, 10, 0.65);
+  }
+  50% {
+    text-shadow:
+      0 0 0.04em #7a1a08,
+      0 -0.03em 0.1em #fff1b8,
+      0.02em -0.12em 0.144em #ffd23f,
+      0.03em -0.225em 0.224em #ff9a1a,
+      -0.03em -0.36em 0.304em #f2560d,
+      -0.06em -0.525em 0.44em rgba(200, 35, 10, 0.75);
+  }
+  75% {
+    text-shadow:
+      0 0 0.04em #7a1a08,
+      0 -0.05em 0.13em #fff1b8,
+      -0.03em -0.18em 0.168em #ffd23f,
+      -0.05em -0.3em 0.256em #ff9a1a,
+      0.06em -0.465em 0.36em #f2560d,
+      0.03em -0.69em 0.528em rgba(200, 35, 10, 0.7);
+  }
+  100% {
+    text-shadow:
+      0 0 0.04em #7a1a08,
+      0 -0.04em 0.12em #fff1b8,
+      0.04em -0.165em 0.16em #ffd23f,
+      0.02em -0.285em 0.24em #ff9a1a,
+      -0.05em -0.45em 0.352em #f2560d,
+      0.06em -0.645em 0.496em rgba(200, 35, 10, 0.7);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .title-fx-flame { animation: none; }
+}
+:root[data-reduced-motion] .title-fx-flame { animation: none; }

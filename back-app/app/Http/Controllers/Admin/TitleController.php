@@ -6,7 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\TitleRequest;
 use App\Http\Resources\Admin\AdminTitleResource;
 use App\Models\Title;
-use App\Rewards\RewardCatalog;
+use App\Rewards\{RewardCatalog, TitleEffect};
 use Illuminate\Support\Str;
 
 /**
@@ -28,6 +28,12 @@ class TitleController extends Controller
             ->filter(fn (Title $t) => $t->custom || $this->catalog->declares($t));
 
         return AdminTitleResource::collection($titles->values());
+    }
+
+    /** Effets visuels disponibles (choix dans le formulaire). */
+    public function effects()
+    {
+        return response()->json(TitleEffect::options());
     }
 
     public function show(Title $title)

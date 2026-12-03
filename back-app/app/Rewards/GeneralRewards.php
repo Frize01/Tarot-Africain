@@ -40,9 +40,11 @@ class GeneralRewards implements RewardSet
 
     public function titles(): array
     {
+        // listes effets: [Flame, Shimmer] (voir TitleEffect)
         return [
             // attribué à la main aux bêta-testeurs (administration ou titles:grant)
-            Title::make('beta_tester', "L'Immortel")->description('Réservé aux bêta-testeurs')->manual(),
+            Title::make('beta_tester', "L'Immortel")->description('Réservé aux bêta-testeurs')->manual()
+                ->effect(TitleEffect::Flame),
         ];
     }
 }

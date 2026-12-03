@@ -131,3 +131,25 @@ it('affiche la fiche d\'un joueur et gère son rôle admin', function () {
     expect($bob->fresh()->is_admin)->toBeTrue();
     $this->patchJson("/api/admin/players/{$me->id}", ['is_admin' => false])->assertStatus(422);
 });
+
+it('gère les effets des titres : déclarés dans le code, choisis pour un titre créé ici, renvoyés partout', function () {
+    $admin = admin();
+    as_($admin);
+
+    $this->getJson('/api/admin/title-effects')->assertOk()->assertJsonPath('0.key', 'shimmer');
+
+    // titre du code avec un effet (L'Immortel : flamme)
+    $titles = collect($this->getJson('/api/admin/titles')->json())->keyBy('code');
+    expect($titles['beta_tester']['effect'])->toBe('flame')->and($titles['regular']['effect'])->toBeNull();
+
+    // titre créé ici : effet au choix, refusé s'il n'existe pas
+    $this->postJson('/api/admin/titles', ['label' => 'Étoile', 'effect' => 'fireworks'])->assertStatus(422);
+    $id = $this->postJson('/api/admin/titles', ['label' => 'Étoile', 'effect' => 'shimmer'])->assertCreated()->json('id');
+    $this->patchJson("/api/admin/titles/{$id}", ['label' => 'Étoile'])->assertOk()->assertJsonPath('effect', null);
+    $this->patchJson("/api/admin/titles/{$id}", ['label' => 'Étoile', 'effect' => 'shimmer'])->assertOk();
+
+    // le joueur le voit avec son effet (Mon compte)
+    $this->postJson("/api/admin/titles/{$id}/holders", ['user_id' => $admin->id])->assertOk();
+    $mine = collect($this->getJson('/api/me/achievements')->json('titles'))->firstWhere('id', $id);
+    expect($mine['effect'])->toBe('shimmer');
+});

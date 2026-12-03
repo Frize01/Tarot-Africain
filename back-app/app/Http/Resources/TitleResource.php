@@ -7,7 +7,8 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 /**
- * Un titre, au même format partout (Mon compte, classement, écran de fin…) : { id, code, label }.
+ * Un titre, au même format partout (Mon compte, classement, écran de fin…) : { id, code, label, effect }
+ * (effect = effet visuel, App\Rewards\TitleEffect, null = aucun).
  * Chargé avec Title::earnedBy($user), il dit aussi si le joueur l'a : { earned, earnedAt, hint }
  * (hint = comment l'obtenir) ; un titre secret non obtenu reste masqué.
  *
@@ -25,6 +26,7 @@ class TitleResource extends JsonResource
             'id'       => $this->id,
             'code'     => $this->code,
             'label'    => $secret ? '???' : $this->label,
+            'effect'   => $secret ? null : $this->effect?->value,
             'earned'   => $this->when($forPlayer, $earned),
             'earnedAt' => $this->when($forPlayer, fn () => $this->earned_at?->toIso8601String()),
             'hint'     => $this->when($forPlayer, fn () => match (true) {
