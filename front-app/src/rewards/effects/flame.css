@@ -1,73 +1,70 @@
 /*
- * Effet de titre « Flamme » (clé : flame) : le texte brûle — des couches d'ombre jaune → orange → rouge
- * montent au-dessus des lettres et dansent de gauche à droite, comme des langues de feu.
- * Technique éprouvée (jQuery Burn, CodePen « Blazing ») : text-shadow multi-couches animé.
- * Tailles en em : l'effet s'adapte du petit sous-titre au grand titre, sur fond clair comme sombre.
+ * Effet de titre « Flamme » (clé : flame) : des flammes jaune → orange → rouge s'élèvent AU-DESSUS des
+ * lettres et dansent de gauche à droite ; les lettres restent crème, unies, avec un fin contour sombre
+ * (aucune lueur collée au texte : la lecture reste nette).
+ * Technique : text-shadow multi-couches animé ; tailles en em, multipliées par --fx (intensité, cf. _base.css).
  * Animations coupées (préférence ou système) : flammes figées.
  */
 .title-fx-flame {
-  color: #ff7a12;
-  /* Les flammes débordent largement des lettres (vers le haut surtout). Quand le titre est tronqué
-     (« … », overflow: hidden, ex. dans la navbar), tout ce qui dépasse de sa boîte est coupé net :
+  color: #ffe6bd;
+  /* Les flammes débordent des lettres (vers le haut surtout). Quand le titre est tronqué
+     (« … », overflow: hidden, ex. dans la navbar), tout ce qui dépasse de sa boîte serait coupé net :
      on agrandit la boîte par du padding, compensé par une marge négative (rien ne bouge autour). */
-  padding: 1.4em 0.7em 0.25em;
-  margin: -1.4em -0.7em -0.25em;
+  padding: 1.2em 0.6em 0.2em;
+  margin: -1.2em -0.6em -0.2em;
   text-shadow:
-    0 0 0.04em #7a1a08,                          /* liseré sombre : lisible même sur parchemin */
-    0 -0.04em 0.12em #fff1b8,                    /* cœur blanc-jaune, collé aux lettres */
-    0.03em -0.15em 0.16em #ffd23f,                 /* flamme jaune */
-    -0.04em -0.27em 0.24em #ff9a1a,               /* flamme orange */
-    0.05em -0.42em 0.336em #f2560d,               /* flamme rouge-orangé */
-    -0.03em -0.6em 0.48em rgba(200, 35, 10, 0.7); /* pointe rouge qui se dissipe */
-  animation: title-fx-flame 1.4s ease-in-out infinite alternate;
+    0 0 1px #3a0d02, 0 0 1px #3a0d02, 0 1px 0 rgba(0, 0, 0, 0.5),               /* contour */
+    calc(0.03em * var(--fx)) calc(-0.22em * var(--fx)) calc(0.14em * var(--fx)) #ffd23f,  /* jaune */
+    calc(-0.04em * var(--fx)) calc(-0.34em * var(--fx)) calc(0.22em * var(--fx)) #ff9a1a, /* orange */
+    calc(0.05em * var(--fx)) calc(-0.48em * var(--fx)) calc(0.3em * var(--fx)) #f2560d,   /* rouge-orangé */
+    calc(-0.03em * var(--fx)) calc(-0.66em * var(--fx)) calc(0.42em * var(--fx)) rgba(200, 35, 10, 0.7); /* pointe */
+  animation: title-fx-flame 1.8s ease-in-out infinite alternate;
+}
+.title-fx-flame.is-subtle {
+  animation-duration: 2.6s;
 }
 
 /* Les couches partent chacune de leur côté : la flamme ondule et grandit par à-coups */
 @keyframes title-fx-flame {
   0% {
     text-shadow:
-      0 0 0.04em #7a1a08,
-      0 -0.04em 0.12em #fff1b8,
-      0.03em -0.15em 0.16em #ffd23f,
-      -0.04em -0.27em 0.24em #ff9a1a,
-      0.05em -0.42em 0.336em #f2560d,
-      -0.03em -0.6em 0.48em rgba(200, 35, 10, 0.7);
+      0 0 1px #3a0d02, 0 0 1px #3a0d02, 0 1px 0 rgba(0, 0, 0, 0.5),
+      calc(0.03em * var(--fx)) calc(-0.22em * var(--fx)) calc(0.14em * var(--fx)) #ffd23f,
+      calc(-0.04em * var(--fx)) calc(-0.34em * var(--fx)) calc(0.22em * var(--fx)) #ff9a1a,
+      calc(0.05em * var(--fx)) calc(-0.48em * var(--fx)) calc(0.3em * var(--fx)) #f2560d,
+      calc(-0.03em * var(--fx)) calc(-0.66em * var(--fx)) calc(0.42em * var(--fx)) rgba(200, 35, 10, 0.7);
   }
   25% {
     text-shadow:
-      0 0 0.04em #7a1a08,
-      0 -0.05em 0.14em #fff1b8,
-      -0.04em -0.195em 0.176em #ffd23f,
-      0.05em -0.33em 0.272em #ff9a1a,
-      -0.06em -0.51em 0.384em #f2560d,
-      0.05em -0.75em 0.56em rgba(200, 35, 10, 0.65);
+      0 0 1px #3a0d02, 0 0 1px #3a0d02, 0 1px 0 rgba(0, 0, 0, 0.5),
+      calc(-0.04em * var(--fx)) calc(-0.26em * var(--fx)) calc(0.16em * var(--fx)) #ffd23f,
+      calc(0.05em * var(--fx)) calc(-0.4em * var(--fx)) calc(0.25em * var(--fx)) #ff9a1a,
+      calc(-0.06em * var(--fx)) calc(-0.56em * var(--fx)) calc(0.34em * var(--fx)) #f2560d,
+      calc(0.05em * var(--fx)) calc(-0.78em * var(--fx)) calc(0.48em * var(--fx)) rgba(200, 35, 10, 0.65);
   }
   50% {
     text-shadow:
-      0 0 0.04em #7a1a08,
-      0 -0.03em 0.1em #fff1b8,
-      0.02em -0.12em 0.144em #ffd23f,
-      0.03em -0.225em 0.224em #ff9a1a,
-      -0.03em -0.36em 0.304em #f2560d,
-      -0.06em -0.525em 0.44em rgba(200, 35, 10, 0.75);
+      0 0 1px #3a0d02, 0 0 1px #3a0d02, 0 1px 0 rgba(0, 0, 0, 0.5),
+      calc(0.02em * var(--fx)) calc(-0.2em * var(--fx)) calc(0.13em * var(--fx)) #ffd23f,
+      calc(0.03em * var(--fx)) calc(-0.3em * var(--fx)) calc(0.2em * var(--fx)) #ff9a1a,
+      calc(-0.03em * var(--fx)) calc(-0.43em * var(--fx)) calc(0.28em * var(--fx)) #f2560d,
+      calc(-0.06em * var(--fx)) calc(-0.6em * var(--fx)) calc(0.4em * var(--fx)) rgba(200, 35, 10, 0.75);
   }
   75% {
     text-shadow:
-      0 0 0.04em #7a1a08,
-      0 -0.05em 0.13em #fff1b8,
-      -0.03em -0.18em 0.168em #ffd23f,
-      -0.05em -0.3em 0.256em #ff9a1a,
-      0.06em -0.465em 0.36em #f2560d,
-      0.03em -0.69em 0.528em rgba(200, 35, 10, 0.7);
+      0 0 1px #3a0d02, 0 0 1px #3a0d02, 0 1px 0 rgba(0, 0, 0, 0.5),
+      calc(-0.03em * var(--fx)) calc(-0.24em * var(--fx)) calc(0.15em * var(--fx)) #ffd23f,
+      calc(-0.05em * var(--fx)) calc(-0.37em * var(--fx)) calc(0.23em * var(--fx)) #ff9a1a,
+      calc(0.06em * var(--fx)) calc(-0.52em * var(--fx)) calc(0.32em * var(--fx)) #f2560d,
+      calc(0.03em * var(--fx)) calc(-0.72em * var(--fx)) calc(0.45em * var(--fx)) rgba(200, 35, 10, 0.7);
   }
   100% {
     text-shadow:
-      0 0 0.04em #7a1a08,
-      0 -0.04em 0.12em #fff1b8,
-      0.04em -0.165em 0.16em #ffd23f,
-      0.02em -0.285em 0.24em #ff9a1a,
-      -0.05em -0.45em 0.352em #f2560d,
-      0.06em -0.645em 0.496em rgba(200, 35, 10, 0.7);
+      0 0 1px #3a0d02, 0 0 1px #3a0d02, 0 1px 0 rgba(0, 0, 0, 0.5),
+      calc(0.04em * var(--fx)) calc(-0.23em * var(--fx)) calc(0.14em * var(--fx)) #ffd23f,
+      calc(0.02em * var(--fx)) calc(-0.35em * var(--fx)) calc(0.22em * var(--fx)) #ff9a1a,
+      calc(-0.05em * var(--fx)) calc(-0.5em * var(--fx)) calc(0.31em * var(--fx)) #f2560d,
+      calc(0.06em * var(--fx)) calc(-0.7em * var(--fx)) calc(0.44em * var(--fx)) rgba(200, 35, 10, 0.7);
   }
 }
 

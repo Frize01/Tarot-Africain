@@ -7,10 +7,15 @@
 import type { Title } from '../types'
 import { titleEffectClass } from '../effects'
 
-withDefaults(defineProps<{ title: Pick<Title, 'label' | 'effect'> | null | undefined; empty?: string }>(), { empty: '' })
+withDefaults(defineProps<{
+  title: Pick<Title, 'label' | 'effect'> | null | undefined
+  empty?: string
+  /** petit emplacement (navbar, classement, salon) : effet en version discrète */
+  subtle?: boolean
+}>(), { empty: '', subtle: false })
 </script>
 
 <template>
-  <span v-if="title" class="title-badge italic" :class="titleEffectClass(title.effect)">{{ title.label }}</span>
+  <span v-if="title" class="title-badge italic" :class="titleEffectClass(title.effect, subtle)">{{ title.label }}</span>
   <span v-else-if="empty" class="title-badge italic opacity-80">{{ empty }}</span>
 </template>

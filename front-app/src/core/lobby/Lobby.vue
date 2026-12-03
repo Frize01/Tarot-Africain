@@ -262,7 +262,7 @@ onUnmounted(async () => {
                   <span class="block truncate font-semibold" :class="user?.id === player.id ? 'text-amber-400' : 'text-white'">
                     {{ player.firstname }}
                   </span>
-                  <TitleBadge :title="player.title" class="block truncate text-[11px] leading-tight text-white/45" />
+                  <TitleBadge :title="player.title" subtle class="block truncate text-[11px] leading-tight text-white/45" />
                 </span>
 
                 <span v-if="player.pivot?.is_host" class="text-[10px] bg-white/20 text-white px-2 py-0.5 rounded uppercase font-medium">

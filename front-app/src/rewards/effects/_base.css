@@ -1,0 +1,16 @@
+/*
+ * Règles communes à tous les effets de titre (fichier « _ » : ce n'est pas un effet).
+ *  - texte droit et un peu plus gras : l'italique fin se lit mal sous une lueur ;
+ *  - --fx : intensité de l'effet. 1 = taille réelle (Mon compte, administration),
+ *    réduite avec .is-subtle là où le titre est petit (navbar, classement, salon d'attente).
+ *    Chaque effet multiplie ses débordements et ses flous par --fx.
+ */
+.title-fx {
+  --fx: 1;
+  font-style: normal;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+.title-fx.is-subtle {
+  --fx: 0.55;
+}

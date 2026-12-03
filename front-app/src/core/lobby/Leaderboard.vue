@@ -35,7 +35,7 @@ const isOpen = ref(true)
     >
       <table class="w-full text-left">
         <thead>
-          <tr class="text-[9px] tracking-widest text-white/20 uppercase border-b border-white/5">
+          <tr class="text-[10px] font-semibold tracking-widest text-orange-200/60 uppercase border-b border-white/10">
             <th class="py-3 font-normal">Joueur</th>
             <th class="px-5 py-3 text-right font-normal">Parties Jouées</th>
             <th class="px-5 py-3 text-right font-normal">Winrate</th>
@@ -46,7 +46,7 @@ const isOpen = ref(true)
               class="hover:bg-orange-900/10 transition-colors group">
             <td class="py-2 text-sm text-white/70">
               <span class="block">{{ row.name }}</span>
-              <TitleBadge :title="row.title" class="block text-[11px] leading-tight text-orange-300/50" />
+              <TitleBadge :title="row.title" subtle class="block text-[11px] leading-tight text-orange-300/50" />
             </td>
             <td class="px-5 py-3 text-right font-mono text-xs text-orange-400/80">{{ row.games }}</td>
             <td class="px-5 py-3 text-right font-mono text-xs text-orange-400/80">{{ row.winRate }}</td>
