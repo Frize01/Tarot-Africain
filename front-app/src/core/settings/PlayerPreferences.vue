@@ -2,7 +2,7 @@
 /**
  * Préférences du joueur, communes à tous les jeux : affichage 2D / 3D, qualité 3D, son, animations, vibrations.
  * Stockées dans le navigateur (usePlayerSettings, useViewPreference) : aussi pour les invités.
- * Utilisé par le rouage en partie et par le panneau « Préférences » de la navbar.
+ * Utilisé par le rouage en partie et par la page « Paramètres » (/parametres).
  */
 import { useViewPreference } from '@/composables/useViewPreference'
 import { canVibrate, usePlayerSettings, type Quality3D } from './usePlayerSettings'

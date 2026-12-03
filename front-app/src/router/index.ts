@@ -24,6 +24,11 @@ const router = createRouter({
     // Administration : /admin/titres, /admin/succes, /admin/joueurs…
     adminRoutes,
     {
+      path: '/parametres',
+      name: 'settings',
+      component: () => import('@/views/SettingsView.vue'),
+    },
+    {
       path:'/account',
       name: 'account',
       component: () => import('@/views/AccountView.vue'),

@@ -6,16 +6,15 @@
  *   [emblème]  [⌂][◉][⛨][⚙][⇥]      ← tuiles (icônes SVG, bulle au survol)
  *
  * Invité : son pseudo, « Créer un compte » et « Quitter le mode invité ». Non connecté : « Se connecter ».
- * Tuile « Préférences » pour tous : panneau sous la plaque (2D / 3D, qualité, son, vibrations).
+ * Tuile « Paramètres » pour tous : page /parametres (2D / 3D, qualité, son, animations, vibrations).
  * Posée sur le décor (pas de fond), elle défile avec la page.
  */
-import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
+import { computed, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { useAuth } from '@/composables/useAuth'
 import { useLogout } from '@/composables/useLogout'
 import { TitleBadge, useMyRewards } from '@/rewards'
 import NavTile from '@/components/navbar/NavTile.vue'
-import PlayerPreferences from '@/core/settings/PlayerPreferences.vue'
 import '@/components/account/theme.css'
 import logoEmblem from '@/asset/logo_emblem.webp'
 
@@ -32,21 +31,6 @@ watch(() => (isMember.value ? user.value?.id : null), (id) => { if (id != null) 
 // icône du joueur : le logo de l'app en attendant les icônes de joueurs
 const avatar = computed(() => logoEmblem)
 
-/* ───────── Préférences : panneau sous la plaque ───────── */
-const prefsOpen = ref(false)
-const root = ref<HTMLElement>()
-const onPointerDown = (e: PointerEvent) => { if (prefsOpen.value && !root.value?.contains(e.target as Node)) prefsOpen.value = false }
-const onKeydown = (e: KeyboardEvent) => { if (e.key === 'Escape') prefsOpen.value = false }
-onMounted(() => {
-  document.addEventListener('pointerdown', onPointerDown)
-  window.addEventListener('keydown', onKeydown)
-})
-onUnmounted(() => {
-  document.removeEventListener('pointerdown', onPointerDown)
-  window.removeEventListener('keydown', onKeydown)
-})
-watch(() => route.fullPath, () => { prefsOpen.value = false })
-
 // tuile de la page courante (Mon compte : selon la section de l'URL)
 const onAccount = computed(() => route.path === '/account')
 const is = {
@@ -55,11 +39,12 @@ const is = {
   account: computed(() => onAccount.value && route.query.blasons === undefined),
   badges: computed(() => onAccount.value && route.query.blasons !== undefined),
   admin: computed(() => route.path.startsWith('/admin')),
+  settings: computed(() => route.name === 'settings'),
 }
 </script>
 
 <template>
-  <header ref="root" class="absolute right-0 top-0 z-50 p-2.5 sm:p-4">
+  <header class="absolute right-0 top-0 z-50 p-2.5 sm:p-4">
     <nav class="flex items-stretch" aria-label="Navigation principale">
       <!-- icône du joueur (cadre doré) : mène à « Mon compte » -->
       <RouterLink
@@ -95,13 +80,7 @@ const is = {
           <li v-else-if="isGuest"><NavTile icon="account" label="Créer un compte / Se connecter" to="/auth" /></li>
           <li v-else><NavTile icon="login" label="Se connecter" to="/auth" /></li>
 
-          <li>
-            <NavTile
-              icon="prefs" label="Préférences" :active="prefsOpen"
-              aria-haspopup="dialog" :aria-expanded="prefsOpen" aria-controls="nav-prefs"
-              @click="prefsOpen = !prefsOpen"
-            />
-          </li>
+          <li><NavTile icon="prefs" label="Paramètres" to="/parametres" :active="is.settings.value" /></li>
 
           <li v-if="isMember"><NavTile icon="logout" label="Se déconnecter" danger :disabled="loggingOut" @click="logout()" /></li>
           <li v-else-if="isGuest"><NavTile icon="logout" label="Quitter le mode invité" danger :disabled="loggingOut" @click="logout('')" /></li>
@@ -109,16 +88,6 @@ const is = {
       </div>
     </nav>
 
-    <Transition name="prefs">
-      <section
-        v-if="prefsOpen" id="nav-prefs"
-        class="prefs-panel absolute right-2.5 top-full w-[min(360px,calc(100vw-20px))] sm:right-4"
-        role="dialog" aria-label="Préférences"
-      >
-        <h2 class="mb-3 text-[15px] font-extrabold tracking-wide text-[#f0cf7a]">Préférences</h2>
-        <PlayerPreferences />
-      </section>
-    </Transition>
   </header>
 </template>
 
@@ -148,19 +117,7 @@ const is = {
   outline-offset: 2px;
 }
 
-/* Panneau des préférences (mêmes matières que le rouage en partie) */
-.prefs-panel {
-  margin-top: -2px;
-  padding: 14px;
-  background: linear-gradient(180deg, #3a2112, #22130a);
-  border: 1.5px solid #d4a94e; border-radius: 16px;
-  box-shadow: 0 14px 40px rgba(0, 0, 0, .55);
-  transform-origin: top right;
-}
-.prefs-enter-active, .prefs-leave-active { transition: opacity .18s ease, transform .2s cubic-bezier(.2, .9, .3, 1.1); }
-.prefs-enter-from, .prefs-leave-to { opacity: 0; transform: scale(.94) translateY(-4px); }
-
 @media (prefers-reduced-motion: reduce) {
-  .emblem, .prefs-enter-active, .prefs-leave-active { transition: none; }
+  .emblem { transition: none; }
 }
 </style>

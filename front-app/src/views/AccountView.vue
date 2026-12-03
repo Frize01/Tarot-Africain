@@ -2,7 +2,6 @@
 import { computed, ref, watch, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useAuth } from '@/composables/useAuth'
-import { useViewPreference } from '@/composables/useViewPreference'
 import apiMethods from '@/api/appApi'
 import { useLogout } from '@/composables/useLogout'
 import type { MyStats } from '@/types/game'
@@ -20,12 +19,6 @@ import only_background from '@/asset/only_background.webp'
 
 const { user, isLoggedIn, isGuest, loginUser } = useAuth()
 
-/* ───────── Préférences de jeu ───────── */
-const { mode: gameView, setMode: setGameView } = useViewPreference()
-const is3D = computed({
-  get: () => gameView.value === '3d',
-  set: (on: boolean) => setGameView(on ? '3d' : '2d'),
-})
 const router = useRouter()
 const route = useRoute()
 const toast = useToast()
@@ -176,7 +169,7 @@ const nav = [
 const sections: Record<string, { title: string; desc: string }> = {
   dashboard: { title: 'Tableau de bord', desc: 'Ton activité et ta progression en un coup d’œil.' },
   games: { title: 'Mes parties', desc: 'Tout ton historique : retrouve et revois chacune de tes parties.' },
-  profile: { title: 'Mon Profil', desc: 'Ce que les autres joueurs voient de toi, et tes réglages de jeu.' },
+  profile: { title: 'Mon Profil', desc: 'Ce que les autres joueurs voient de toi.' },
   security: { title: 'Sécurité & Accès', desc: 'Garde ton compte bien protégé.' },
 }
 const section = computed(() => sections[activeNav.value] ?? sections.dashboard)
@@ -371,8 +364,8 @@ const btnNight = 'rounded-xl border-b-4 border-black/70 bg-[#1f2a3a] px-6 py-3 t
             <GamesTab v-else-if="activeNav === 'games'" :my-id="myId" />
 
             <!-- ───── Profil ───── -->
-            <div v-else-if="activeNav === 'profile'" class="grid gap-5 xl:grid-cols-5">
-              <section class="acc-parchment rounded-lg p-4 text-[#2b1d0e] sm:p-5 xl:col-span-3">
+            <div v-else-if="activeNav === 'profile'">
+              <section class="acc-parchment rounded-lg p-4 text-[#2b1d0e] sm:p-5">
                 <h3 :class="display" class="text-xl">Informations personnelles</h3>
                 <p class="mb-5 text-sm text-[#7a5530]">Ces informations te représentent auprès des autres joueurs.</p>
 
@@ -402,32 +395,6 @@ const btnNight = 'rounded-xl border-b-4 border-black/70 bg-[#1f2a3a] px-6 py-3 t
                 </form>
               </section>
 
-              <section class="xl:col-span-2">
-                <h3 :class="display" class="px-1 text-xl text-[#f6e3bd]">Vue de la table</h3>
-                <p class="mb-4 px-1 text-sm text-[#9fb1c2]">Appliquée à partir de ta prochaine partie.</p>
-
-                <div class="grid grid-cols-2 gap-3" role="radiogroup" aria-label="Vue de la table">
-                  <button
-                    v-for="opt in [{ v: true, t: '3D', d: 'Immersive' }, { v: false, t: '2D', d: 'Légère' }]"
-                    :key="opt.t"
-                    type="button"
-                    role="radio"
-                    :aria-checked="is3D === opt.v"
-                    class="flex aspect-[5/6] flex-col items-center justify-center rounded-xl border-2 transition-all duration-300"
-                    :class="is3D === opt.v
-                      ? 'acc-parchment -translate-y-1.5 border-[#b5823f] text-[#2b1d0e] shadow-[0_14px_24px_-8px_rgba(0,0,0,0.8)]'
-                      : 'border-[#3a4a60] bg-[#1a2433] text-[#9fb1c2] hover:text-white'"
-                    @click="is3D = opt.v"
-                  >
-                    <span :class="display" class="text-4xl">{{ opt.t }}</span>
-                    <span class="mt-1 text-xs font-bold uppercase tracking-wider">{{ opt.d }}</span>
-                  </button>
-                </div>
-                <p class="mt-4 px-1 text-sm text-[#9fb1c2]">
-                  {{ is3D ? 'Table en 3D, plus immersive.' : 'Table en 2D, idéale sur mobile ou petit ordinateur.' }}
-                  Tu peux jouer avec des joueurs dans l'autre vue.
-                </p>
-              </section>
             </div>
 
             <!-- ───── Sécurité ───── -->
