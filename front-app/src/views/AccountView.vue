@@ -1,3 +1,10 @@
+<script lang="ts">
+import { ref as moduleRef } from 'vue'
+import type { MyStats as Stats } from '@/types/game'
+/** Stats de « Mon compte », gardées au niveau du module : revenir sur la page ne refait pas le chargement. */
+const statsCache = moduleRef<{ userId: unknown; data: Stats } | null>(null)
+</script>
+
 <script setup lang="ts">
 import { computed, ref, watch, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -7,15 +14,12 @@ import { useLogout } from '@/composables/useLogout'
 import type { MyStats } from '@/types/game'
 import { useToast } from 'vue-toastification'
 
-import AppNavbar from '@/components/AppNavbar.vue'
 import { AchievementShowcase, TitlePicker, useMyRewards } from '@/rewards'
 import GamesTab from '@/components/account/GamesTab.vue'
 import GameSummaryDialog, { type SummaryTarget } from '@/components/account/GameSummaryDialog.vue'
 import '@/components/account/theme.css'
 import VSkeleton from '@/components/VSkeleton.vue'
-import bushCastle from '@/asset/bushCastle.webp'
-import only_castle from '@/asset/only_castle.webp'
-import only_background from '@/asset/only_background.webp'
+import logoEmblem from '@/asset/logo_emblem.webp'
 
 const { user, isLoggedIn, isGuest, loginUser } = useAuth()
 
@@ -33,11 +37,6 @@ onMounted(() => {
 })
 
 /* ───────── Identité ───────── */
-const initials = computed(() => {
-  const f = user.value?.firstname?.[0] ?? ''
-  const l = user.value?.lastname?.[0] ?? ''
-  return (f + l).toUpperCase() || '?'
-})
 const fullName = computed(() =>
   [user.value?.firstname, user.value?.lastname].filter(Boolean).join(' ') || 'Joueur',
 )
@@ -115,11 +114,15 @@ async function savePassword() {
   }
 }
 
-/* ───────── Stats du joueur (tous jeux confondus, GET /api/me/stats) ───────── */
-const myStats = ref<MyStats | null>(null)
+/* ───────── Stats du joueur (tous jeux confondus, GET /api/me/stats) ─────────
+   Gardées entre deux visites (cf. statsCache) : on les affiche tout de suite, puis on les rafraîchit. */
+const myStats = computed<MyStats | null>(() =>
+  statsCache.value && statsCache.value.userId === user.value?.id ? statsCache.value.data : null,
+)
 async function loadStats() {
+  const userId = user.value?.id
   const res = await apiMethods.getMyStats()
-  if (res.success) myStats.value = res.data
+  if (res.success) statsCache.value = { userId, data: res.data }
 }
 
 const stats = computed(() => [
@@ -136,8 +139,8 @@ const recentGames = computed(() =>
     title: g.game,
     date: dateFmt.format(new Date(g.finishedAt)),
     win: g.won,
-    // place obtenue : « 1er / 4 », « 3e / 5 »
-    place: `${g.rank}${g.rank === 1 ? 'er' : 'e'} / ${g.players}`,
+    // place obtenue : « 1er/4 », « 3e/5 »
+    place: `${g.rank}${g.rank === 1 ? 'er' : 'e'}/${g.players}`,
   })),
 )
 const summaryTarget = ref<SummaryTarget | null>(null)
@@ -172,8 +175,7 @@ const sections: Record<string, { title: string; desc: string }> = {
   profile: { title: 'Mon Profil', desc: 'Ce que les autres joueurs voient de toi.' },
   security: { title: 'Sécurité & Accès', desc: 'Garde ton compte bien protégé.' },
 }
-const section = computed(() => sections[activeNav.value] ?? sections.dashboard)
-const activeIndex = computed(() => Math.max(0, nav.findIndex((n) => n.key === activeNav.value)))
+const section = computed(() => sections[activeNav.value] ?? sections.dashboard!)
 
 function selectNav(key: string) {
   activeNav.value = key
@@ -182,16 +184,6 @@ function selectNav(key: string) {
 
 /* ───────── Déconnexion ───────── */
 const { logout: handleLogout, loggingOut } = useLogout()
-
-/* ───────── Onglets en éventail (main de cartes) ───────── */
-function fanStyle(i: number) {
-  const mid = (nav.length - 1) / 2
-  if (i === activeIndex.value) return { transform: 'translateY(-14px) rotate(0deg)', zIndex: 10 }
-  return {
-    transform: `translateY(${Math.abs(i - mid) * 5}px) rotate(${(i - mid) * 6}deg)`,
-    zIndex: nav.length - Math.abs(Math.round(i - mid)),
-  }
-}
 
 /* ───────── Styles partagés (univers « Cartes sur Table ») ─────────
    Matières plutôt qu'interface : carte à jouer en parchemin, table en bois + tapis bleu nuit,
@@ -204,160 +196,140 @@ const btnNight = 'rounded-xl border-b-4 border-black/70 bg-[#1f2a3a] px-6 py-3 t
 </script>
 
 <template>
-  <AppNavbar />
 
-  <!-- Fond paysage château (fixe) -->
-  <div class="fixed inset-0 -z-10 bg-[#0d1420]">
-    <img :src="only_background" alt="" class="absolute inset-0 h-full w-full object-cover object-bottom" />
-    <img :src="only_castle" alt="" class="absolute inset-0 h-full w-full object-cover object-bottom brightness-75" />
-    <img :src="bushCastle" alt="" class="absolute inset-0 h-full w-full object-cover object-bottom brightness-10" />
-    <div class="absolute inset-0 bg-gradient-to-b from-transparent via-[#0d1420]/20 to-[#05080d]/80" />
-  </div>
 
   <main class="relative min-h-screen text-white">
-    <div class="mx-auto grid max-w-6xl items-start gap-8 px-3 pb-20 pt-24 sm:px-6 sm:pt-28 lg:grid-cols-[300px_1fr] lg:gap-10">
+    <div class="mx-auto grid max-w-[1200px] items-start gap-8 px-3 pb-20 pt-24 sm:px-6 sm:pt-28 lg:grid-cols-[300px_1fr] lg:gap-[56px]">
 
       <!-- ═════════ La carte du joueur ═════════ -->
-      <!-- z-20 : la bulle du titre passe par-dessus les onglets en cartes (en dessous sur mobile) -->
-      <aside class="relative z-20 lg:sticky lg:top-28">
-        <div class="player-card group relative mx-auto w-full max-w-[250px] rounded-[22px] p-2 transition duration-300 sm:max-w-[290px]">
-          <div class="acc-parchment relative flex aspect-[5/7] flex-col items-center rounded-[16px] border-2 border-[#b5823f] px-4 pb-4 pt-9 text-[#2b1d0e]">
-            <!-- Coins façon carte à jouer -->
-            <div class="absolute left-2.5 top-2 flex flex-col items-center leading-none text-[#8a2f22]">
-              <span :class="display" class="text-lg">{{ initials }}</span><span class="text-sm">♥</span>
-            </div>
-            <div class="absolute bottom-2 right-2.5 flex rotate-180 flex-col items-center leading-none text-[#8a2f22]">
-              <span :class="display" class="text-lg">{{ initials }}</span><span class="text-sm">♥</span>
-            </div>
+      <!-- z-20 : la bulle du titre passe par-dessus les onglets (en dessous sur mobile) ;
+           lg:mt : la carte s'aligne sur le haut du panneau, sous les onglets -->
+      <aside class="relative z-20 pt-[62px] lg:sticky lg:top-28 lg:mt-[16px]">
+        <div class="relative mx-auto flex min-h-[370px] w-full max-w-[300px] flex-col items-center rounded-[21px] border-[5px] border-[#a37746] bg-[#191e24] px-4 pb-4 pt-[74px] text-[#ebdfbd]">
+          <!-- Emblème, à cheval sur le haut de la carte -->
+          <img
+            :src="logoEmblem" alt=""
+            class="absolute left-1/2 top-0 size-[124px] -translate-x-1/2 -translate-y-1/2 rounded-[28px] border-[3px] border-[#a37746] object-cover"
+          />
 
-            <!-- Emblème -->
-            <div class="rounded-full bg-gradient-to-br from-[#f8d594] via-[#c98a35] to-[#6e4219] p-[3px] shadow-lg shadow-black/40">
-              <div :class="display" class="grid h-20 w-20 place-items-center rounded-full bg-[radial-gradient(circle_at_30%_25%,#2b3a4f,#111924_70%)] text-3xl text-[#f6c27f] sm:h-24 sm:w-24 sm:text-4xl">
-                {{ initials }}
-              </div>
-            </div>
+          <h1 class="w-full truncate text-center text-[36px] font-light leading-tight">{{ fullName }}</h1>
+          <!-- titre : un clic ouvre la bulle pour le choisir -->
+          <TitlePicker class="player-title" />
 
-            <h1 :class="display" class="mt-3 w-full truncate text-center text-2xl leading-tight sm:text-3xl">{{ fullName }}</h1>
-            <!-- titre : un clic ouvre la bulle pour le choisir -->
-            <TitlePicker />
-
-            <div class="my-3 flex w-full items-center gap-2 text-[#b5823f]" aria-hidden="true">
-              <span class="h-px flex-1 bg-current" /><span class="text-xs">♦</span><span class="h-px flex-1 bg-current" />
-            </div>
-
-            <dl class="grid w-full grid-cols-3 text-center">
-              <div v-for="s in stats" :key="s.key">
-                <dd :class="display" class="text-xl tabular-nums sm:text-2xl">{{ fmt(s.value) }}{{ s.key === 'winRate' ? '%' : '' }}</dd>
-                <dt class="text-[10px] font-bold uppercase tracking-wider text-[#8a5a2b]">{{ s.label }}</dt>
-              </div>
-            </dl>
-
-            <button
-              class="mt-auto flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#8a5a2b] underline-offset-4 transition hover:text-[#8a2f22] hover:underline disabled:opacity-50"
-              :disabled="loggingOut"
-              @click="handleLogout()"
-            >
-              <span v-if="loggingOut" class="h-3 w-3 animate-spin rounded-full border-2 border-current border-r-transparent" aria-hidden="true" />
-              {{ loggingOut ? 'Déconnexion…' : 'Se déconnecter' }}
-            </button>
+          <div class="my-4 flex w-full items-center gap-2" aria-hidden="true">
+            <span class="h-px flex-1 bg-[#ebdfbd]/40" /><span class="text-[10px] text-[#a37746]">◆</span><span class="h-px flex-1 bg-[#ebdfbd]/40" />
           </div>
+
+          <dl class="grid w-full grid-cols-3 text-center">
+            <div v-for="s in stats" :key="s.key" class="flex flex-col-reverse">
+              <dt class="text-[10px] font-bold uppercase">{{ s.label }}</dt>
+              <dd class="text-2xl leading-tight tabular-nums">{{ fmt(s.value) }}{{ s.key === 'winRate' ? '%' : '' }}</dd>
+            </div>
+          </dl>
+
+          <button
+            class="mt-auto flex items-center gap-1.5 text-sm font-bold underline-offset-4 transition hover:underline disabled:opacity-50"
+            :disabled="loggingOut"
+            @click="handleLogout()"
+          >
+            <span v-if="loggingOut" class="h-3 w-3 animate-spin rounded-full border-2 border-current border-r-transparent" aria-hidden="true" />
+            {{ loggingOut ? 'Déconnexion…' : 'Se déconnecter' }}
+          </button>
         </div>
       </aside>
 
       <div class="min-w-0">
-        <!-- ═════════ Onglets : une main de cartes ═════════ -->
-        <nav class="relative z-10 -mb-6 flex items-end justify-center gap-1.5 sm:gap-3" aria-label="Sections du compte">
+        <!-- ═════════ Onglets : glissés derrière le haut du panneau ═════════ -->
+        <nav class="relative z-0 -mb-12 flex h-[124px] items-start justify-center gap-3 sm:gap-10" aria-label="Sections du compte">
           <button
-            v-for="(item, i) in nav"
+            v-for="item in nav"
             :key="item.key"
-            class="flex h-24 w-[4.6rem] origin-bottom flex-col items-center justify-center gap-2 rounded-xl border-2 shadow-[0_10px_20px_-6px_rgba(0,0,0,0.7)] transition-all duration-300 ease-out sm:h-28 sm:w-24"
-            :class="activeNav === item.key
-              ? 'acc-parchment border-[#b5823f] text-[#2b1d0e]'
-              : 'border-[#3a4a60] bg-[#1a2433] text-[#9fb1c2] hover:-translate-y-1 hover:text-white'"
-            :style="fanStyle(i)"
+            class="flex h-[124px] w-[116px] flex-col items-center gap-1.5 overflow-hidden rounded-[15px] border-2 border-[#a37746] bg-[#191e24] pt-2.5 text-[#ebdfbd] transition-transform duration-300 ease-out"
+            :class="activeNav === item.key ? 'translate-y-0' : 'translate-y-[28px] hover:translate-y-[20px]'"
             :aria-current="activeNav === item.key ? 'page' : undefined"
+            :aria-label="item.label"
             @click="selectNav(item.key)"
           >
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-6 w-6" :class="activeNav === item.key ? 'text-[#8a2f22]' : ''">
+            <svg
+              viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+              class="size-9 transition-transform duration-300"
+              :class="activeNav === item.key ? '' : 'scale-[0.8]'" aria-hidden="true"
+            >
               <path v-for="(d, j) in item.icon" :key="j" :d="d" />
             </svg>
-            <span class="text-[10px] font-black uppercase tracking-wider sm:text-xs">{{ item.label }}</span>
+            <span class="font-luckiest text-lg uppercase transition-opacity duration-300" :class="activeNav === item.key ? '' : 'opacity-0'">{{ item.label }}</span>
           </button>
         </nav>
 
-        <!-- ═════════ La table : cadre bois + tapis ═════════ -->
-        <div class="acc-wood rounded-[28px] p-2.5 shadow-[0_30px_60px_-20px_rgba(0,0,0,0.8)] sm:p-3">
-          <div class="acc-felt rounded-[20px] px-3 pb-5 pt-10 sm:px-6 sm:pb-7 sm:pt-12">
+        <!-- ═════════ Le panneau ═════════ -->
+        <div class="relative z-10 min-h-[510px] rounded-[21px] border-[5px] border-[#a37746] bg-[#191e24] px-4 pb-12 pt-[60px] text-[#ebdfbd] sm:px-[50px]">
 
-            <div class="mb-6 text-center">
-              <h2 :class="display" class="flex items-center justify-center gap-3 text-2xl text-[#f6e3bd] [text-shadow:0_3px_0_rgba(0,0,0,0.4)] sm:text-4xl">
-                <span class="text-base text-[#d9a441]" aria-hidden="true">♠</span>
-                {{ section.title }}
-                <span class="text-base text-[#d9a441]" aria-hidden="true">♣</span>
-              </h2>
-              <p class="mt-1 text-sm text-[#9fb1c2]">{{ section.desc }}</p>
+            <div class="mb-10 text-center">
+              <h2 class="font-luckiest text-3xl uppercase sm:text-[42px]">{{ section.title }}</h2>
+              <p class="mt-1 text-base font-light">{{ section.desc }}</p>
             </div>
 
             <!-- ───── Aperçu ───── -->
-            <div v-if="activeNav === 'dashboard'" class="grid gap-5 xl:grid-cols-5">
+            <div v-if="activeNav === 'dashboard'" class="grid items-start gap-[50px] lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
               <!-- Registre des parties -->
-              <section class="acc-parchment rounded-lg p-4 text-[#2b1d0e] sm:p-5 xl:col-span-3">
-                <div class="mb-2 flex items-baseline justify-between gap-2">
-                  <h3 :class="display" class="text-xl">Registre des parties</h3>
+              <section class="rounded-[21px] border-2 border-[#a37746] bg-[#ebdfbd] px-2.5 pb-5 pt-5 text-[#191e24]">
+                <div class="mb-3 flex items-baseline justify-between gap-2 px-1">
+                  <h3 class="font-luckiest text-base uppercase">Registre des parties</h3>
                   <button
                     v-if="recentGames.length" type="button"
-                    class="text-xs font-bold uppercase tracking-wider text-[#8a5a2b] underline-offset-4 transition hover:text-[#8a2f22] hover:underline"
+                    class="text-[10px] font-bold uppercase underline transition hover:text-[#a37746]"
                     @click="selectNav('games')"
-                  >Tout l'historique ›</button>
+                  >Tout l’historique &gt;</button>
                 </div>
 
-                <ul v-if="recentGames.length">
+                <ul v-if="recentGames.length" class="flex flex-col gap-3">
                   <li
                     v-for="(g, i) in recentGames"
                     :key="i"
-                    class="flex items-center gap-3 border-b border-dashed border-[#c4a272] py-2.5 last:border-0"
+                    class="flex items-center gap-3 rounded-[5px] bg-[#191e24] px-2.5 py-1.5 text-[#ebdfbd]"
                   >
                     <span
-                      class="acc-seal grid h-10 w-10 shrink-0 place-items-center text-sm font-black text-white/90"
-                      :class="g.win ? 'acc-seal-green' : 'acc-seal-red'"
+                      class="seal grid size-7 shrink-0 place-items-center rounded-full border border-[#a37746] pt-0.5 font-luckiest text-base text-[#ebdfbd]"
+                      :class="g.win ? 'bg-[#2fb231]' : 'bg-[#c13737]'"
                       :title="g.win ? 'Victoire' : 'Défaite'"
                     >{{ g.win ? 'V' : 'D' }}</span>
-                    <div class="min-w-0 flex-1">
-                      <p class="truncate font-bold">{{ g.title }}</p>
-                      <p class="text-xs text-[#7a5530]">{{ g.date }} · {{ g.win ? 'Victoire' : 'Défaite' }}</p>
+                    <div class="min-w-0 flex-1 leading-tight">
+                      <p class="truncate text-[10px] font-bold uppercase">{{ g.title }}</p>
+                      <p class="pl-0.5 text-[9px]">{{ g.date }} · {{ g.win ? 'Victoire' : 'Défaite' }}</p>
                     </div>
-                    <span :class="display" class="text-lg tabular-nums">{{ g.place }}</span>
+                    <span class="text-sm leading-none tabular-nums">{{ g.place }}</span>
                     <button
                       v-if="g.target"
-                      class="shrink-0 rounded-md px-2 py-1 text-xs font-bold uppercase tracking-wider text-[#8a5a2b] transition hover:bg-[#8a5a2b]/10"
+                      class="w-[48px] shrink-0 text-[10px] font-bold uppercase transition hover:text-[#f6c27f] hover:underline"
                       aria-label="Revoir le bilan de la partie"
                       @click="summaryTarget = g.target"
-                    >Bilan ›</button>
+                    >Bilan &gt;</button>
+                    <span v-else class="w-[48px] shrink-0" />
                   </li>
                 </ul>
 
                 <!-- chargement : silhouettes des lignes du registre -->
-                <ul v-else-if="!myStats" aria-busy="true" aria-label="Chargement du registre">
-                  <li v-for="i in 4" :key="i" class="flex items-center gap-3 border-b border-dashed border-[#c4a272] py-2.5 last:border-0">
-                    <VSkeleton class="h-10 w-10 shrink-0 rounded-full !bg-[#8a5a2b]/15" />
-                    <div class="flex min-w-0 flex-1 flex-col gap-1.5">
-                      <VSkeleton class="h-4 w-32 max-w-full !bg-[#8a5a2b]/15" />
-                      <VSkeleton class="h-3 w-40 max-w-full !bg-[#8a5a2b]/15" />
+                <ul v-else-if="!myStats" class="flex flex-col gap-3" aria-busy="true" aria-label="Chargement du registre">
+                  <li v-for="i in 4" :key="i" class="flex h-10 items-center gap-3 rounded-[5px] bg-[#191e24] px-2.5">
+                    <VSkeleton class="size-7 shrink-0 rounded-full" />
+                    <div class="flex min-w-0 flex-1 flex-col gap-1">
+                      <VSkeleton class="h-3 w-24 max-w-full" />
+                      <VSkeleton class="h-2 w-28 max-w-full" />
                     </div>
-                    <VSkeleton class="h-5 w-12 shrink-0 !bg-[#8a5a2b]/15" />
+                    <VSkeleton class="h-3 w-9 shrink-0" />
                   </li>
                 </ul>
 
-                <div v-else class="flex flex-col items-center py-8 text-center">
+                <div v-else class="flex flex-col items-center px-3 py-8 text-center">
                   <span class="mb-2 text-4xl" aria-hidden="true">🂠</span>
-                  <p :class="display" class="text-lg">La table est encore vide</p>
-                  <p class="mt-1 text-sm text-[#7a5530]">Lance ta première partie pour écrire la première ligne du registre.</p>
+                  <p class="font-luckiest text-lg uppercase">La table est encore vide</p>
+                  <p class="mt-1 text-sm font-light">Lance ta première partie pour écrire la première ligne du registre.</p>
                   <button :class="btnNight" class="mt-5" @click="router.push('/')">Commencer maintenant</button>
                 </div>
               </section>
 
               <!-- Blasons -->
-              <AchievementShowcase v-model:show-all="showAllBadges" class="xl:col-span-2" />
+              <AchievementShowcase v-model:show-all="showAllBadges" :preview="8" />
             </div>
 
             <!-- ───── Parties ───── -->
@@ -429,7 +401,6 @@ const btnNight = 'rounded-xl border-b-4 border-black/70 bg-[#1f2a3a] px-6 py-3 t
                 </button>
               </form>
             </section>
-          </div>
         </div>
       </div>
     </div>
@@ -440,9 +411,15 @@ const btnNight = 'rounded-xl border-b-4 border-black/70 bg-[#1f2a3a] px-6 py-3 t
 </template>
 
 <style scoped>
-/* Carte du joueur : liseré doré extérieur + ombre portée de carte posée */
-.player-card {
-  background: linear-gradient(145deg, #f8d594, #b5823f 45%, #6e4219);
-  box-shadow: 0 30px 50px -18px rgba(0, 0, 0, 0.85), 0 0 0 1px rgba(0, 0, 0, 0.4);
+/* Sceau V / D du registre : léger creux intérieur */
+.seal {
+  box-shadow: inset 0 4px 4px rgba(0, 0, 0, 0.25);
+}
+/* Titre sous le pseudo, en clair sur la carte sombre */
+.player-title :deep(> button) {
+  color: rgba(235, 223, 189, 0.85);
+}
+.player-title :deep(> button:hover) {
+  color: #f6c27f;
 }
 </style>
