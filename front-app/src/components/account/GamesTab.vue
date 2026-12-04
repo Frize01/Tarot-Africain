@@ -45,7 +45,7 @@ const ink = '!bg-[#8a5a2b]/15'
   <div class="grid gap-5 xl:grid-cols-5">
     <!-- ───── Mes résultats ───── -->
     <section class="flex flex-col gap-4 xl:col-span-2" :aria-busy="!overview" aria-label="Mes résultats">
-      <div class="acc-parchment rounded-lg p-4 text-[#2b1d0e] sm:p-5">
+      <div class="paper-sheet px-10 pb-14 pt-12 text-[#2b1d0e] sm:px-12">
         <h3 class="font-display mb-3 text-xl">Mes places</h3>
         <template v-if="overview">
           <ul v-if="overview.places.length" class="flex flex-col gap-1.5">
@@ -77,7 +77,7 @@ const ink = '!bg-[#8a5a2b]/15'
         </template>
       </div>
 
-      <div class="acc-parchment rounded-lg p-4 text-[#2b1d0e] sm:p-5">
+      <div class="paper-sheet px-10 pb-14 pt-12 text-[#2b1d0e] sm:px-12">
         <h3 class="font-display mb-3 text-xl">Mes derniers résultats</h3>
         <ol v-if="overview?.form.length" class="flex flex-wrap gap-1.5" aria-label="Dernières parties, de la plus ancienne à la plus récente">
           <li
@@ -98,7 +98,7 @@ const ink = '!bg-[#8a5a2b]/15'
     </section>
 
     <!-- ───── Dernières parties ───── -->
-    <section class="acc-parchment rounded-lg p-4 text-[#2b1d0e] sm:p-5 xl:col-span-3" aria-label="Dernières parties">
+    <section class="paper-sheet px-10 pb-14 pt-12 text-[#2b1d0e] sm:px-12 xl:col-span-3" aria-label="Dernières parties">
       <div class="mb-2 flex items-baseline justify-between gap-2">
         <h3 class="font-display text-xl">Dernières parties</h3>
         <!-- toutes mes parties : historique complet dans une fenêtre -->
