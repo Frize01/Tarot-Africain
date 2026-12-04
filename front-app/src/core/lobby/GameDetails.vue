@@ -6,7 +6,6 @@
 import { ref, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 
-import AppNavbar from '@/components/AppNavbar.vue'
 import GameLeaderboard from './Leaderboard.vue'
 import RoomsAvailable from './RoomsAvailable.vue'
 
@@ -139,7 +138,6 @@ onMounted(() => {
 </script>
 
 <template>
-  <AppNavbar />
 
   <DungeonSection top-fade vignette>
     <div class="relative z-20 container mx-auto px-6 md:px-12 lg:px-20 xl:px-32 py-32">

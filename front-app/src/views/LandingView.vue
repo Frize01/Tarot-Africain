@@ -2,7 +2,6 @@
 import { ref, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 
-import AppNavbar from '@/components/AppNavbar.vue'
 import VButton from '@/components/VButton.vue'
 import ParallaxLayer from '@/components/ParallaxLayer.vue'
 import DungeonSection from '@/components/DungeonSection.vue'
@@ -42,7 +41,6 @@ onMounted(() => {
 </script>
 
 <template>
-  <AppNavbar />
 
   <!-- Reprise de partie en cours (générique, tous jeux) -->
   <Transition name="resume-fade">
@@ -188,7 +186,7 @@ onMounted(() => {
 
 .resume-bubble {
   position: fixed;
-  top: 5.6rem;      /* sous la plaque du joueur (navbar) */
+  top: 6.4rem;      /* sous la plaque du joueur (navbar) */
   right: 0.625rem;
   z-index: 50;
   padding: 0.85rem 1.6rem 0.85rem 1.1rem;

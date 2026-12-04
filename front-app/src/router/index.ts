@@ -8,7 +8,9 @@ const requireKnownGame = (to: RouteLocationNormalized) =>
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
-  scrollBehavior() {
+  // même page, autre onglet (?onglet=… de « Mon compte ») : on garde le défilement, sinon retour en haut
+  scrollBehavior(to, from) {
+    if (to.path === from.path) return false
     return { top: 0 }
   },
   routes: [
@@ -16,10 +18,12 @@ const router = createRouter({
       path: '/',
       name: 'home',
       component: () => import('@/views/LandingView.vue'),
+      meta: { navbar: true },
     },
     {
       path:'/auth',
       component: () => import('@/views/AuthView.vue'),
+      meta: { navbar: true },
     },
     // Administration : /admin/titres, /admin/succes, /admin/joueurs…
     adminRoutes,
@@ -27,11 +31,13 @@ const router = createRouter({
       path: '/parametres',
       name: 'settings',
       component: () => import('@/views/SettingsView.vue'),
+      meta: { navbar: true, backdrop: 'castle' },
     },
     {
       path:'/account',
       name: 'account',
       component: () => import('@/views/AccountView.vue'),
+      meta: { navbar: true, backdrop: 'castle' },
     },
 
     // ---- Communs à tous les jeux : fiche du jeu (salons publics, création) et lobby ----
@@ -42,7 +48,7 @@ const router = createRouter({
       props: true,
       beforeEnter: requireKnownGame,
       // transition spéciale : seulement en entrant dans un jeu (pas en revenant de son salon, cf. useRouteTransition)
-      meta: { transition: true, transitionType: 'split', transitionColor: '#130303' }
+      meta: { navbar: true, transition: true, transitionType: 'split', transitionColor: '#130303' }
     },
     {
       path: '/jeux/:slug/salon/:code',
@@ -55,6 +61,23 @@ const router = createRouter({
     // ---- Routes propres à chaque jeu (table de jeu…) : src/modules/<jeu>/index.ts ----
     ...gameRoutes,
   ],
+})
+
+/* Précharge le code des pages principales quand le navigateur est libre : en changeant de page,
+   rien à télécharger (sinon le 1er passage sur chaque page attend son fichier). */
+const prefetch = () => {
+  for (const load of [
+    () => import('@/views/LandingView.vue'),
+    () => import('@/views/AccountView.vue'),
+    () => import('@/views/SettingsView.vue'),
+    () => import('@/views/AuthView.vue'),
+    () => import('@/core/lobby/GameDetails.vue'),
+    () => import('@/core/lobby/Lobby.vue'),
+  ]) load().catch(() => {})
+}
+router.isReady().then(() => {
+  if ('requestIdleCallback' in window) window.requestIdleCallback(prefetch, { timeout: 3000 })
+  else setTimeout(prefetch, 1500)
 })
 
 export default router

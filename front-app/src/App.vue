@@ -2,11 +2,26 @@
 import TransitionOverlay from '@/transitions/TransitionOverlay.vue'
 import GuestIdentityModal from '@/components/GuestIdentityModal.vue'
 import { specialTransition } from '@/transitions/useRouteTransition'
+import AppNavbar from '@/components/AppNavbar.vue'
+import CastleBackdrop from '@/components/CastleBackdrop.vue'
+import { useRoute } from 'vue-router'
+import { watchEffect } from 'vue'
+
+const route = useRoute()
+// pages du site : barre de défilement toujours affichée (cf. main.css)
+watchEffect(() => document.documentElement.classList.toggle('scroll-always', !!route.meta.navbar))
 </script>
 
 <template>
   <!-- transition spéciale (entrée dans un jeu) : routes avec meta.transition, cf. useRouteTransition -->
   <TransitionOverlay />
+
+  <!-- Navbar et décor communs : posés une fois, hors du fondu entre pages, ils ne clignotent plus
+       en changeant de page (routes avec meta.navbar / meta.backdrop) -->
+  <Transition name="backdrop">
+    <CastleBackdrop v-if="route.meta.backdrop === 'castle'" />
+  </Transition>
+  <AppNavbar v-if="route.meta.navbar" />
 
   <!-- entre les autres pages : fondu doux (pas pendant la transition spéciale). Clé = section (1er niveau
        de route) : changer de page dans l'administration, ou d'onglet dans « Mon compte », ne refait pas le fondu -->
@@ -32,7 +47,11 @@ import { specialTransition } from '@/transitions/useRouteTransition'
   pointer-events: none;
 }
 .page-enter-from, .page-leave-to { opacity: 0; }
+/* décor commun (CastleBackdrop) : simple fondu, il reste en position fixe */
+.backdrop-enter-active { transition: opacity 0.25s ease-out; }
+.backdrop-leave-active { transition: opacity 0.18s ease-in; }
+.backdrop-enter-from, .backdrop-leave-to { opacity: 0; }
 @media (prefers-reduced-motion: reduce) {
-  .page-enter-active, .page-leave-active { transition: none; }
+  .page-enter-active, .page-leave-active, .backdrop-enter-active, .backdrop-leave-active { transition: none; }
 }
 </style>
