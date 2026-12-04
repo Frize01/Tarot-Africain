@@ -28,7 +28,7 @@ const isMember = computed(() => isLoggedIn.value && !isGuest.value)
 // titre affiché sous le prénom (données du joueur chargées une fois, partagées avec « Mon compte »)
 watch(() => (isMember.value ? user.value?.id : null), (id) => { if (id != null) rewards.ensureLoaded(id) }, { immediate: true })
 
-// icône du joueur : le logo de l'app en attendant les icônes de joueurs
+// icône du joueur : le logo de l'app en attendant les icônes de joueurs (visiteur non connecté : « ? », cf. template)
 const avatar = computed(() => logoEmblem)
 
 // tuile de la page courante (Mon compte : selon la section de l'URL)
@@ -40,7 +40,6 @@ const is = {
   badges: computed(() => onAccount.value && route.query.blasons !== undefined),
   admin: computed(() => route.path.startsWith('/admin')),
   settings: computed(() => route.name === 'settings'),
-  auth: computed(() => route.path === '/auth'),
 }
 </script>
 
@@ -53,9 +52,11 @@ const is = {
         class="emblem group relative z-10 block aspect-square h-[76px] shrink-0 rounded-lg p-[3px] sm:h-[86px]"
         :aria-label="isMember ? 'Mon compte' : 'Se connecter'"
       >
-        <span class="block h-full w-full overflow-hidden rounded-[6px] border border-[#b5823f] bg-[radial-gradient(circle_at_50%_35%,#2b3a4f,#111924_75%)]">
+        <span v-if="isLoggedIn" class="block h-full w-full overflow-hidden rounded-[6px] border border-[#b5823f] bg-[radial-gradient(circle_at_50%_35%,#2b3a4f,#111924_75%)]">
           <img :src="avatar" alt="" class="h-full w-full object-cover" />
         </span>
+        <!-- visiteur non connecté : « ? » blanc, typo du titre « Cartes sur Table », sur fond bleu nuit -->
+        <span v-else class="font-luckiest grid h-full w-full place-items-center rounded-[6px] bg-[var(--color-base-200)] pt-[0.12em] text-[44px] leading-none text-white sm:text-[50px]" aria-hidden="true">?</span>
       </RouterLink>
 
       <div class="flex min-w-0 flex-col justify-between">
@@ -79,10 +80,11 @@ const is = {
             <li v-if="isAdmin"><NavTile icon="admin" label="Administration" to="/admin" :active="is.admin.value" /></li>
           </template>
           <li v-else-if="isGuest"><NavTile icon="account" label="Créer un compte / Se connecter" to="/auth" /></li>
-          <!-- visiteur : une seule grande tuile « Se connecter » (3 emplacements) -->
-          <li v-else><NavTile icon="login" label="Se connecter" to="/auth" :span="3" :active="is.auth.value" /></li>
 
           <li><NavTile icon="prefs" label="Paramètres" to="/parametres" :active="is.settings.value" /></li>
+
+          <!-- visiteur : l'action principale termine la rangée, en grande tuile (3 emplacements) -->
+          <li v-if="!isLoggedIn"><NavTile icon="login" label="Se connecter" to="/auth" :span="3" /></li>
 
           <li v-if="isMember"><NavTile icon="logout" label="Se déconnecter" danger :disabled="loggingOut" @click="logout()" /></li>
           <li v-else-if="isGuest"><NavTile icon="logout" label="Quitter le mode invité" danger :disabled="loggingOut" @click="logout('')" /></li>

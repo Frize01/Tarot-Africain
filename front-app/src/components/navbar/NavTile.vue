@@ -116,6 +116,10 @@ defineEmits<{ click: [] }>()
 /* sélectionnée : elle grandit vers le haut et la gauche (sous l'emblème), pas vers le bas,
    sinon le fond dépasse sous le coin arrondi de l'emblème */
 .nav-tile.is-first.is-active { transform-origin: right bottom; }
+/* tuile large : même aspect que les autres, mais pas d'agrandissement quand elle est sélectionnée
+   (10 % d'une tuile large déborderait sur les voisines) */
+.nav-tile.is-wide.is-active { transform: none; }
+
 /* tuile large : icône + nom, côte à côte */
 .nav-tile.is-wide {
   display: flex;
