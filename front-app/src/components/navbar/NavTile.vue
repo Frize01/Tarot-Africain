@@ -8,7 +8,17 @@
 import { RouterLink, type RouteLocationRaw } from 'vue-router'
 import { navColors, navIcons, type NavIcon } from './navIcons'
 
-defineProps<{ icon: NavIcon; label: string; to?: RouteLocationRaw; active?: boolean; danger?: boolean; disabled?: boolean; color?: string }>()
+withDefaults(defineProps<{
+  icon: NavIcon
+  label: string
+  to?: RouteLocationRaw
+  active?: boolean
+  danger?: boolean
+  disabled?: boolean
+  color?: string
+  /** nombre d'emplacements occupés : au-delà de 1, la tuile s'élargit et affiche son nom à côté de l'icône */
+  span?: number
+}>(), { span: 1 })
 defineEmits<{ click: [] }>()
 </script>
 
@@ -34,15 +44,16 @@ defineEmits<{ click: [] }>()
   <component
     :is="to ? RouterLink : 'button'" :to="to" :type="to ? undefined : 'button'" :disabled="disabled"
     class="nav-tile group relative grid place-items-center"
-    :class="{ 'is-active': active }"
-    :style="{ '--clr': color ?? navColors[icon] }"
+    :class="{ 'is-active': active, 'is-wide': span > 1 }"
+    :style="{ '--clr': color ?? navColors[icon], '--span': span }"
     :aria-label="label" :aria-current="active ? 'page' : undefined"
     @click="!to && $emit('click')"
   >
     <svg viewBox="0 0 24 24" class="nav-icon h-[21px] w-[21px] sm:h-6 sm:w-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
       <path v-for="(d, i) in navIcons[icon]" :key="i" :d="d" />
     </svg>
-    <span class="nav-tip pointer-events-none absolute right-0 top-full z-10 mt-2 whitespace-nowrap rounded-md border border-[#b5823f] bg-[#1a2433] px-2 py-1 text-[11px] font-bold text-[#f6e3bd] opacity-0 shadow-lg transition group-hover:opacity-100 group-focus-visible:opacity-100" aria-hidden="true">
+    <span v-if="span > 1" class="nav-text">{{ label }}</span>
+    <span v-else class="nav-tip pointer-events-none absolute right-0 top-full z-10 mt-2 whitespace-nowrap rounded-md border border-[#b5823f] bg-[#1a2433] px-2 py-1 text-[11px] font-bold text-[#f6e3bd] opacity-0 shadow-lg transition group-hover:opacity-100 group-focus-visible:opacity-100" aria-hidden="true">
       {{ label }}
     </span>
   </component>
@@ -54,7 +65,8 @@ defineEmits<{ click: [] }>()
      --lean = décalage du haut (et du bas) dû à l'inclinaison = tan(angle) × demi-hauteur */
   --size: var(--nav-tile, 40px);
   --lean: calc(tan(var(--nav-skew, 15deg)) * var(--size) / 2);
-  width: var(--size);
+  /* tuile large : span emplacements + les espaces entre eux (--nav-gap, réglé par la navbar) */
+  width: calc(var(--size) * var(--span, 1) + var(--nav-gap, 4px) * (var(--span, 1) - 1));
   height: var(--size);
   position: relative;
   border: none;
@@ -104,4 +116,22 @@ defineEmits<{ click: [] }>()
 /* sélectionnée : elle grandit vers le haut et la gauche (sous l'emblème), pas vers le bas,
    sinon le fond dépasse sous le coin arrondi de l'emblème */
 .nav-tile.is-first.is-active { transform-origin: right bottom; }
+/* tuile large : icône + nom, côte à côte */
+.nav-tile.is-wide {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+}
+.nav-text {
+  position: relative;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+@media (min-width: 640px) {
+  .nav-text { font-size: 13px; }
+}
 </style>

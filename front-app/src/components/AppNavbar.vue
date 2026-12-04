@@ -40,6 +40,7 @@ const is = {
   badges: computed(() => onAccount.value && route.query.blasons !== undefined),
   admin: computed(() => route.path.startsWith('/admin')),
   settings: computed(() => route.name === 'settings'),
+  auth: computed(() => route.path === '/auth'),
 }
 </script>
 
@@ -69,7 +70,7 @@ const is = {
         </p>
 
         <!-- tuiles -->
-        <ul class="flex gap-0.5 sm:gap-1">
+        <ul class="flex gap-[var(--nav-gap)]">
           <li><NavTile class="is-first" icon="home" label="Accueil" to="/" :active="is.home.value" /></li>
 
           <template v-if="isMember">
@@ -78,7 +79,8 @@ const is = {
             <li v-if="isAdmin"><NavTile icon="admin" label="Administration" to="/admin" :active="is.admin.value" /></li>
           </template>
           <li v-else-if="isGuest"><NavTile icon="account" label="Créer un compte / Se connecter" to="/auth" /></li>
-          <li v-else><NavTile icon="login" label="Se connecter" to="/auth" /></li>
+          <!-- visiteur : une seule grande tuile « Se connecter » (3 emplacements) -->
+          <li v-else><NavTile icon="login" label="Se connecter" to="/auth" :span="3" :active="is.auth.value" /></li>
 
           <li><NavTile icon="prefs" label="Paramètres" to="/parametres" :active="is.settings.value" /></li>
 
@@ -100,9 +102,10 @@ const is = {
 .nav-plate {
   --nav-tile: 40px;
   --nav-skew: 15deg;
+  --nav-gap: 2px;
 }
 @media (min-width: 640px) {
-  .nav-plate { --nav-tile: 46px; }
+  .nav-plate { --nav-tile: 46px; --nav-gap: 4px; }
 }
 /* Barre du nom : s'étend jusqu'au coin haut droit de la dernière tuile (le haut d'une tuile inclinée
    dépasse de tan(angle) × demi-hauteur), et file à gauche sous l'emblème (12 px, compensés dans le padding) */
