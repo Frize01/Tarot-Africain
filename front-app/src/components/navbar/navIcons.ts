@@ -27,5 +27,5 @@ export const navColors: Record<NavIcon, string> = {
   admin: '#2fa38c',   // vert d'eau
   prefs: '#e07a3c',   // orange
   logout: '#d9485a',  // rouge
-  login: '#4caf6a',   // vert
+  login: '#f2a65a',   // or des boutons d'action (« Créer mon compte »)
 }

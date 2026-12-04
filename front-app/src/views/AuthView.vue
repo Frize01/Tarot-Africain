@@ -27,7 +27,9 @@ const heading = computed(() =>
 </script>
 
 <template>
-  <HeroSection :image="castle" class="relative flex min-h-screen items-center justify-center p-4 sm:p-6">
+
+  <!-- pt : place pour la navbar (plaque du joueur en haut à droite) -->
+  <HeroSection :image="castle" class="relative flex min-h-screen items-center justify-center p-4 pt-28 sm:p-6 sm:pt-28">
     <div class="pointer-events-none absolute inset-x-0 bottom-0 h-48 bg-gradient-to-b from-transparent to-black/70" />
 
     <section class="relative z-10 w-full max-w-md pt-6 sm:max-w-lg">
