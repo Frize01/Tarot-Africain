@@ -244,7 +244,7 @@ const btnNight = 'rounded-xl border-b-4 border-black/70 bg-[#1f2a3a] px-6 py-3 t
           <button
             v-for="item in nav"
             :key="item.key"
-            class="flex h-[124px] w-[116px] flex-col items-center gap-1 overflow-hidden rounded-[15px] border-2 border-[#a37746] bg-[#191e24] pt-1.5 text-[#ebdfbd] transition-transform duration-300 ease-out"
+            class="flex h-[124px] w-[116px] tab-plaque flex-col items-center gap-1 pt-3.5 text-[#2a1606] transition-transform duration-300 ease-out"
             :class="activeNav === item.key ? 'translate-y-0' : 'translate-y-[28px] hover:translate-y-[20px]'"
             :aria-current="activeNav === item.key ? 'page' : undefined"
             :aria-label="item.label"
@@ -412,6 +412,18 @@ const btnNight = 'rounded-xl border-b-4 border-black/70 bg-[#1f2a3a] px-6 py-3 t
 </template>
 
 <style scoped>
+/* Onglets : plaque de bois, icône et titre gravés (creux sombre + reflet clair en dessous) */
+.tab-plaque {
+  background: url('@/asset/wood_plaque.webp') center / 100% 100% no-repeat;
+  filter: drop-shadow(0 6px 8px rgba(0, 0, 0, 0.5));
+}
+.tab-plaque > svg {
+  filter: drop-shadow(0 1px 0 rgba(255, 214, 160, 0.3));
+}
+.tab-plaque > span {
+  text-shadow: 0 1px 0 rgba(255, 214, 160, 0.3), 0 -1px 0 rgba(0, 0, 0, 0.35);
+}
+
 /* Panneau principal : la pancarte en bois ; coins (clous) non étirés, centre étiré */
 .wood-panel {
   border: 0 solid transparent;
