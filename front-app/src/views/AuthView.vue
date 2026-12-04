@@ -5,7 +5,6 @@ import { RouterLink } from 'vue-router'
 import logoEmblem from '@/asset/logo_emblem.webp'
 import castle from '@/asset/castle.webp'
 import HeroSection from '@/components/HeroSection.vue'
-import AppNavbar from '@/components/AppNavbar.vue'
 import Login from '@/components/Login.vue'
 import Register from '@/components/Register.vue'
 
@@ -28,7 +27,6 @@ const heading = computed(() =>
 </script>
 
 <template>
-  <AppNavbar />
 
   <!-- pt : place pour la navbar (plaque du joueur en haut à droite) -->
   <HeroSection :image="castle" class="relative flex min-h-screen items-center justify-center p-4 pt-28 sm:p-6 sm:pt-28">

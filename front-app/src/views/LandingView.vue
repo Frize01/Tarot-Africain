@@ -2,7 +2,6 @@
 import { ref, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 
-import AppNavbar from '@/components/AppNavbar.vue'
 import VButton from '@/components/VButton.vue'
 import ParallaxLayer from '@/components/ParallaxLayer.vue'
 import DungeonSection from '@/components/DungeonSection.vue'
@@ -42,7 +41,6 @@ onMounted(() => {
 </script>
 
 <template>
-  <AppNavbar />
 
   <!-- Reprise de partie en cours (générique, tous jeux) -->
   <Transition name="resume-fade">

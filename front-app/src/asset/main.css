@@ -1,6 +1,17 @@
 @import "tailwindcss";
 @plugin "daisyui";
 
+/* Barre de défilement fine, aux couleurs de l'app */
+html {
+  scrollbar-width: thin;
+  scrollbar-color: #a37746 #0d1420;
+}
+/* Pages du site (avec navbar, cf. App.vue) : barre toujours affichée, la page ne se décale jamais de côté
+   quand son contenu grandit ou rétrécit (onglets de « Mon compte »…). Pas sur la table de jeu (plein écran). */
+html.scroll-always {
+  overflow-y: scroll;
+}
+
 @theme {
   --font-luckiest: "Luckiest Guy", cursive;
 }
