@@ -20,7 +20,6 @@ import GameSummaryDialog, { type SummaryTarget } from '@/components/account/Game
 import '@/components/account/theme.css'
 import VSkeleton from '@/components/VSkeleton.vue'
 import logoEmblem from '@/asset/logo_emblem.webp'
-import woodBoard from '@/asset/wood_board.webp'
 
 const { user, isLoggedIn, isGuest, loginUser } = useAuth()
 
@@ -206,7 +205,7 @@ const btnNight = 'rounded-xl border-b-4 border-black/70 bg-[#1f2a3a] px-6 py-3 t
       <!-- z-20 : la bulle du titre passe par-dessus les onglets (en dessous sur mobile) ;
            lg:mt : la carte s'aligne sur le haut du panneau, sous les onglets -->
       <aside class="relative z-20 pt-[62px] lg:sticky lg:top-28 lg:mt-[16px]">
-        <div class="relative mx-auto flex min-h-[320px] w-full max-w-[300px] flex-col items-center rounded-[21px] border-[5px] border-[#a37746] bg-[#191e24] px-4 pb-4 pt-[74px] text-[#ebdfbd]">
+        <div class="wood-panel relative mx-auto flex min-h-[320px] w-full max-w-[300px] flex-col items-center px-8 pb-8 pt-[74px] text-[#ebdfbd]">
           <!-- Emblème, à cheval sur le haut de la carte -->
           <img
             :src="logoEmblem" alt=""
@@ -245,7 +244,7 @@ const btnNight = 'rounded-xl border-b-4 border-black/70 bg-[#1f2a3a] px-6 py-3 t
           <button
             v-for="item in nav"
             :key="item.key"
-            class="flex h-[124px] w-[116px] flex-col items-center gap-1 overflow-hidden rounded-[15px] border-2 border-[#a37746] bg-[#191e24] pt-1.5 text-[#ebdfbd] transition-transform duration-300 ease-out"
+            class="flex h-[124px] w-[116px] tab-plaque flex-col items-center gap-1 pt-3.5 text-[#2a1606] transition-transform duration-300 ease-out"
             :class="activeNav === item.key ? 'translate-y-0' : 'translate-y-[28px] hover:translate-y-[20px]'"
             :aria-current="activeNav === item.key ? 'page' : undefined"
             :aria-label="item.label"
@@ -263,7 +262,7 @@ const btnNight = 'rounded-xl border-b-4 border-black/70 bg-[#1f2a3a] px-6 py-3 t
         </nav>
 
         <!-- ═════════ Le panneau ═════════ -->
-        <div class="relative z-10 min-h-[510px] rounded-[21px] border-[5px] border-[#a37746] bg-[#191e24] px-4 pb-12 pt-[60px] text-[#ebdfbd] sm:px-[50px]">
+        <div class="wood-panel relative z-10 min-h-[510px] px-8 pb-12 pt-[60px] text-[#ebdfbd] sm:px-[50px]">
 
             <div class="mb-10 text-center">
               <h2 class="font-luckiest text-3xl uppercase sm:text-[42px]">{{ section.title }}</h2>
@@ -273,25 +272,22 @@ const btnNight = 'rounded-xl border-b-4 border-black/70 bg-[#1f2a3a] px-6 py-3 t
             <!-- ───── Aperçu ───── -->
             <div v-if="activeNav === 'dashboard'" class="grid items-start gap-[50px] lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
               <!-- Registre des parties -->
-              <!-- planche de bois (stretch) : marges assez larges pour dégager les clous des coins -->
-              <section
-                class="bg-[length:100%_100%] bg-no-repeat px-7 pb-8 pt-7 text-[#ebdfbd] drop-shadow-[0_6px_10px_rgba(0,0,0,0.5)] sm:px-9"
-                :style="{ backgroundImage: `url(${woodBoard})` }"
-              >
+              <!-- feuille de parchemin clouée sur la pancarte : marges assez larges pour dégager les clous des coins -->
+              <section class="paper-sheet px-10 pb-14 pt-12 text-[#191e24] sm:px-12">
                 <div class="mb-3 flex items-baseline justify-between gap-2 px-1">
-                  <h3 class="font-luckiest text-base uppercase [text-shadow:0_2px_0_rgba(0,0,0,0.45)]">Registre des parties</h3>
+                  <h3 class="font-luckiest text-base uppercase">Registre des parties</h3>
                   <button
                     v-if="recentGames.length" type="button"
-                    class="text-[10px] font-bold uppercase underline transition hover:text-[#f6c27f]"
+                    class="text-[10px] font-bold uppercase underline transition hover:text-[#a37746]"
                     @click="selectNav('games')"
                   >Historique &gt;</button>
                 </div>
 
-                <ul v-if="recentGames.length" class="flex flex-col gap-3">
+                <ul v-if="recentGames.length" class="flex flex-col">
                   <li
                     v-for="(g, i) in recentGames"
                     :key="i"
-                    class="paper-row flex items-center gap-3 px-3 py-2 text-[#191e24]"
+                    class="flex items-center gap-3 border-b border-dashed border-[#a37746]/70 px-1 py-2 last:border-0"
                   >
                     <span
                       class="seal grid size-7 shrink-0 place-items-center rounded-full border border-[#a37746] pt-0.5 font-luckiest text-base text-[#ebdfbd]"
@@ -314,8 +310,8 @@ const btnNight = 'rounded-xl border-b-4 border-black/70 bg-[#1f2a3a] px-6 py-3 t
                 </ul>
 
                 <!-- chargement : silhouettes des lignes du registre -->
-                <ul v-else-if="!myStats" class="flex flex-col gap-3" aria-busy="true" aria-label="Chargement du registre">
-                  <li v-for="i in 4" :key="i" class="paper-row flex h-11 items-center gap-3 px-3">
+                <ul v-else-if="!myStats" class="flex flex-col" aria-busy="true" aria-label="Chargement du registre">
+                  <li v-for="i in 4" :key="i" class="flex h-11 items-center gap-3 border-b border-dashed border-[#a37746]/70 px-1 last:border-0">
                     <VSkeleton class="!bg-[#8a5a2b]/20 size-7 shrink-0 rounded-full" />
                     <div class="flex min-w-0 flex-1 flex-col gap-1">
                       <VSkeleton class="!bg-[#8a5a2b]/20 h-3 w-24 max-w-full" />
@@ -342,7 +338,7 @@ const btnNight = 'rounded-xl border-b-4 border-black/70 bg-[#1f2a3a] px-6 py-3 t
 
             <!-- ───── Profil ───── -->
             <div v-else-if="activeNav === 'profile'">
-              <section class="acc-parchment rounded-lg p-4 text-[#2b1d0e] sm:p-5">
+              <section class="paper-sheet px-10 pb-14 pt-12 text-[#2b1d0e] sm:px-12">
                 <h3 :class="display" class="text-xl">Informations personnelles</h3>
                 <p class="mb-5 text-sm text-[#7a5530]">Ces informations te représentent auprès des autres joueurs.</p>
 
@@ -375,7 +371,7 @@ const btnNight = 'rounded-xl border-b-4 border-black/70 bg-[#1f2a3a] px-6 py-3 t
             </div>
 
             <!-- ───── Sécurité ───── -->
-            <section v-else-if="activeNav === 'security'" class="acc-parchment rounded-lg p-4 text-[#2b1d0e] sm:p-5">
+            <section v-else-if="activeNav === 'security'" class="paper-sheet px-10 pb-14 pt-12 text-[#2b1d0e] sm:px-12">
               <div class="mb-5 flex items-center gap-3">
                 <!-- <span class="acc-seal acc-seal-red grid h-11 w-11 shrink-0 place-items-center text-lg" aria-hidden="true">🔒</span> -->
                 <div>
@@ -416,10 +412,23 @@ const btnNight = 'rounded-xl border-b-4 border-black/70 bg-[#1f2a3a] px-6 py-3 t
 </template>
 
 <style scoped>
-/* Ligne du registre : papier cloué sur la planche ; coins (clous) non étirés, centre étiré */
-.paper-row {
+/* Onglets : plaque de bois, icône et titre gravés (creux sombre + reflet clair en dessous) */
+.tab-plaque {
+  background: url('@/asset/wood_plaque.webp') center / 100% 100% no-repeat;
+  filter: drop-shadow(0 6px 8px rgba(0, 0, 0, 0.5));
+}
+.tab-plaque > svg {
+  filter: drop-shadow(0 1px 0 rgba(255, 214, 160, 0.3));
+}
+.tab-plaque > span {
+  text-shadow: 0 1px 0 rgba(255, 214, 160, 0.3), 0 -1px 0 rgba(0, 0, 0, 0.35);
+}
+
+/* Panneau principal : la pancarte en bois ; coins (clous) non étirés, centre étiré */
+.wood-panel {
   border: 0 solid transparent;
-  border-image: url('@/asset/parchment_strip.webp') 60 fill / 14px stretch;
+  border-image: url('@/asset/wood_board.webp') 120 fill / 70px stretch;
+  filter: drop-shadow(0 10px 18px rgba(0, 0, 0, 0.55));
 }
 
 /* Sceau V / D du registre : léger creux intérieur */
