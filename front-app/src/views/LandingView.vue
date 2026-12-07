@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
+import { ref, onMounted, defineAsyncComponent } from 'vue'
 import { useRouter } from 'vue-router'
 
 import VButton from '@/components/VButton.vue'
@@ -9,6 +9,9 @@ import CardGame from '@/components/CardGame.vue'
 import CryptSection from '@/components/CryptSection.vue'
 import CryptRocks from '@/components/CryptRocks.vue'
 import CryptMirror from '@/components/CryptMirror.vue'
+import AvatarCustomizer from '@/components/AvatarCustomizer.vue'
+import MobileLookEditor from '@/components/MobileLookEditor.vue'
+import { useLookEditor } from '@/composables/useLookEditor'
 import VSkeleton from '@/components/VSkeleton.vue'
 
 import bushCastle from '@/asset/bushCastle.webp'
@@ -20,6 +23,28 @@ import { gamePath } from '@/core/games/registry'
 import type { GameInfo } from '@/types/game'
 import { useActiveGame } from '@/stores/useActiveGame'
 import VIcon from '@/components/VIcon.vue'
+
+/* Miroir de la crypte : le buste 3D (et three.js) n'est téléchargé qu'à la 1re ouverture */
+const MirrorBust = defineAsyncComponent(() => import('@/components/MirrorBust.vue'))
+const { draft, begin } = useLookEditor()
+const mirrorOpen = ref(false)
+const bustReady = ref(false)
+/* grand écran : panneau à droite du miroir ; mobile / tablette portrait : éditeur plein écran */
+const mobileEditor = ref(false)
+const bustFocus = ref<'head' | 'bust'>('bust')
+/* le panneau reste monté après la 1re ouverture : il peut se replier en douceur */
+const customizerMounted = ref(false)
+function openMirror() {
+  begin()
+  if (window.matchMedia('(max-width: 1023px)').matches) { mobileEditor.value = true; return }
+  bustFocus.value = 'bust'
+  mirrorOpen.value = true
+  customizerMounted.value = true
+}
+function closeMirror() {
+  mirrorOpen.value = false
+  bustReady.value = false
+}
 
 const activeGame = useActiveGame()
 
@@ -175,10 +200,26 @@ onMounted(() => {
           <h2 class="font-luckiest mb-12 text-center text-4xl text-parchment-50 sm:text-5xl [text-shadow:0_5px_0_var(--color-ink-975),0_10px_30px_var(--color-black)]">
             Personnalisation
           </h2>
-          <!-- miroir : le personnage 3D ne sera chargé qu'au clic (@open, étape suivante) -->
-          <div class="flex justify-center">
-            <CryptMirror />
+          <!-- miroir : le personnage 3D (three.js) n'est chargé qu'au clic ; le panneau de personnalisation
+               s'ouvre à droite sur grand écran (le miroir glisse à gauche et grandit), dessous sur mobile -->
+          <div class="crypt-stage" :class="{ open: mirrorOpen }">
+            <div class="mirror-col">
+              <CryptMirror :active="mirrorOpen" :loaded="bustReady" @open="openMirror">
+                <MirrorBust v-if="mirrorOpen" :look="draft" :focus="bustFocus" @ready="bustReady = true" />
+              </CryptMirror>
+            </div>
+            <div class="custo-slot" :inert="!mirrorOpen">
+              <div>
+                <AvatarCustomizer v-if="customizerMounted" class="custo-panel" @close="closeMirror" @focus="bustFocus = $event" />
+              </div>
+            </div>
           </div>
+          <!-- mobile : le miroir s'agrandit sur tout l'écran -->
+          <Teleport to="body">
+            <Transition name="grow">
+              <MobileLookEditor v-if="mobileEditor" @close="mobileEditor = false" />
+            </Transition>
+          </Teleport>
         </div>
       </CryptSection>
     </div>
@@ -186,6 +227,33 @@ onMounted(() => {
 </template>
 
 <style scoped>
+/* ---- Miroir + panneau de personnalisation ---- */
+.crypt-stage { display: flex; flex-direction: column; align-items: center; }
+.mirror-col { width: min(70vw, 340px); transition: width .7s cubic-bezier(.2, .8, .2, 1); }
+.crypt-stage.open .mirror-col { width: min(62vw, 300px); }
+/* repli : la ligne de grille passe de 0fr à 1fr (hauteur animée sans la connaître) */
+.custo-slot {
+  display: grid; grid-template-rows: 0fr; width: 100%; max-width: 36rem;
+  opacity: 0; transition: grid-template-rows .6s ease, opacity .4s ease;
+}
+.custo-slot > div { min-height: 0; overflow: hidden; }
+.custo-panel { margin-top: 1.5rem; }
+.crypt-stage.open .custo-slot { grid-template-rows: 1fr; opacity: 1; }
+@media (min-width: 1024px) {
+  .crypt-stage { flex-direction: row; justify-content: center; }
+  .crypt-stage.open .mirror-col { width: min(36vw, 460px); }
+  /* sur grand écran, c'est la largeur qui s'ouvre : le miroir glisse vers la gauche */
+  .custo-slot { grid-template-rows: 1fr; grid-template-columns: 0fr; width: auto; max-width: none; transition: grid-template-columns .7s cubic-bezier(.2, .8, .2, 1), opacity .5s ease; }
+  .custo-slot > div { min-width: 0; }
+  .crypt-stage.open .custo-slot { grid-template-columns: 1fr; }
+  .custo-panel { margin: 0 0 0 3rem; width: min(520px, 44vw); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mirror-col, .custo-slot { transition: none; }
+}
+/* ouverture de l'éditeur mobile : le miroir « grandit » jusqu'au plein écran */
+.grow-enter-active, .grow-leave-active { transition: opacity .35s ease, transform .45s cubic-bezier(.2, .8, .2, 1); }
+.grow-enter-from, .grow-leave-to { opacity: 0; transform: scale(.85); }
 /* Tailles bornées par la largeur ET la hauteur de l'écran : le titre reste lisible
    et ne déborde jamais, quel que soit le zoom ou l'orientation */
 .hero-block { gap: clamp(0.5rem, 2vh, 1rem); }

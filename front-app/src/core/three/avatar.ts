@@ -6,12 +6,12 @@
  * Repère : origine sous le personnage au niveau du tapis (y = 0), le personnage regarde vers −Z.
  */
 import {
-  BufferGeometry, CylinderGeometry, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, Quaternion, SphereGeometry,
+  BufferGeometry, CylinderGeometry, Group, Mesh, type Material, MeshBasicMaterial, MeshStandardMaterial, Quaternion, SphereGeometry,
   TorusGeometry, Vector3,
 } from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
-import { SKINS, characterDef, type CharacterDef, type Expression, type SkinId } from './characters'
+import { SKINS, type AvatarLook, type Expression } from './characters'
 import { handGeometry, handMaterial, gripTransform } from './hand'
 import { lathe, paint, taperedCapsule, type Profile } from './shapes'
 import { fanSlot } from './fan'
@@ -21,7 +21,7 @@ import type { CardObject } from './cards'
 
 /* Gabarit (m) */
 const HIP_Y = -.27
-const NECK_Y = .3
+const NECK_Y = .275
 /** centre de la tête, relatif au pivot du cou */
 const HEAD_C = new Vector3(0, .12, 0)
 const HEAD_R = .15
@@ -53,29 +53,32 @@ const cap = (r: number, theta: number) => new SphereGeometry(r, 28, 12, 0, Math.
 /* ------------------------------------------------------------------ */
 /*  Corps (buste, jambes, tenue)                                       */
 /* ------------------------------------------------------------------ */
-function bodyGeometry(def: CharacterDef, skin: string) {
-  const b = def.build
+/** Largeur du corps selon la carrure (accentuée : .92 / 1 / 1.12 → mince / moyenne / costaud bien distincts). */
+const girth = (build: number) => 1 + (build - 1) * 1.8
+
+function bodyGeometry(def: AvatarLook, skin: string) {
+  const b = girth(def.build)
   const parts: Part[] = []
   const torso: Profile = [[0, -.31], [.14, -.31], [.17, -.26], [.165, -.12], [.155, 0], [.168, .08], [.172, .12], [.15, .165], [.09, .195], [.05, .205], [0, .21]]
   const t = lathe(torso, 32)
   t.scale(b, 1, .72 * (b * .5 + .5))
-  parts.push([t, def.outfit.coat])
+  parts.push([t, def.coat])
   const front = -.118 * (b * .5 + .5)
   // plastron (chemise visible dans l'encolure de la veste)
-  if (def.outfit.shirt !== def.outfit.coat) {
+  if (def.shirt !== def.coat) {
     // encolure en V de la veste : la chemise apparaît en triangle pointe en bas
     const v = new CylinderGeometry(.072, .004, .2, 3, 1)
     v.rotateY(Math.PI).scale(1, 1, .3).translate(0, .09, front + .012)
-    parts.push([v, def.outfit.shirt])
+    parts.push([v, def.shirt])
   }
   // boutons de la veste
-  if (def.outfit.buttons) for (const y of [-.06, -.14, -.22]) parts.push([sphere(.011, 1, 1, .5, [0, y, front - .004], 10, 8), def.outfit.buttons])
+  if (def.buttons) for (const y of [-.06, -.14, -.22]) parts.push([sphere(.011, 1, 1, .5, [0, y, front - .004], 10, 8), def.buttons])
   // col
-  parts.push([new TorusGeometry(.055, .018, 8, 20).rotateX(Math.PI / 2).translate(0, .19, 0), def.outfit.shirt])
+  parts.push([new TorusGeometry(.055, .018, 8, 20).rotateX(Math.PI / 2).translate(0, .19, 0), def.shirt])
   // cou
-  parts.push([taperedCapsule(.048, .045, .1, 14, 3).translate(0, .18, 0), skin])
+  parts.push([taperedCapsule(.048, .045, .08, 16, 3).translate(0, .18, 0), skin])
   // ce qui se porte au cou
-  const nc = def.neckColor ?? '#8c1d1d'
+  const nc = def.neckColor
   if (def.neck === 'cravate') {
     parts.push([sphere(.016, 1, .9, .7, [0, .165, front + .002]), nc])
     const tie = taperedCapsule(.013, .02, .13, 8, 2)
@@ -88,13 +91,20 @@ function bodyGeometry(def: CharacterDef, skin: string) {
     parts.push([new TorusGeometry(.06, .024, 8, 20).rotateX(Math.PI / 2).translate(0, .175, -.005), nc])
     parts.push([sphere(.03, 1, 1.4, .5, [0, .135, front + .004]), nc])
   } else if (def.neck === 'collier') {
-    for (let i = 0; i < 11; i++) {
-      const a = -Math.PI * .8 + i / 10 * Math.PI * .6
-      parts.push([sphere(.009, 1, 1, 1, [Math.cos(a + Math.PI / 2) * .07, .15 - Math.sin(i / 10 * Math.PI) * .03, Math.sin(a) * .07 - .015], 8, 6), nc])
+    // perles en arc sous le col, posées à la surface du torse (rayon du profil à leur hauteur)
+    const depth = .72 * (b * .5 + .5)
+    const radiusAt = (y: number) => y < .165 ? .172 + (y - .12) / .045 * (.15 - .172) : .15 + (y - .165) / .03 * (.09 - .15)
+    for (let i = 0; i < 13; i++) {
+      const u = i / 12 * 2 - 1
+      const x = u * .075, y = .13 + u * u * .055
+      const r = radiusAt(y)
+      const z = -r * depth * Math.sqrt(Math.max(0, 1 - (x / (r * b)) ** 2)) - .004
+      parts.push([sphere(.0095, 1, 1, 1, [x, y, z], 10, 8), nc])
     }
   }
   // jambes (assis) : cuisses vers l'avant, tibias vers le sol, chaussures
-  const pants = def.outfit.coat === '#f2eee6' ? '#3a3a40' : shade(def.outfit.coat, .55)
+  // pantalon : la couleur de la veste assombrie (gris anthracite sous une veste claire)
+  const pants = luminance(def.coat) > .7 ? '#3a3a40' : shade(def.coat, .55)
   for (const s of [-1, 1]) {
     const thigh = taperedCapsule(.075, .065, .36, 14, 4)
     thigh.rotateX(-Math.PI / 2).translate(s * .09 * b, HIP_Y, 0)
@@ -110,12 +120,12 @@ function bodyGeometry(def: CharacterDef, skin: string) {
 /* ------------------------------------------------------------------ */
 /*  Tête (crâne, oreilles, nez, cheveux, chapeau, barbe, lunettes)     */
 /* ------------------------------------------------------------------ */
-function headGeometry(def: CharacterDef, skin: string) {
+function headGeometry(def: AvatarLook, skin: string) {
   const parts: Part[] = []
   const c = HEAD_C
   const at = (x: number, y: number, z: number): [number, number, number] => [c.x + x, c.y + y, c.z + z]
-  parts.push([sphere(HEAD_R, 1, 1, .96, at(0, 0, 0), 36, 26), skin])
-  parts.push([sphere(.122, 1.02, .82, .95, at(0, -.05, -.012), 28, 18), skin]) // joues / mâchoire
+  parts.push([sphere(HEAD_R, 1, 1, .96, at(0, 0, 0), 48, 36), skin])
+  parts.push([sphere(.122, 1.02, .82, .95, at(0, -.05, -.012), 44, 32), skin]) // joues / mâchoire
   for (const s of [-1, 1]) {
     parts.push([sphere(.034, .45, 1, .8, at(s * .148, -.005, .005)), skin])
     parts.push([sphere(.016, .4, .8, .6, at(s * .152, -.005, .002)), shade(skin, .8)])
@@ -139,20 +149,24 @@ function headGeometry(def: CharacterDef, skin: string) {
       for (const s of [-1, 1]) parts.push([sphere(.068, 1, 1, 1, at(s * .125, .1, .02)), hc])
       break
     case 'afro':
-      parts.push([sphere(.2, 1, .95, 1, at(0, .045, .03)), hc])
+      // volume rond posé sur le dessus et l'arrière du crâne, le visage reste dégagé ;
+      // sous un chapeau il est tassé : seul le bas dépasse sur les côtés et la nuque
+      if (def.hat === 'aucun') parts.push([cap(.205, Math.PI * .62).rotateX(.55).scale(1.05, .95, 1).translate(...at(0, .035, .045)), hc])
+      else parts.push([cap(.172, Math.PI * .6).rotateX(.6).translate(...at(0, -.005, .03)), hc])
       break
     case 'long':
       parts.push([hairCap(Math.PI * .5, -.4), hc])
       parts.push([sphere(.15, 1.05, 1.3, .6, at(0, -.07, .07)), hc])
       break
     case 'chauve':
-      // couronne de cheveux sur les côtés et l'arrière
-      parts.push([new TorusGeometry(HEAD_R * .97, .022, 8, 28, Math.PI * 1.25).rotateX(Math.PI / 2).rotateY(-Math.PI * .125 + Math.PI).translate(...at(0, -.005, .01)), hc])
+      // couronne de cheveux au-dessus des oreilles et sur l'arrière, ouverte sur le front
+      // (demi-anneau d'une oreille à l'autre par l'arrière du crâne ; le visage regarde vers −Z)
+      parts.push([new TorusGeometry(HEAD_R * .95, .024, 8, 28, Math.PI * .9).rotateX(Math.PI / 2).rotateY(-Math.PI * .05).translate(...at(0, .035, .015)), hc])
       break
   }
 
-  const hat = def.hatColor ?? '#222'
-  const band = def.hatBand ?? shade(hat, .6)
+  const hat = def.hatColor
+  const band = def.hatBand
   switch (def.hat) {
     case 'feutre':
       parts.push([new CylinderGeometry(.24, .24, .012, 40).scale(1, 1, .92).translate(...at(0, .085, .01)), hat])
@@ -160,33 +174,45 @@ function headGeometry(def: CharacterDef, skin: string) {
       parts.push([new CylinderGeometry(.142, .142, .03, 32, 1, true).translate(...at(0, .105, .01)), band])
       break
     case 'casquette':
-      parts.push([lathe([[.155, 0], [.165, .07], [.172, .08], [0, .085]], 32).translate(...at(0, .07, .01)), hat])
-      parts.push([new CylinderGeometry(.158, .158, .022, 32, 1, true).translate(...at(0, .085, .01)), band])
-      parts.push([new CylinderGeometry(.12, .12, .01, 24, 1, false, Math.PI / 2, Math.PI).scale(1.1, 1, .7).rotateX(.25).translate(...at(0, .07, -.125)), '#111']); break
+      parts.push([lathe([[.15, 0], [.162, .07], [.17, .08], [0, .085]], 32).translate(...at(0, .08, .01)), hat])
+      parts.push([new CylinderGeometry(.153, .153, .022, 32, 1, true).translate(...at(0, .093, .01)), band])
+      parts.push([new CylinderGeometry(.12, .12, .01, 24, 1, false, Math.PI / 2, Math.PI).scale(1.1, 1, .7).rotateX(.25).translate(...at(0, .08, -.125)), '#111']); break
     case 'beret':
       parts.push([sphere(.175, 1, .32, 1, at(.02, .125, .01)).rotateZ(-.15), hat])
       parts.push([new CylinderGeometry(.006, .006, .03).translate(...at(.0, .19, .01)), hat])
       break
     case 'kufi':
-      parts.push([lathe([[.152, 0], [.155, .1], [.13, .115], [0, .118]], 32).translate(...at(0, .045, .008)), hat])
-      parts.push([new CylinderGeometry(.156, .156, .03, 32, 1, true).translate(...at(0, .065, .008)), band])
+      parts.push([lathe([[.14, 0], [.15, .085], [.128, .1], [0, .103]], 32).translate(...at(0, .082, .008)), hat])
+      parts.push([new CylinderGeometry(.146, .146, .026, 32, 1, true).translate(...at(0, .097, .008)), band])
       break
     case 'toque':
-      parts.push([new CylinderGeometry(.152, .152, .09, 32, 1, true).translate(...at(0, .11, .008)), hat])
-      parts.push([sphere(.17, 1, .7, 1, at(0, .2, .008)), hat])
+      parts.push([new CylinderGeometry(.152, .142, .09, 32, 1, true).translate(...at(0, .127, .008)), hat])
+      parts.push([sphere(.17, 1, .7, 1, at(0, .217, .008)), hat])
       break
   }
 
   const fc = def.hairColor
   if (def.beard === 'pleine' || def.beard === 'courte') {
     const r = def.beard === 'pleine' ? .132 : .126
-    const beard = new SphereGeometry(r, 28, 12, 0, Math.PI * 2, Math.PI * .5, Math.PI * .4)
+    const beard = new SphereGeometry(r, 48, 20, 0, Math.PI * 2, Math.PI * .5, Math.PI * .4)
     beard.scale(1.02, def.beard === 'pleine' ? 1.25 : .95, .98).translate(...at(0, -.035, -.01))
     parts.push([beard, fc])
   } else if (def.beard === 'bouc') {
-    parts.push([sphere(.03, 1, 1.2, .8, at(0, -.115, -.118)), fc])
+    parts.push([sphere(.028, 1, 1.25, .6, at(0, -.112, -.1)), fc]) // collé au menton
   }
-  if (def.mustache) for (const s of [-1, 1]) parts.push([sphere(.03, 1.1, .38, .6, at(s * .026, -.055, -.142)).rotateZ(0), fc])
+  if (def.mustache) for (const s of [-1, 1]) parts.push([sphere(.03, 1.1, .38, .6, at(s * .026, -.055, -.142)), fc])
+
+  // lunettes : montures dorées devant les yeux (cf. buildFace pour la position des yeux)
+  const GOLD = '#c9a24a'
+  if (def.glasses === 'rondes') {
+    for (const s of [-1, 1]) parts.push([new TorusGeometry(.036, .0045, 8, 28).translate(...at(s * .05, .018, -.152)), GOLD])
+    parts.push([new CylinderGeometry(.003, .003, .03, 6).rotateZ(Math.PI / 2).translate(...at(0, .026, -.156)), GOLD])
+    for (const s of [-1, 1]) parts.push([new CylinderGeometry(.003, .003, .13, 6).rotateX(Math.PI / 2).translate(...at(s * .088, .02, -.085)), GOLD])
+  } else if (def.glasses === 'monocle') {
+    parts.push([new TorusGeometry(.037, .005, 8, 28).translate(...at(.05, .018, -.153)), GOLD])
+    // chaînette qui pend vers le col
+    for (let i = 0; i < 8; i++) parts.push([sphere(.003, 1, 1, 1, at(.085 + i * .004, -.02 - i * .018, -.13 + i * .006), 6, 4), GOLD])
+  }
   return merge(parts)
 }
 
@@ -199,6 +225,8 @@ const sparkMat = new MeshBasicMaterial({ color: '#ffffff' })
 const eyeGeo = new SphereGeometry(.031, 20, 14).scale(1, 1.12, .55)
 const pupilGeo = new SphereGeometry(.017, 16, 10).scale(1, 1.1, .45)
 const sparkGeo = new SphereGeometry(.0055, 8, 6)
+const SHARED_GEOS = new Set<BufferGeometry>([eyeGeo, pupilGeo, sparkGeo])
+const SHARED_MATS = new Set<Material>([eyeWhite, pupilMat, sparkMat])
 
 function mouthGeometries(): Record<Expression, BufferGeometry> {
   const line = taperedCapsule(.0065, .0065, .036, 8, 3).rotateZ(Math.PI / 2).translate(.018, 0, 0)
@@ -214,7 +242,7 @@ function mouthGeometries(): Record<Expression, BufferGeometry> {
 /* ------------------------------------------------------------------ */
 export class Avatar {
   readonly root = new Group()
-  readonly def: CharacterDef
+  readonly def: AvatarLook
   /** hauteur (au-dessus du tapis) où accrocher la plaque du joueur */
   readonly labelHeight: number
   /** cible du regard (rad) : yaw > 0 = vers la gauche du personnage, pitch < 0 = vers le bas */
@@ -243,13 +271,13 @@ export class Avatar {
   private blinkAt = performance.now() + 1500 + Math.random() * 3000
   private phase = Math.random() * 10
 
-  constructor(character: string, readonly skin: SkinId) {
-    this.def = characterDef(character)
-    const def = this.def
-    const skinHex = SKINS[skin].base
+  constructor(look: AvatarLook) {
+    this.def = look
+    const def = look
+    const skinHex = SKINS[look.skin].base
     this.mood = def.mood
     this.bodyMat = new MeshStandardMaterial({ vertexColors: true, roughness: .72 })
-    this.root.name = `Avatar:${def.id}`
+    this.root.name = 'Avatar'
 
     const body = new Mesh(bodyGeometry(def, skinHex), this.bodyMat)
     body.castShadow = true
@@ -269,24 +297,24 @@ export class Avatar {
     this.buildFace(def)
 
     // bras : épaule fixe, coude calculé à chaque image
-    const sleeve = def.outfit.sleeve ?? def.outfit.coat
+    const sleeve = def.coat
     const armMat = new MeshStandardMaterial({ color: sleeve, roughness: .75 })
     const cuffGeo = new CylinderGeometry(.036, .036, .03, 16).translate(0, FOREARM - .02, 0)
     for (const side of [-1, 1] as const) {
       const upper = new Mesh(taperedCapsule(.047, .04, UPPER_ARM, 14, 4), armMat)
-      const foreGeo = merge([[taperedCapsule(.04, .033, FOREARM - .02, 14, 4), sleeve], [cuffGeo.clone(), def.outfit.shirt]])
+      const foreGeo = merge([[taperedCapsule(.04, .033, FOREARM - .02, 14, 4), sleeve], [cuffGeo.clone(), def.shirt]])
       const fore = new Mesh(foreGeo, new MeshStandardMaterial({ vertexColors: true, roughness: .75 }))
       upper.castShadow = fore.castShadow = true
       this.root.add(upper, fore)
-      this.arms.push({ upper, fore, shoulder: new Vector3(side * .165 * def.build, .12, .01), side })
+      this.arms.push({ upper, fore, shoulder: new Vector3(side * .165 * girth(def.build), .12, .01), side })
     }
     // main gauche posée sur le rebord de la table
     this.restHand = new Mesh(handGeometry('rest', skinHex, -1), handMaterial)
-    this.restHand.position.set(-.2 * def.build, .045, -.34)
+    this.restHand.position.set(-.2 * girth(def.build), .045, -.34)
     this.restHand.rotation.y = -.25
     this.restHand.castShadow = true
     this.restRight = new Mesh(handGeometry('rest', skinHex, 1), handMaterial)
-    this.restRight.position.set(.2 * def.build, .045, -.34)
+    this.restRight.position.set(.2 * girth(def.build), .045, -.34)
     this.restRight.rotation.y = .25
     this.restRight.castShadow = true
     this.restRight.visible = false
@@ -303,12 +331,12 @@ export class Avatar {
     this.fan.rotation.set(1.2, -.25, 0)
     this.root.add(this.restHand, this.fan)
 
-    const hatH = { feutre: .14, casquette: .1, beret: .08, kufi: .07, toque: .22 }
-    this.labelHeight = NECK_Y + HEAD_C.y + HEAD_R + (def.hat ? hatH[def.hat] : def.hair === 'afro' || def.hair === 'macarons' ? .06 : .02)
+    const hatH = { aucun: 0, feutre: .14, casquette: .1, beret: .08, kufi: .07, toque: .22 }
+    this.labelHeight = NECK_Y + HEAD_C.y + HEAD_R + (def.hat !== 'aucun' ? hatH[def.hat] : def.hair === 'afro' || def.hair === 'macarons' ? .06 : .02)
     this.setExpression(this.mood)
   }
 
-  private buildFace(def: CharacterDef) {
+  private buildFace(def: AvatarLook) {
     const c = HEAD_C
     for (const s of [-1, 1]) {
       const eye = new Group()
@@ -338,7 +366,7 @@ export class Avatar {
     }
     this.koMarks.visible = false
     this.head.add(this.koMarks)
-    const lip = new MeshStandardMaterial({ color: SKINS[this.skin].lip, roughness: .5 })
+    const lip = new MeshStandardMaterial({ color: SKINS[def.skin].lip, roughness: .5 })
     const mouth = new Group()
     mouth.position.set(c.x, c.y - .066, c.z - .135)
     mouth.rotation.x = -.42
@@ -465,13 +493,27 @@ export class Avatar {
     arm.fore.quaternion.copy(q.setFromUnitVectors(up, this.tmp.b.subVectors(wrist, e).normalize()))
   }
 
-  /** Libère les matériaux propres à ce personnage (les géométries partagées sont libérées avec la scène). */
+  /**
+   * Libère les géométries et matériaux propres à ce personnage (pas ceux partagés entre
+   * personnages : yeux, mains). Utile quand on le reconstruit (miroir de personnalisation).
+   */
   dispose() {
-    this.bodyMat.dispose()
+    this.root.traverse((o) => {
+      const m = o as Mesh
+      if (!m.isMesh) return
+      if (!SHARED_GEOS.has(m.geometry) && m.material !== handMaterial) m.geometry.dispose()
+      const mats = Array.isArray(m.material) ? m.material : [m.material]
+      mats.forEach((mat) => { if (!SHARED_MATS.has(mat) && mat !== handMaterial) mat.dispose() })
+    })
   }
 }
 
 /** Assombrit (k < 1) ou éclaircit (k > 1) une couleur hexadécimale. */
+function luminance(hex: string) {
+  const n = parseInt(hex.slice(1), 16)
+  return (.299 * ((n >> 16) & 255) + .587 * ((n >> 8) & 255) + .114 * (n & 255)) / 255
+}
+
 function shade(hex: string, k: number) {
   const n = parseInt(hex.slice(1), 16)
   const ch = (s: number) => Math.max(0, Math.min(255, Math.round(((n >> s) & 255) * k)))

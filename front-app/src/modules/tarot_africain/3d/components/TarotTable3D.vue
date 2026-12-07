@@ -11,6 +11,7 @@ import * as THREE from 'three'
 import type { GameState } from '../game/types'
 import type { LookSync } from '@/core/three/useLookSync'
 import { avatarForSeat } from '@/core/three/characters'
+import { useAvatarLook } from '@/composables/useAvatarLook'
 import { clamp } from '@/core/three/math'
 import { buildRoom, roomFog, ROOM_LIGHTS } from '@/core/three/room'
 import { buildTable, buildChair, FLOOR_Y } from '@/core/three/table'
@@ -159,7 +160,7 @@ function init() {
     const a = seatAngle(i)
     const sx = Math.sin(a), sz = Math.cos(a)
     const chair = new THREE.Vector3(sx * 2.64, FLOOR_Y, sz * 2.0)
-    const { character, skin } = avatarForSeat(i)
+    const look = avatarForSeat(i)
     const group = new THREE.Group()
     group.position.set(chair.x, 0, chair.z)
     group.rotation.y = a
@@ -170,7 +171,7 @@ function init() {
       chairMesh.position.copy(chair)
       chairMesh.rotation.y = a
       scene.add(chairMesh)
-      const avatar = new Avatar(character, skin)
+      const avatar = new Avatar(look)
       group.add(avatar.root)
       seat.avatar = avatar
       seat.label = avatar.labelHeight
@@ -178,7 +179,9 @@ function init() {
     seats.push(seat)
   })
 
-  fp = new FirstPersonRig('mat', '#3b2a22')
+  // nos mains et nos manches : teint et veste choisis dans le miroir de la crypte
+  const mine = useAvatarLook().look.value
+  fp = new FirstPersonRig(mine.skin, mine.coat)
   scene.add(fp.root)
 
   clock = new THREE.Clock()

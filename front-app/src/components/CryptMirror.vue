@@ -4,6 +4,8 @@
  * Avant le clic, aucune 3D n'est chargée : la vitre montre seulement de la brume, un reflet
  * et la silhouette floue d'un personnage. Le clic émet `open` (chargement du personnage 3D).
  * Le contenu de la vitre (slot) est découpé à sa forme exacte par un masque (crypt_mirror_glass).
+ * Une fois ouvert, le miroir n'est plus un bouton (le personnage se manipule au doigt / à la souris) ;
+ * la brume reste jusqu'à ce que le personnage soit chargé (`loaded`). Sa largeur est celle du parent.
  */
 import frame from '@/asset/crypt_mirror.webp'
 import glass from '@/asset/crypt_mirror_glass.webp'
@@ -11,35 +13,41 @@ import glass from '@/asset/crypt_mirror_glass.webp'
 defineProps<{
   /** le personnage est affiché (ou en cours de chargement) : plus d'invitation à cliquer */
   active?: boolean
+  /** le personnage 3D est affiché : la brume se dissipe */
+  loaded?: boolean
 }>()
 defineEmits<{ open: [] }>()
 </script>
 
 <template>
-  <button
-    type="button"
-    class="mirror group relative block aspect-[800/1167] w-[min(70vw,340px)] cursor-pointer select-none"
-    :class="{ 'is-active': active }"
+  <component
+    :is="active ? 'div' : 'button'"
+    :type="active ? undefined : 'button'"
+    class="mirror group relative block aspect-[800/1167] w-full select-none"
+    :class="{ 'is-active': active, 'cursor-pointer': !active }"
     :aria-label="active ? 'Votre personnage dans le miroir' : 'Toucher le miroir pour afficher votre personnage'"
-    :disabled="active"
-    @click="$emit('open')"
+    @click="!active && $emit('open')"
   >
     <!-- la vitre, découpée à la forme intérieure du cadre -->
     <div class="mirror-glass absolute inset-0" :style="{ '--glass-mask': `url(${glass})` }" aria-hidden="true">
-      <template v-if="!active">
-        <div class="ghost absolute inset-0" />
-        <div class="fog fog-a absolute inset-0" />
-        <div class="fog fog-b absolute inset-0" />
-        <div class="sheen absolute inset-0" />
-        <span class="hint absolute inset-x-0 bottom-[19%] text-center font-luckiest text-sm uppercase tracking-[0.2em] text-mist-50 sm:text-base">
-          Touchez le miroir
-        </span>
-      </template>
       <slot />
+      <div v-if="!active" class="ghost absolute inset-0" />
+      <Transition name="mist">
+        <div v-if="!loaded" class="pointer-events-none absolute inset-0">
+          <div class="fog fog-a absolute inset-0" />
+          <div class="fog fog-b absolute inset-0" />
+        </div>
+      </Transition>
+      <div class="sheen pointer-events-none absolute inset-0" />
+      <span
+        v-if="!loaded" class="hint pointer-events-none absolute inset-x-0 bottom-[19%] text-center font-luckiest text-sm uppercase tracking-[0.2em] text-mist-50 sm:text-base"
+      >
+        {{ active ? 'Le reflet apparaît…' : 'Touchez le miroir' }}
+      </span>
     </div>
     <!-- le cadre en pierre, par-dessus -->
     <img :src="frame" alt="" class="pointer-events-none absolute inset-0 h-full w-full" draggable="false" />
-  </button>
+  </component>
 </template>
 
 <style scoped>
@@ -55,7 +63,8 @@ defineEmits<{ open: [] }>()
   transform: translateY(-2px);
 }
 .mirror:focus-visible { outline: none; }
-.mirror:disabled { cursor: default; }
+.mist-leave-active { transition: opacity 1.2s ease; }
+.mist-leave-to { opacity: 0; }
 
 .mirror-glass {
   -webkit-mask: var(--glass-mask) center / 100% 100% no-repeat;
