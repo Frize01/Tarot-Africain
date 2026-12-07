@@ -278,7 +278,8 @@ const tooltip = computed(() => {
 <style scoped>
 .lc { margin: 0; }
 .lc-plot { position: relative; }
-svg { display: block; width: 100%; height: auto; touch-action: pan-y; overflow: visible; }
+/* le graphique seulement (pas les icônes VIcon ni les échantillons de trait de la légende / bulle) */
+.lc-plot > svg { display: block; width: 100%; height: auto; touch-action: pan-y; overflow: visible; }
 
 .grid line { stroke: color-mix(in srgb, var(--color-parchment-50) 10%, transparent); stroke-width: 1; }
 .grid text, .axis-x text { fill: color-mix(in srgb, var(--color-parchment-50) 55%, transparent); font-size: 11px; font-variant-numeric: tabular-nums; }
