@@ -13,7 +13,7 @@ const sections = [
 
 <template>
 
-  <main class="min-h-screen bg-[#0d1420] px-3 pb-20 pt-24 text-white sm:px-6 sm:pt-28">
+  <main class="min-h-screen bg-night-950 px-3 pb-20 pt-24 text-white sm:px-6 sm:pt-28">
     <div class="mx-auto max-w-5xl">
       <header class="mb-6">
         <h1 class="font-display text-3xl text-parchment-100 sm:text-4xl">Administration</h1>

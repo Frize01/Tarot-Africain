@@ -122,12 +122,12 @@ async function handleRegister() {
   height: 2.75rem;
   border-radius: 0.75rem;
   border-bottom: 4px solid rgba(0, 0, 0, 0.7);
-  background: #1f2a3a;
+  background: var(--color-night-700);
   color: #fff;
   box-shadow: 0 6px 14px -4px rgba(0, 0, 0, 0.5);
   transition: background-color 0.15s, transform 0.1s;
 }
-.btn-social:hover { background: #26344a; }
+.btn-social:hover { background: var(--color-night-500); }
 .btn-social:active { transform: translateY(3px); border-bottom-width: 1px; }
 
 /* Petit sceau de cire rouge devant les erreurs */

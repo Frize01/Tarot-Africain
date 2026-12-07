@@ -54,7 +54,7 @@ watch(page, load)
 
 const chip = 'rounded-full px-3 py-1.5 text-xs font-bold uppercase tracking-wider transition'
 const chipOn = 'bg-ember-300 text-ink-900 shadow-[0_3px_0_var(--color-ink-500)]'
-const chipOff = 'bg-[#1a2433] text-[#9fb1c2] hover:text-white'
+const chipOff = 'bg-night-900 text-[#9fb1c2] hover:text-white'
 const pager = 'rounded-md px-2 py-1 text-xs font-bold uppercase tracking-wider text-gold-500 transition hover:bg-white/10 disabled:opacity-30'
 </script>
 
@@ -69,7 +69,7 @@ const pager = 'rounded-md px-2 py-1 text-xs font-bold uppercase tracking-wider t
     <div class="mb-4 flex flex-wrap items-center justify-center gap-x-4 gap-y-2">
       <label v-if="games.length > 1" class="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#9fb1c2]">
         Jeu
-        <select v-model="game" class="rounded-lg border border-[#3a4a60] bg-[#1a2433] px-2 py-1.5 text-sm font-semibold normal-case tracking-normal text-parchment-100">
+        <select v-model="game" class="rounded-lg border border-[#3a4a60] bg-night-900 px-2 py-1.5 text-sm font-semibold normal-case tracking-normal text-parchment-100">
           <option value="">Tous les jeux</option>
           <option v-for="g in games" :key="g.slug" :value="g.slug">{{ g.name }}</option>
         </select>

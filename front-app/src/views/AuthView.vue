@@ -109,7 +109,7 @@ const heading = computed(() =>
     radial-gradient(ellipse 80% 50% at 50% 0%, color-mix(in srgb, var(--color-ember-300) 14%, transparent), transparent 70%),
     radial-gradient(ellipse at 50% 120%, rgba(0, 0, 0, 0.45), transparent 60%),
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.07'/%3E%3C/svg%3E"),
-    #142131;
+    var(--color-night-900);
   box-shadow: inset 0 0 50px rgba(0, 0, 0, 0.6);
 }
 
@@ -118,7 +118,7 @@ const heading = computed(() =>
   position: relative;
   display: flex; align-items: center; justify-content: center; gap: 6px;
   width: 8.5rem; height: 4.25rem; padding: 6px 10px 22px; /* bas = partie cachée sous la table */
-  background: linear-gradient(180deg, #24324a, #1a2433);
+  background: linear-gradient(180deg, var(--color-night-500), var(--color-night-900));
   color: #9fb1c2;
   font-size: 11px; font-weight: 900; letter-spacing: 0.08em; text-transform: uppercase;
   transform: translateY(10px);

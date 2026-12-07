@@ -35,7 +35,7 @@ defineEmits<{ click: [] }>()
     @click="!to && $emit('click')"
   >
     <VIcon :name="navIcons[icon]" class="h-[18px] w-[18px] sm:h-5 sm:w-5" />
-    <span class="nav-tip pointer-events-none absolute right-0 top-full z-10 mt-2 whitespace-nowrap rounded-md border border-gold-700 bg-[#1a2433] px-2 py-1 text-[11px] font-bold text-parchment-100 opacity-0 shadow-lg transition group-hover:opacity-100 group-focus-visible:opacity-100" aria-hidden="true">
+    <span class="nav-tip pointer-events-none absolute right-0 top-full z-10 mt-2 whitespace-nowrap rounded-md border border-gold-700 bg-night-900 px-2 py-1 text-[11px] font-bold text-parchment-100 opacity-0 shadow-lg transition group-hover:opacity-100 group-focus-visible:opacity-100" aria-hidden="true">
       {{ label }}
     </span>
   </component> -->
@@ -50,7 +50,7 @@ defineEmits<{ click: [] }>()
   >
     <VIcon :name="navIcons[icon]" class="nav-icon h-[21px] w-[21px] sm:h-6 sm:w-6" />
     <span v-if="span > 1" class="nav-text">{{ label }}</span>
-    <span v-else class="nav-tip pointer-events-none absolute right-0 top-full z-10 mt-2 whitespace-nowrap rounded-md border border-gold-700 bg-[#1a2433] px-2 py-1 text-[11px] font-bold text-parchment-100 opacity-0 shadow-lg transition group-hover:opacity-100 group-focus-visible:opacity-100" aria-hidden="true">
+    <span v-else class="nav-tip pointer-events-none absolute right-0 top-full z-10 mt-2 whitespace-nowrap rounded-md border border-gold-700 bg-night-900 px-2 py-1 text-[11px] font-bold text-parchment-100 opacity-0 shadow-lg transition group-hover:opacity-100 group-focus-visible:opacity-100" aria-hidden="true">
       {{ label }}
     </span>
   </component>

@@ -193,7 +193,7 @@ const display = 'font-display'
 const inkLabel = 'mb-1 block text-[11px] font-bold uppercase tracking-[0.18em] text-ink-500'
 const inkInput = 'w-full border-0 border-b-2 border-dashed border-gold-700 bg-transparent px-1 py-2 text-base font-semibold text-ink-900 placeholder-gold-700 outline-none transition focus:border-solid focus:border-ink-600'
 const btnGold = 'rounded-xl border-b-4 border-ink-500 bg-ember-300 px-6 py-3 text-sm font-black uppercase tracking-wider text-ink-900 shadow-[0_6px_14px_-4px_rgba(0,0,0,0.6)] transition hover:brightness-110 active:translate-y-[3px] active:border-b disabled:pointer-events-none disabled:opacity-40'
-const btnNight = 'rounded-xl border-b-4 border-black/70 bg-[#1f2a3a] px-6 py-3 text-sm font-black uppercase tracking-wider text-white shadow-[0_6px_14px_-4px_rgba(0,0,0,0.6)] transition hover:bg-[#26344a] active:translate-y-[3px] active:border-b'
+const btnNight = 'rounded-xl border-b-4 border-black/70 bg-night-700 px-6 py-3 text-sm font-black uppercase tracking-wider text-white shadow-[0_6px_14px_-4px_rgba(0,0,0,0.6)] transition hover:bg-night-500 active:translate-y-[3px] active:border-b'
 </script>
 
 <template>
@@ -272,7 +272,7 @@ const btnNight = 'rounded-xl border-b-4 border-black/70 bg-[#1f2a3a] px-6 py-3 t
             <div v-if="activeNav === 'dashboard'" class="grid items-start gap-[50px] lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
               <!-- Registre des parties -->
               <!-- feuille de parchemin clouée sur la pancarte : marges assez larges pour dégager les clous des coins -->
-              <section class="paper-sheet px-10 pb-14 pt-12 text-[#191e24] sm:px-12">
+              <section class="paper-sheet px-10 pb-14 pt-12 text-night-900 sm:px-12">
                 <div class="mb-3 flex items-baseline justify-between gap-2 px-1">
                   <h3 class="font-luckiest text-base uppercase">Registre des parties</h3>
                   <button
