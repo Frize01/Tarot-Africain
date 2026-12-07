@@ -11,6 +11,9 @@ const props = withDefaults(
     minHeight?: string
     /** Image sous la ligne de flottaison : chargement différé */
     lazy?: boolean
+    /** Image calée sur la fenêtre et non sur la hauteur du contenu : elle ne se recadre pas
+     *  quand le contenu change de taille (onglets Inscription / Connexion…) */
+    fixed?: boolean
   }>(),
   {
     minHeight: '100vh',
@@ -32,7 +35,7 @@ const activeImage = computed(() => {
 </script>
 
 <template>
-  <section class="hero-section" :style="{ minHeight }">
+  <section class="hero-section" :class="{ 'is-fixed': fixed }" :style="{ minHeight }">
     <img
       class="hero-img"
       :src="activeImage"
@@ -60,4 +63,8 @@ const activeImage = computed(() => {
   object-fit: cover;
   object-position: center;
 }
+
+/* fixed : l'image garde la taille de la fenêtre ; clip-path la limite quand même à la section */
+.is-fixed { clip-path: inset(0); }
+.is-fixed .hero-img { position: fixed; height: 100lvh; }
 </style>
