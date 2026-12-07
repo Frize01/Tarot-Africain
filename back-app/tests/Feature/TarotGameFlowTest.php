@@ -931,6 +931,39 @@ it("départage les derniers joueurs éliminés à la même manche par le plus pe
         ->and($results[$users[2]->id]->rank)->toBeGreaterThan(1);
 });
 
+// ----- Réglages de la partie (lobby) ------------------------------------------------
+
+it("laisse l'hôte régler le nombre de vies dans le lobby (1 à 20), appliqué au lancement", function () {
+    $users = makeUsers(3);
+    $room  = setupRoom($users, start: false);
+
+    // réglages en vigueur et possibles renvoyés au lobby, 10 vies par défaut
+    as_($users[1]);
+    $lobby = $this->postJson("/api/rooms/{$room->code}/join")->assertOk()->json();
+    expect($lobby['settings'])->toBe(['lives' => 10])
+        ->and($lobby['settingsSchema']['lives'])->toMatchArray(['min' => 1, 'max' => 20]);
+
+    $this->putJson("/api/rooms/{$room->id}/settings", ['lives' => 5])->assertForbidden();
+
+    as_($users[0]);
+    $this->putJson("/api/rooms/{$room->id}/settings", ['lives' => 0])->assertUnprocessable();
+    $this->putJson("/api/rooms/{$room->id}/settings", ['lives' => 21])->assertUnprocessable();
+    $this->putJson("/api/rooms/{$room->id}/settings", ['lives' => 3])->assertOk()->assertJsonPath('settings.lives', 3);
+
+    // visible dans la liste des salons publics de la fiche du jeu
+    $this->postJson("/api/rooms/{$room->id}/open-room")->assertOk();
+    $public = $this->getJson("/api/rooms/{$GLOBALS['gameId']}/available-rooms")->assertOk()->json();
+    expect(collect($public)->firstWhere('id', $room->id)['settings']['lives'])->toBe(3);
+
+    $this->postJson("/api/rooms/{$room->id}/start")->assertOk();
+    $this->putJson("/api/rooms/{$room->id}/settings", ['lives' => 8])->assertStatus(409);
+
+    $this->postJson("/api/rooms/{$room->id}/game/init")->assertOk();
+    expect(array_values(state($room)['lives']))->toBe([3, 3, 3])
+        ->and(state($room)['startLives'])->toBe(3);
+    expect($this->getJson("/api/rooms/{$room->code}/state")->json('state.startLives'))->toBe(3);
+});
+
 // ----- Pause par l'hôte ---------------------------------------------------------
 
 it("met la partie en pause (hôte seulement) : plus rien ne se joue, puis rend le temps restant", function () {

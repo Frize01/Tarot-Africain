@@ -8,6 +8,7 @@ use App\Rewards\PlayerRewards;
 use App\Game\GameRegistry;
 use App\Game\Events\GameStarted;
 use App\Game\Events\PlayerPresenceChanged;
+use App\Game\Events\RoomSettingsUpdated;
 use App\Game\Support\{GameSummaries, Presence, RoomPlayers, Votes};
 use App\Models\GameLog;
 use App\Models\GameResult;
@@ -46,7 +47,11 @@ class RoomController extends Controller
             ->with(['players', 'game'])
             ->get();
 
-        return response()->json($rooms, 200);
+        // réglages en vigueur (ex. nombre de vies) : affichés dans la liste pour choisir son salon
+        return response()->json($rooms->map(fn (Room $r) => array_merge($r->toArray(), [
+            'settings'       => $r->gameSettings(),
+            'settingsSchema' => $r->settingsSchema(),
+        ])), 200);
     }
 
     public function makeRoomPublic(Request $request, Room $room) {
@@ -121,7 +126,7 @@ class RoomController extends Controller
 
         // (le jeu est renvoyé : un code saisi peut être celui d'une partie d'un autre jeu)
         if ($room->players()->where('user_id', $user->id)->exists()) {
-            return response()->json($room->load('players', 'game'));
+            return response()->json($this->lobbyPayload($room));
         }
 
         $this->leaveOtherLobbies($user->id);
@@ -132,7 +137,37 @@ class RoomController extends Controller
             'is_host' => false
         ]);
 
-        return response()->json($room->load('players', 'game'));
+        return response()->json($this->lobbyPayload($room));
+    }
+
+    /** Salon tel que vu dans le lobby : joueurs, jeu, réglages en vigueur et réglages possibles. */
+    private function lobbyPayload(Room $room): array
+    {
+        $room->load('players', 'game');
+
+        return array_merge($room->toArray(), [
+            'settings'       => $room->gameSettings(),
+            'settingsSchema' => $room->settingsSchema(),
+        ]);
+    }
+
+    /** (hôte, dans le lobby) Change les réglages de la partie ; les autres joueurs les voient en direct. */
+    public function updateSettings(Request $request, Room $room)
+    {
+        abort_unless($room->isHost($request->user()->id), 403, "Seul l'hôte peut changer les réglages.");
+        abort_unless(in_array($room->status, [RoomStatus::Waiting, RoomStatus::Ready], true), 409, 'La partie est déjà lancée.');
+
+        $schema = $room->settingsSchema();
+        $data   = $request->validate(collect($schema)
+            ->mapWithKeys(fn (array $rule, string $key) => [$key => "sometimes|integer|between:{$rule['min']},{$rule['max']}"])
+            ->all());
+
+        $room->update(['settings' => array_merge($room->gameSettings(), array_map('intval', $data))]);
+        $settings = $room->gameSettings();
+
+        broadcast(new RoomSettingsUpdated($room->id, $settings));
+
+        return response()->json(['settings' => $settings]);
     }
 
     public function start(Request $request, Room $room) {
@@ -382,6 +417,7 @@ class RoomController extends Controller
             'code'     => $room->code,
             'pausedAt' => $room->paused_at?->toIso8601String(),
             'isHost'   => $room->isHost($request->user()->id),
+            'settings' => $room->gameSettings(),
             'players'  => $room->players->sortBy(fn ($u) => $u->pivot->position)->pluck('firstname')->values(),
         ])->values());
     }
