@@ -66,7 +66,7 @@ const NONE = { id: null, label: 'Sans titre', earned: true, hint: null }
             class="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-sm transition disabled:cursor-not-allowed"
             :class="rewards.activeTitleId === t.id
               ? 'bg-ember-300/15 font-bold text-ember-200'
-              : t.earned ? 'hover:bg-white/10' : 'text-[#5d6f84]'"
+              : t.earned ? 'hover:bg-white/10' : 'text-mist-600'"
             @click="pick(t.id)"
           >
             <span class="w-4 shrink-0 text-center text-xs" aria-hidden="true"><VIcon v-if="rewards.activeTitleId === t.id" name="check" /></span>

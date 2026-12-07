@@ -35,6 +35,6 @@ const date = computed(() => props.target
     </template>
 
     <component :is="summary" v-if="target && summary" :key="target.roomId" :room-id="target.roomId" :my-id="myId" />
-    <p v-else class="py-6 text-center text-sm text-[#9fb1c2]">Le bilan de ce jeu ne peut pas encore être revu ici.</p>
+    <p v-else class="py-6 text-center text-sm text-mist-400">Le bilan de ce jeu ne peut pas encore être revu ici.</p>
   </AccountDialog>
 </template>

@@ -42,16 +42,16 @@ const asShield = (a: AdminAchievement): Achievement => ({
     <p :class="ui.muted">Les succès (texte et conditions) se définissent dans le code : voir README.</p>
 
     <section v-for="g in groups" :key="g.name" :aria-label="g.name">
-      <h2 :class="ui.label" class="mb-3">{{ g.name }} <span class="tabular-nums text-[#9fb1c2]">({{ g.items.length }})</span></h2>
+      <h2 :class="ui.label" class="mb-3">{{ g.name }} <span class="tabular-nums text-mist-400">({{ g.items.length }})</span></h2>
       <ul class="flex flex-col gap-2">
         <li v-for="a in g.items" :key="a.id" :class="ui.card" class="flex items-start gap-4 !p-3 sm:!p-4">
           <AchievementShield :achievement="asShield(a)" class="!mx-0 !w-12 shrink-0" tabindex="-1" />
           <div class="min-w-0 flex-1">
             <p class="flex flex-wrap items-center gap-2">
               <span class="font-bold text-parchment-100">{{ a.label }}</span>
-              <span v-if="a.hidden" :class="ui.tag" class="bg-white/10 text-[#c9d6e3]">Secret</span>
+              <span v-if="a.hidden" :class="ui.tag" class="bg-white/10 text-mist-300">Secret</span>
             </p>
-            <p class="mt-0.5 text-sm text-[#c9d6e3]">{{ a.description }}</p>
+            <p class="mt-0.5 text-sm text-mist-300">{{ a.description }}</p>
             <p class="mt-1" :class="ui.muted">
               <template v-if="a.goal">Objectif : {{ a.goal }} · </template>
               {{ a.holders }} joueur{{ a.holders > 1 ? 's' : '' }}

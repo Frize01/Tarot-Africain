@@ -108,7 +108,7 @@ const initials = (name: string) => name.slice(0, 2).toUpperCase()
           />
         </div>
         <div class="plate" :class="{ away: p.away }">
-          <span class="dot" :style="{ background: p.away ? '#4a4a55' : p.color }"><VIcon v-if="p.away" name="robot" /><template v-else>{{ initials(p.name) }}</template></span>
+          <span class="dot" :style="{ background: p.away ? 'var(--color-mist-700)' : p.color }"><VIcon v-if="p.away" name="robot" /><template v-else>{{ initials(p.name) }}</template></span>
           <span class="name">{{ p.name }}<span v-if="p.away" class="ai-tag">IA</span></span>
           <span v-if="game.dealer === i" class="dealer" title="Donneur">D</span>
         </div>
@@ -194,7 +194,7 @@ const initials = (name: string) => name.slice(0, 2).toUpperCase()
 .plate {
   display: flex; align-items: center; gap: 6px;
   padding: 3px 9px 3px 3px; border-radius: 6px;
-  background: rgba(23, 36, 31, .9); border: 1px solid #59625a;
+  background: rgba(23, 36, 31, .9); border: 1px solid var(--color-mist-600);
   font-size: 12px; white-space: nowrap; max-width: 150px;
   transition: border-color .3s, box-shadow .3s;
 }
@@ -203,8 +203,8 @@ const initials = (name: string) => name.slice(0, 2).toUpperCase()
 .seat.out { opacity: .45; filter: grayscale(1); }
 .dot { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font-size: 10px; font-weight: 700; color: #fff; flex-shrink: 0; }
 .name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; }
-.plate.away { border-color: #7f8aa0; border-style: dashed; }
-.ai-tag { margin-left: 5px; padding: 0 5px; border-radius: 4px; background: #4a4a55; color: #cfe0ff; font-size: 9px; font-weight: 800; }
+.plate.away { border-color: var(--color-mist-500); border-style: dashed; }
+.ai-tag { margin-left: 5px; padding: 0 5px; border-radius: 4px; background: var(--color-mist-700); color: var(--color-mist-300); font-size: 9px; font-weight: 800; }
 .dealer { width: 16px; height: 16px; border-radius: 50%; background: var(--color-gold-300); color: #1b1f1e; font-size: 10px; font-weight: 800; display: grid; place-items: center; }
 .stats { display: flex; gap: 6px; font-size: 11px; padding: 1px 8px; border-radius: 10px; background: rgba(23, 36, 31, .8); color: var(--color-gold-300); white-space: nowrap; }
 .lives { color: #ff8a8a; font-weight: 700; }

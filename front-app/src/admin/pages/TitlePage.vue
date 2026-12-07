@@ -85,7 +85,7 @@ const hasTitle = (id: number) => holders.value.some((h) => h.id === id)
 </script>
 
 <template>
-  <RouterLink :to="{ name: 'admin-titles' }" class="mb-4 inline-block text-xs font-bold uppercase tracking-wider text-[#9fb1c2] hover:text-white"><VIcon name="chevron-left" /> Tous les titres</RouterLink>
+  <RouterLink :to="{ name: 'admin-titles' }" class="mb-4 inline-block text-xs font-bold uppercase tracking-wider text-mist-400 hover:text-white"><VIcon name="chevron-left" /> Tous les titres</RouterLink>
 
   <p v-if="failed" class="py-10 text-center" :class="ui.muted">Titre introuvable.</p>
   <p v-else-if="!title" class="py-10 text-center" :class="ui.muted">Chargement…</p>
@@ -95,11 +95,11 @@ const hasTitle = (id: number) => holders.value.some((h) => h.id === id)
       <template v-if="!editing">
         <p class="flex flex-wrap items-center gap-2">
           <span class="text-xl font-bold text-parchment-100">{{ title.label }}</span>
-          <span v-if="title.hidden" :class="ui.tag" class="bg-white/10 text-[#c9d6e3]">Secret</span>
+          <span v-if="title.hidden" :class="ui.tag" class="bg-white/10 text-mist-300">Secret</span>
           <span v-if="title.effect" :class="ui.tag" class="bg-gold-500/20 text-ember-200">Effet : {{ labelOf(title.effect) }}</span>
         </p>
         <p class="mt-1" :class="ui.muted">{{ sourceText(title) }}</p>
-        <p class="mt-3 text-sm text-[#c9d6e3]">
+        <p class="mt-3 text-sm text-mist-300">
           Aperçu sous un pseudo : <span class="font-bold">Joueur</span> <TitleBadge :title="title" class="text-ember-200" />
         </p>
         <div v-if="title.source === 'custom'" class="mt-4 flex flex-wrap gap-2">
@@ -107,7 +107,7 @@ const hasTitle = (id: number) => holders.value.some((h) => h.id === id)
           <button type="button" :class="ui.btnDanger" @click="remove(title)">Supprimer</button>
         </div>
         <p v-else class="mt-4" :class="ui.muted">
-          Défini dans le code (<code class="text-[#c9d6e3]">{{ title.code }}</code>) : son nom se modifie dans le code, voir README.
+          Défini dans le code (<code class="text-mist-300">{{ title.code }}</code>) : son nom se modifie dans le code, voir README.
         </p>
       </template>
       <TitleForm v-else v-model="form" :busy="saving" @submit="save(title)" @cancel="editing = false" />

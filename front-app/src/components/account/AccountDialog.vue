@@ -53,7 +53,7 @@ const stack: string[] = []
                 <slot name="title" />
               </h2>
               <button
-                type="button" class="grid h-9 w-9 shrink-0 place-items-center rounded-full text-[#9fb1c2] transition hover:bg-white/10 hover:text-white"
+                type="button" class="grid h-9 w-9 shrink-0 place-items-center rounded-full text-mist-400 transition hover:bg-white/10 hover:text-white"
                 aria-label="Fermer" @click="emit('close')"
               >
                 <VIcon name="close" class="h-5 w-5" stroke-width="2.2" />

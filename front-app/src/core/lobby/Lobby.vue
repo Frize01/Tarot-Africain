@@ -274,7 +274,7 @@ onUnmounted(async () => {
             <div class="p-3 bg-white rounded-lg shadow-xl">
               <QrcodeVue :value="qrUrl" :size="200" />
             </div>
-            <p class="text-base font-medium text-gray-200 balance">
+            <p class="text-base font-medium text-mist-50 balance">
               Partagez ce QR code pour inviter vos amis !
             </p>
           </div>
@@ -362,7 +362,7 @@ onUnmounted(async () => {
 
             <!-- (2 = nombre de squelettes affichés tant que la liste est vide) -->
             <div v-for="i in Math.max(0, maxPlayers - (lobbyStore.players.length || 2))" :key="'empty-' + i"
-                class="flex items-center justify-center p-4 rounded-lg bg-black/30 border border-dashed border-white/20 text-gray-500 italic text-sm">
+                class="flex items-center justify-center p-4 rounded-lg bg-black/30 border border-dashed border-white/20 text-mist-600 italic text-sm">
               En attente de connexion...
             </div>
           </div>

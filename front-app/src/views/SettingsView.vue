@@ -24,7 +24,7 @@ import VIcon from '@/components/VIcon.vue'
               Paramètres
               <VIcon name="suit-club" class="text-base" color="var(--color-gold-500)" />
             </h1>
-            <p class="mt-1 text-sm text-[#9fb1c2]">Réglages de jeu, enregistrés sur cet appareil.</p>
+            <p class="mt-1 text-sm text-mist-400">Réglages de jeu, enregistrés sur cet appareil.</p>
           </div>
 
           <!-- les lignes de réglage (fond semi-transparent) se posent directement sur le tapis -->

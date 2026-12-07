@@ -600,7 +600,7 @@ onBeforeUnmount(() => {
         }"
       >
         <div class="plate" :class="{ away: p.away }">
-          <span class="dot" :style="{ background: p.away ? '#4a4a55' : p.color }"><VIcon v-if="p.away" name="robot" /><template v-else>{{ initials(p.name) }}</template></span>
+          <span class="dot" :style="{ background: p.away ? 'var(--color-mist-700)' : p.color }"><VIcon v-if="p.away" name="robot" /><template v-else>{{ initials(p.name) }}</template></span>
           <span class="name">{{ p.name }}<span v-if="p.away" class="ai-tag">IA</span></span>
           <span class="lives">{{ p.lives }} <VIcon name="heart" /></span>
           <span v-if="game.dealer === i" class="dealer">D</span>
@@ -642,7 +642,7 @@ onBeforeUnmount(() => {
   display: flex; align-items: center; gap: 6px;
   padding: 3px 9px 3px 3px; border-radius: 6px;
   background: rgba(23, 36, 31, .86);
-  border: 1px solid #59625a;
+  border: 1px solid var(--color-mist-600);
   color: var(--color-parchment-100); font-size: 12px; white-space: nowrap;
   transition: border-color .3s, box-shadow .3s;
 }
@@ -654,11 +654,11 @@ onBeforeUnmount(() => {
   display: grid; place-items: center; font-size: 10px; font-weight: 700; color: #fff;
 }
 .name { font-weight: 600; }
-.plate.away { border-color: #7f8aa0; border-style: dashed; }
+.plate.away { border-color: var(--color-mist-500); border-style: dashed; }
 .plate.away .dot { font-size: 13px; }
 .ai-tag {
   margin-left: 5px; padding: 0 5px; border-radius: 4px;
-  background: #4a4a55; color: #cfe0ff; font-size: 9px; font-weight: 800; letter-spacing: .5px;
+  background: var(--color-mist-700); color: var(--color-mist-300); font-size: 9px; font-weight: 800; letter-spacing: .5px;
   vertical-align: middle;
 }
 .lives { color: #ff8a8a; font-weight: 700; }

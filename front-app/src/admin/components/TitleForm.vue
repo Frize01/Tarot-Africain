@@ -26,16 +26,16 @@ const { effects } = useTitleEffects()
       placeholder="Comment l’obtenir (optionnel)" aria-label="Comment l’obtenir"
     />
     <div class="flex flex-wrap items-center gap-3">
-      <label :for="`${id}-effect`" class="text-sm text-[#c9d6e3]">Effet</label>
+      <label :for="`${id}-effect`" class="text-sm text-mist-300">Effet</label>
       <select :id="`${id}-effect`" v-model="text.effect" :class="ui.input" class="!w-auto">
         <option :value="null">Aucun</option>
         <option v-for="e in effects" :key="e.key" :value="e.key">{{ e.label }}</option>
       </select>
-      <span v-if="text.label.trim()" class="text-sm text-[#c9d6e3]">
+      <span v-if="text.label.trim()" class="text-sm text-mist-300">
         Aperçu : <TitleBadge :title="{ label: text.label, effect: text.effect }" class="text-ember-200" />
       </span>
     </div>
-    <label :for="`${id}-hidden`" class="flex items-center gap-2 text-sm text-[#c9d6e3]">
+    <label :for="`${id}-hidden`" class="flex items-center gap-2 text-sm text-mist-300">
       <input :id="`${id}-hidden`" v-model="text.hidden" type="checkbox" class="accent-gold-500" />
       Secret (« ??? » tant qu’il n’est pas obtenu)
     </label>

@@ -35,7 +35,7 @@ const open = (u: AdminUser) => router.push({ name: 'admin-player', params: { id:
               <span class="block truncate text-sm">
                 {{ fullName(u) }}<span v-if="u.isAdmin" :class="ui.tag" class="ml-2 bg-gold-500/20 text-ember-200">Admin</span>
               </span>
-              <span class="block truncate text-[11px] text-[#9fb1c2]">{{ u.email }}</span>
+              <span class="block truncate text-[11px] text-mist-400">{{ u.email }}</span>
             </span>
             <span v-if="u.createdAt" class="shrink-0" :class="ui.muted">{{ dateFmt.format(new Date(u.createdAt)) }}</span>
           </RouterLink>

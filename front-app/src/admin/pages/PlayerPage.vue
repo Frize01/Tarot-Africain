@@ -58,7 +58,7 @@ const earnedCount = computed(() => shields.value.filter((a) => a.earnedAt).lengt
 </script>
 
 <template>
-  <RouterLink :to="{ name: 'admin-players' }" class="mb-4 inline-block text-xs font-bold uppercase tracking-wider text-[#9fb1c2] hover:text-white"><VIcon name="chevron-left" /> Joueurs</RouterLink>
+  <RouterLink :to="{ name: 'admin-players' }" class="mb-4 inline-block text-xs font-bold uppercase tracking-wider text-mist-400 hover:text-white"><VIcon name="chevron-left" /> Joueurs</RouterLink>
 
   <p v-if="failed" class="py-10 text-center" :class="ui.muted">Joueur introuvable.</p>
   <p v-else-if="!data" class="py-10 text-center" :class="ui.muted">Chargement…</p>
@@ -89,21 +89,21 @@ const earnedCount = computed(() => shields.value.filter((a) => a.earnedAt).lengt
         { k: 'Taux de victoire', v: `${data.stats.winRate} %` }, { k: 'Meilleure série', v: data.stats.bestStreak },
       ]" :key="s.k" :class="ui.card" class="text-center">
         <dd class="font-display text-2xl tabular-nums text-ember-200">{{ s.v }}</dd>
-        <dt class="text-[10px] font-bold uppercase tracking-wider text-[#9fb1c2]">{{ s.k }}</dt>
+        <dt class="text-[10px] font-bold uppercase tracking-wider text-mist-400">{{ s.k }}</dt>
       </div>
     </dl>
 
     <div class="grid gap-6 lg:grid-cols-2">
       <!-- titres -->
       <section :class="ui.card" aria-label="Titres">
-        <h2 :class="ui.label">Titres <span class="tabular-nums text-[#9fb1c2]">({{ data.titles.filter((t) => t.earnedAt).length }} / {{ data.titles.length }})</span></h2>
+        <h2 :class="ui.label">Titres <span class="tabular-nums text-mist-400">({{ data.titles.filter((t) => t.earnedAt).length }} / {{ data.titles.length }})</span></h2>
         <ul>
           <li v-for="t in data.titles" :key="t.id" class="flex items-center gap-2 border-b border-white/5 py-2 last:border-0">
             <span class="min-w-0 flex-1">
-              <RouterLink :to="{ name: 'admin-title', params: { id: t.id } }" class="block truncate text-sm hover:text-ember-200" :class="t.earnedAt ? '' : 'text-[#5d6f84]'">
+              <RouterLink :to="{ name: 'admin-title', params: { id: t.id } }" class="block truncate text-sm hover:text-ember-200" :class="t.earnedAt ? '' : 'text-mist-600'">
                 {{ t.label }}<span v-if="data.activeTitleId === t.id" class="ml-1 text-[10px] text-ember-200"><VIcon name="star" /> affiché</span>
               </RouterLink>
-              <span v-if="t.earnedAt" class="block text-[11px] text-[#9fb1c2]">Obtenu le {{ dateFmt.format(new Date(t.earnedAt)) }}</span>
+              <span v-if="t.earnedAt" class="block text-[11px] text-mist-400">Obtenu le {{ dateFmt.format(new Date(t.earnedAt)) }}</span>
             </span>
             <button
               type="button" :class="t.earnedAt ? ui.btnDanger : ui.btnGhost" :disabled="busyTitle === t.id"
@@ -115,7 +115,7 @@ const earnedCount = computed(() => shields.value.filter((a) => a.earnedAt).lengt
 
       <!-- succès -->
       <section :class="ui.card" aria-label="Succès">
-        <h2 :class="ui.label">Succès <span class="tabular-nums text-[#9fb1c2]">({{ earnedCount }} / {{ shields.length }})</span></h2>
+        <h2 :class="ui.label">Succès <span class="tabular-nums text-mist-400">({{ earnedCount }} / {{ shields.length }})</span></h2>
         <div class="grid grid-cols-4 gap-3 sm:grid-cols-6">
           <AchievementShield
             v-for="a in shields" :key="a.code" :achievement="a" :selected="selected?.code === a.code"

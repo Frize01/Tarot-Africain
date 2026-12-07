@@ -16,7 +16,7 @@ const emit = defineEmits<{ revoke: [user: AdminUser] }>()
         <RouterLink :to="{ name: 'admin-player', params: { id: h.id } }" class="block truncate text-sm hover:text-ember-200">
           {{ fullName(h) }}<span v-if="h.active" class="ml-1 text-[10px] text-ember-200" title="L’affiche sous son pseudo"><VIcon name="star" /> affiché</span>
         </RouterLink>
-        <span class="block truncate text-[11px] text-[#9fb1c2]">
+        <span class="block truncate text-[11px] text-mist-400">
           {{ h.email }}<template v-if="h.earnedAt"> · {{ dateFmt.format(new Date(h.earnedAt)) }}</template>
         </span>
       </span>

@@ -9,7 +9,7 @@ const fmt = (n: number) => n.toLocaleString('fr-FR')
 </script>
 
 <template>
-  <p class="min-h-[2.5rem] text-center text-sm text-[#9fb1c2]" aria-live="polite">
+  <p class="min-h-[2.5rem] text-center text-sm text-mist-400" aria-live="polite">
     <template v-if="achievement">
       <span class="font-bold text-ember-200">{{ achievement.label }}</span>
       <span v-if="achievement.game" class="text-xs text-gold-500"> · {{ achievement.game.name }}</span>

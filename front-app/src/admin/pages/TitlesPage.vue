@@ -62,7 +62,7 @@ async function create() {
             <span class="min-w-0 flex-1">
               <span class="flex flex-wrap items-center gap-2">
                 <TitleBadge :title="t" subtle class="font-bold not-italic text-parchment-100" />
-                <span v-if="t.hidden" :class="ui.tag" class="bg-white/10 text-[#c9d6e3]">Secret</span>
+                <span v-if="t.hidden" :class="ui.tag" class="bg-white/10 text-mist-300">Secret</span>
               </span>
               <span class="mt-0.5 block truncate" :class="ui.muted">{{ sourceText(t) }}</span>
             </span>

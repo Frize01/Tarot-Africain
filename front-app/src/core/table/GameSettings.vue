@@ -134,7 +134,7 @@ function propose(type: 'stop' | 'ai', target?: string) {
               <p class="gs-section">Joueurs <span>{{ alive }} en jeu</span></p>
               <ul class="gs-players">
                 <li v-for="p in players" :key="p.id" :class="{ out: p.eliminated }">
-                  <span class="gs-dot" :style="{ background: p.away ? '#4a4a55' : (p.color ?? 'var(--color-gold-500)') }">
+                  <span class="gs-dot" :style="{ background: p.away ? 'var(--color-mist-700)' : (p.color ?? 'var(--color-gold-500)') }">
                     <VIcon v-if="p.away" name="robot" />
                   </span>
                   <span class="gs-name">{{ p.name }}</span>
@@ -341,7 +341,7 @@ function propose(type: 'stop' | 'ai', target?: string) {
 .gs-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; font-weight: 600; }
 .gs-tag { flex-shrink: 0; padding: 1px 6px; border-radius: 4px; font-size: 10px; font-weight: 700; text-transform: uppercase; background: rgba(255, 255, 255, .15); }
 .gs-tag.gold { background: color-mix(in srgb, var(--color-gold-500) 30%, transparent); color: var(--gs-gold-soft); }
-.gs-tag.grey { background: rgba(74, 74, 85, .8); }
+.gs-tag.grey { background: color-mix(in srgb, var(--color-mist-700) 80%, transparent); }
 .gs-tag.red { background: rgba(200, 60, 60, .35); color: #ffb3a8; }
 .gs-detail { margin-left: auto; flex-shrink: 0; display: inline-flex; align-items: center; gap: 3px; font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .gs-detail-icon { width: .9em; height: .9em; color: #ff4d5e; }

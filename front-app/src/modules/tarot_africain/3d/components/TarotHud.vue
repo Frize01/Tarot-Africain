@@ -238,7 +238,7 @@ const totalBets = computed(() => props.game.players.reduce((s, p) => s + (p.bet 
 .blind-tip-close {
   flex: none; width: 20px; height: 20px; border-radius: 50%;
   display: grid; place-items: center; padding: 0;
-  font-size: 15px; line-height: 1; color: #d9f5e2;
+  font-size: 15px; line-height: 1; color: var(--color-mist-50);
   background: rgba(0, 0, 0, 0.25); border: 1px solid rgba(127, 209, 154, 0.6); cursor: pointer;
 }
 .blind-tip-close:hover { background: rgba(0, 0, 0, 0.45); }
@@ -267,7 +267,7 @@ const totalBets = computed(() => props.game.players.reduce((s, p) => s + (p.bet 
   transition: transform 0.1s;
 }
 .chip:active:not(:disabled) { transform: translateY(2px); box-shadow: 0 1px 0 var(--color-ink-500); }
-.chip:disabled { background: var(--color-ink-600); color: #9a8a7a; box-shadow: none; cursor: not-allowed; text-decoration: line-through; }
+.chip:disabled { background: var(--color-ink-600); color: var(--color-mist-500); box-shadow: none; cursor: not-allowed; text-decoration: line-through; }
 .chip.wide { padding: 0 18px; font-size: 16px; }
 .chip small { font-size: 11px; font-weight: 600; opacity: 0.75; }
 

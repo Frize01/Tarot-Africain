@@ -68,7 +68,7 @@ const heading = computed(() =>
               {{ heading.title }}
               <VIcon name="suit-club" class="text-base" color="var(--color-gold-500)" />
             </h1>
-            <p class="mt-1 text-sm text-[#9fb1c2]">{{ heading.desc }}</p>
+            <p class="mt-1 text-sm text-mist-400">{{ heading.desc }}</p>
           </div>
 
           <!-- Feuille de parchemin : la carte « distribuée » glisse à chaque changement d'onglet -->
@@ -119,7 +119,7 @@ const heading = computed(() =>
   display: flex; align-items: center; justify-content: center; gap: 6px;
   width: 8.5rem; height: 4.25rem; padding: 6px 10px 22px; /* bas = partie cachée sous la table */
   background: linear-gradient(180deg, var(--color-night-500), var(--color-night-900));
-  color: #9fb1c2;
+  color: var(--color-mist-400);
   font-size: 11px; font-weight: 900; letter-spacing: 0.08em; text-transform: uppercase;
   transform: translateY(10px);
   transition: transform 0.3s ease, color 0.2s, filter 0.2s;
@@ -129,7 +129,7 @@ const heading = computed(() =>
 /* couture du ruban */
 .bookmark::after {
   content: ''; position: absolute; inset: 5px 5px 0;
-  border: 1px dashed rgba(159, 177, 194, 0.35); border-bottom: none;
+  border: 1px dashed color-mix(in srgb, var(--color-mist-400) 35%, transparent); border-bottom: none;
   pointer-events: none;
 }
 .bookmark:hover { transform: translateY(4px); color: #fff; }
