@@ -30,6 +30,8 @@ export class Avatar {
   private blinkAt = performance.now() + nextBlinkDelay()
   private look = { yaw: 0, pitch: 0 }
   target = { yaw: 0, pitch: 0 }
+  /** Vitesse de suivi de la cible (1/s). Plus haut = la tête suit vite (regard d'un vrai joueur). */
+  lookSpeed = 6
   private alive = true
 
   constructor(readonly character: string, readonly skin: SkinId, maxAnisotropy = 8, maxTier: Tier = 'standard') {
@@ -103,7 +105,7 @@ export class Avatar {
       if (elapsed >= 0 && elapsed < BLINK_MS) this.redrawFace(blinkLid(elapsed))
       else if (elapsed >= BLINK_MS) { this.redrawFace(0); this.blinkAt = now + nextBlinkDelay() }
     }
-    const w = 1 - Math.exp(-6 * Math.min(dt, .05))
+    const w = 1 - Math.exp(-this.lookSpeed * Math.min(dt, .05))
     this.look.yaw += (this.target.yaw - this.look.yaw) * w
     this.look.pitch += (this.target.pitch - this.look.pitch) * w
     const s = this.look
