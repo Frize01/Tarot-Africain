@@ -212,7 +212,7 @@ const noThumbs = computed(() => placements('no', v.value?.no.length ?? 0))
   color: var(--color-parchment-100); font-family: 'Poppins', system-ui, sans-serif;
   overflow: hidden;
 }
-.vp.passed { border-color: #8fd3a5; }
+.vp.passed { border-color: var(--color-jade-300); }
 .vp.failed { border-color: var(--color-gold-700); }
 .vp-enter-active, .vp-leave-active { transition: opacity .22s ease, transform .22s ease; }
 .vp-enter-from, .vp-leave-to { opacity: 0; transform: translate(-50%, -10px); }
@@ -241,11 +241,11 @@ const noThumbs = computed(() => placements('no', v.value?.no.length ?? 0))
   transition: background .2s;
 }
 .vp-zone.clickable { cursor: pointer; }
-.vp-zone.yes.clickable:hover { background: rgba(80, 180, 110, .12); }
+.vp-zone.yes.clickable:hover { background: color-mix(in srgb, var(--color-jade-500) 12%, transparent); }
 .vp-zone.no.clickable:hover { background: color-mix(in srgb, var(--color-ruby-600) 12%, transparent); }
 .vp-zone:disabled { cursor: default; }
 .vp-label { display: flex; flex-direction: column; align-items: center; font-size: 15px; font-weight: 800; }
-.vp-zone.yes .vp-label { color: #7fd69a; }
+.vp-zone.yes .vp-label { color: var(--color-jade-300); }
 .vp-zone.no .vp-label { color: var(--color-ruby-300); }
 .vp-label small { font-size: 11px; font-weight: 600; color: var(--color-parchment-400); }
 
@@ -255,7 +255,7 @@ const noThumbs = computed(() => placements('no', v.value?.no.length ?? 0))
   stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round;
   animation: vp-pop .35s cubic-bezier(.2, 1.4, .4, 1) both;
 }
-.yes .vp-thumb { fill: #4fbf73; stroke: #1f5c33; }
+.yes .vp-thumb { fill: var(--color-jade-500); stroke: var(--color-jade-800); }
 .no .vp-thumb { fill: var(--color-ember-600); stroke: var(--color-ruby-900); }
 @keyframes vp-pop {
   from { transform: translate(-50%, -50%) rotate(var(--rot)) scale(0); }
@@ -271,7 +271,7 @@ const noThumbs = computed(() => placements('no', v.value?.no.length ?? 0))
 .vp-time { font-variant-numeric: tabular-nums; }
 .vp-hint { color: var(--color-parchment-400); }
 .vp-result { font-size: 14px; font-weight: 800; }
-.vp.passed .vp-result { color: #a8e6bb; }
+.vp.passed .vp-result { color: var(--color-jade-300); }
 .vp.failed .vp-result { color: var(--color-ruby-300); }
 
 @media (max-width: 820px) {

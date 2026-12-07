@@ -69,7 +69,7 @@ const pausedSince = (iso: string) =>
         <span class="flex shrink-0 items-center gap-3">
           <span
             class="rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider"
-            :class="g.pausedAt ? 'bg-ember-400/15 text-gold-200' : 'bg-emerald-500/15 text-emerald-300'"
+            :class="g.pausedAt ? 'bg-ember-400/15 text-gold-200' : 'bg-jade-500/15 text-jade-300'"
           >{{ g.pausedAt ? 'En pause' : 'En cours' }}</span>
           <span class="text-[10px] font-bold uppercase tracking-wider text-ember-400">Reprendre <VIcon name="arrow-right" /></span>
         </span>

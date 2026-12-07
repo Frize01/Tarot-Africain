@@ -116,7 +116,7 @@ const hasTitle = (id: number) => holders.value.some((h) => h.id === id)
     <aside :class="ui.card" class="flex flex-col gap-4" aria-label="Détenteurs">
       <PlayerSearch label="Attribuer à">
         <template #action="{ user }">
-          <span v-if="hasTitle(user.id)" class="text-[11px] text-[#8fe0a0]"><VIcon name="check" /> l’a déjà</span>
+          <span v-if="hasTitle(user.id)" class="text-[11px] text-jade-300"><VIcon name="check" /> l’a déjà</span>
           <button v-else type="button" :class="ui.btnGold" :disabled="busyId === user.id" @click="grant(user)">Attribuer</button>
         </template>
       </PlayerSearch>

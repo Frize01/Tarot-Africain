@@ -217,7 +217,7 @@ const totalBets = computed(() => props.game.players.reduce((s, p) => s + (p.bet 
   margin-top: 2px; font-size: 12px; font-weight: 700; color: var(--color-gold-300);
   font-variant-numeric: tabular-nums;
 }
-.timer.mine { color: #8fe0a0; }
+.timer.mine { color: var(--color-jade-300); }
 .timer.urgent { color: var(--color-ruby-300); animation: pulse 1s ease-in-out infinite; }
 .timer-hint { font-size: 10px; font-weight: 600; opacity: 0.85; }
 @keyframes pulse { 50% { opacity: 0.45; } }
@@ -230,7 +230,7 @@ const totalBets = computed(() => props.game.players.reduce((s, p) => s + (p.bet 
 .blind-tip {
   position: absolute; top: calc(max(10px, env(safe-area-inset-top)) + 58px); left: 50%; transform: translateX(-50%);
   font-size: 12px; padding: 4px 12px; border-radius: 12px;
-  background: rgba(30, 90, 60, 0.85); border: 1px solid #7fd19a;
+  background: color-mix(in srgb, var(--color-jade-800) 85%, transparent); border: 1px solid var(--color-jade-300);
   white-space: nowrap;
   display: flex; align-items: center; gap: 8px;
   z-index: 31; /* au-dessus des cartes de la table 2D, le temps d'être lu */
@@ -239,7 +239,7 @@ const totalBets = computed(() => props.game.players.reduce((s, p) => s + (p.bet 
   flex: none; width: 20px; height: 20px; border-radius: 50%;
   display: grid; place-items: center; padding: 0;
   font-size: 15px; line-height: 1; color: var(--color-mist-50);
-  background: rgba(0, 0, 0, 0.25); border: 1px solid rgba(127, 209, 154, 0.6); cursor: pointer;
+  background: rgba(0, 0, 0, 0.25); border: 1px solid color-mix(in srgb, var(--color-jade-300) 60%, transparent); cursor: pointer;
 }
 .blind-tip-close:hover { background: rgba(0, 0, 0, 0.45); }
 .fade-enter-active, .fade-leave-active { transition: opacity 0.3s; }
@@ -292,7 +292,7 @@ td { padding: 4px 8px; text-align: center; }
 td:first-child { text-align: left; }
 .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; }
 .lost { color: var(--color-ruby-300); font-weight: 700; }
-.ok { color: #8fe0a0; font-weight: 700; }
+.ok { color: var(--color-jade-300); font-weight: 700; }
 
 .me-bar {
   position: absolute; left: 0; right: 0; bottom: 0;
@@ -337,7 +337,7 @@ td:first-child { text-align: left; }
 .re-name small { font-weight: 500; opacity: 0.7; }
 .re-bet { margin-left: auto; font-size: 11px; color: var(--color-gold-300); white-space: nowrap; }
 .re-tag { font-size: 11px; font-weight: 800; padding: 1px 7px; border-radius: 999px; white-space: nowrap; }
-.re-tag.ok { color: #8fe0a0; background: rgba(143, 224, 160, 0.12); }
+.re-tag.ok { color: var(--color-jade-300); background: color-mix(in srgb, var(--color-jade-300) 12%, transparent); }
 .re-tag.lost { color: var(--color-ruby-300); background: color-mix(in srgb, var(--color-ruby-300) 12%, transparent); }
 .re-tag.out { color: var(--color-parchment-50); background: color-mix(in srgb, var(--color-ruby-500) 35%, transparent); }
 .re-hearts { margin-top: 4px; display: flex; flex-wrap: wrap; gap: 1px; font-size: 17px; line-height: 1; letter-spacing: 0; }

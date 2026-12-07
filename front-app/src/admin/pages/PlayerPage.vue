@@ -132,7 +132,7 @@ const earnedCount = computed(() => shields.value.filter((a) => a.earnedAt).lengt
       <p v-if="!data.recentGames.length" :class="ui.muted">Aucune partie terminée.</p>
       <ul v-else>
         <li v-for="(g, i) in data.recentGames" :key="i" class="flex items-center gap-3 border-b border-white/5 py-2 text-sm last:border-0">
-          <span class="w-5 text-center font-bold" :class="g.won ? 'text-[#8fe0a0]' : 'text-ruby-300'">{{ g.won ? 'V' : 'D' }}</span>
+          <span class="w-5 text-center font-bold" :class="g.won ? 'text-jade-300' : 'text-ruby-300'">{{ g.won ? 'V' : 'D' }}</span>
           <span class="min-w-0 flex-1 truncate">{{ g.game }}</span>
           <span class="tabular-nums" :class="ui.muted">{{ g.rank }}{{ g.rank === 1 ? 'er' : 'e' }} / {{ g.players }}</span>
           <span class="shrink-0" :class="ui.muted">{{ dateFmt.format(new Date(g.finishedAt)) }}</span>

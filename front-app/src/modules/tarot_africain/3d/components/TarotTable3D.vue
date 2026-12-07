@@ -641,13 +641,13 @@ onBeforeUnmount(() => {
 .plate {
   display: flex; align-items: center; gap: 6px;
   padding: 3px 9px 3px 3px; border-radius: 6px;
-  background: rgba(23, 36, 31, .86);
+  background: color-mix(in srgb, var(--color-jade-950) 86%, transparent);
   border: 1px solid var(--color-mist-600);
   color: var(--color-parchment-100); font-size: 12px; white-space: nowrap;
   transition: border-color .3s, box-shadow .3s;
 }
 .seat.active .plate { border-color: var(--color-gold-300); box-shadow: 0 0 14px color-mix(in srgb, var(--color-gold-300) 55%, transparent); }
-.seat.won .plate { border-color: #8fd3a5; box-shadow: 0 0 14px rgba(143, 211, 165, .55); }
+.seat.won .plate { border-color: var(--color-jade-300); box-shadow: 0 0 14px color-mix(in srgb, var(--color-jade-300) 55%, transparent); }
 .seat.out { opacity: .45; filter: grayscale(1); }
 .dot {
   width: 22px; height: 22px; border-radius: 50%;
@@ -664,12 +664,12 @@ onBeforeUnmount(() => {
 .lives { color: var(--color-ruby-300); font-weight: 700; }
 .dealer {
   width: 16px; height: 16px; border-radius: 50%;
-  background: var(--color-gold-300); color: #1b1f1e; font-size: 10px; font-weight: 800;
+  background: var(--color-gold-300); color: var(--color-jade-950); font-size: 10px; font-weight: 800;
   display: grid; place-items: center;
 }
 .bet {
   font-size: 11px; padding: 1px 8px; border-radius: 10px;
-  background: rgba(23, 36, 31, .8); color: var(--color-gold-300);
+  background: color-mix(in srgb, var(--color-jade-950) 80%, transparent); color: var(--color-gold-300);
 }
 
 .arrow, .recenter { display: none; }

@@ -163,7 +163,7 @@ const initials = (name: string) => name.slice(0, 2).toUpperCase()
   position: absolute; inset: 0;
   background:
     radial-gradient(ellipse at 50% 45%, rgba(255, 255, 255, .07), transparent 60%),
-    radial-gradient(ellipse at 50% 50%, #2f6b4b 0%, #214f37 55%, #12301f 100%);
+    radial-gradient(ellipse at 50% 50%, var(--color-jade-800) 0%, var(--color-jade-800) 55%, var(--color-jade-950) 100%);
 }
 .felt::after {
   content: ''; position: absolute; inset: 14px 10px calc(var(--bar-h) + 6px);
@@ -194,19 +194,19 @@ const initials = (name: string) => name.slice(0, 2).toUpperCase()
 .plate {
   display: flex; align-items: center; gap: 6px;
   padding: 3px 9px 3px 3px; border-radius: 6px;
-  background: rgba(23, 36, 31, .9); border: 1px solid var(--color-mist-600);
+  background: color-mix(in srgb, var(--color-jade-950) 90%, transparent); border: 1px solid var(--color-mist-600);
   font-size: 12px; white-space: nowrap; max-width: 150px;
   transition: border-color .3s, box-shadow .3s;
 }
 .seat.active .plate { border-color: var(--color-gold-300); box-shadow: 0 0 14px color-mix(in srgb, var(--color-gold-300) 60%, transparent); }
-.seat.won .plate { border-color: #8fd3a5; box-shadow: 0 0 14px rgba(143, 211, 165, .6); }
+.seat.won .plate { border-color: var(--color-jade-300); box-shadow: 0 0 14px color-mix(in srgb, var(--color-jade-300) 60%, transparent); }
 .seat.out { opacity: .45; filter: grayscale(1); }
 .dot { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font-size: 10px; font-weight: 700; color: #fff; flex-shrink: 0; }
 .name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; }
 .plate.away { border-color: var(--color-mist-500); border-style: dashed; }
 .ai-tag { margin-left: 5px; padding: 0 5px; border-radius: 4px; background: var(--color-mist-700); color: var(--color-mist-300); font-size: 9px; font-weight: 800; }
-.dealer { width: 16px; height: 16px; border-radius: 50%; background: var(--color-gold-300); color: #1b1f1e; font-size: 10px; font-weight: 800; display: grid; place-items: center; }
-.stats { display: flex; gap: 6px; font-size: 11px; padding: 1px 8px; border-radius: 10px; background: rgba(23, 36, 31, .8); color: var(--color-gold-300); white-space: nowrap; }
+.dealer { width: 16px; height: 16px; border-radius: 50%; background: var(--color-gold-300); color: var(--color-jade-950); font-size: 10px; font-weight: 800; display: grid; place-items: center; }
+.stats { display: flex; gap: 6px; font-size: 11px; padding: 1px 8px; border-radius: 10px; background: color-mix(in srgb, var(--color-jade-950) 80%, transparent); color: var(--color-gold-300); white-space: nowrap; }
 .lives { color: var(--color-ruby-300); font-weight: 700; }
 
 /* Pli */
@@ -219,7 +219,7 @@ const initials = (name: string) => name.slice(0, 2).toUpperCase()
   transition: transform .25s, box-shadow .25s;
 }
 .trick-card img { display: block; width: 100%; border-radius: 6px; }
-.trick-card.winner { transform: translate(-50%, -50%) scale(1.08); box-shadow: 0 0 0 3px #8fe0a0, 0 0 22px rgba(143, 224, 160, .7); }
+.trick-card.winner { transform: translate(-50%, -50%) scale(1.08); box-shadow: 0 0 0 3px var(--color-jade-300), 0 0 22px color-mix(in srgb, var(--color-jade-300) 70%, transparent); }
 @keyframes drop { from { opacity: 0; transform: translate(-50%, -50%) scale(1.25); } }
 
 /* Main */
