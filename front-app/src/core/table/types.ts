@@ -12,8 +12,10 @@ export interface TablePlayer {
   eliminated?: boolean
   /** a abandonné la partie (définitif) */
   abandoned?: boolean
-  /** info propre au jeu, affichée à droite (Tarot : « 7 ♥ ») */
+  /** info propre au jeu, affichée à droite (Tarot : « 7 » + icône cœur) */
   detail?: string
+  /** icône affichée après `detail` (src/assets/icons), ex. 'heart' */
+  detailIcon?: string
 }
 
 /** Ligne d'info de la partie (« Manche » : 3, « Cartes par joueur » : 5…) */

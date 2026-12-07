@@ -11,6 +11,7 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import PlayerPreferences from '@/core/settings/PlayerPreferences.vue'
 import '@/core/settings/settings.css'
 import type { TableFact, TablePlayer } from './types'
+import VIcon from '@/components/VIcon.vue'
 
 const props = defineProps<{
   roomCode: string
@@ -119,7 +120,7 @@ function propose(type: 'stop' | 'ai', target?: string) {
                 <p class="gs-label">Code de la partie</p>
                 <p class="gs-code">{{ roomCode }}</p>
               </div>
-              <button class="gs-btn" @click="copyCode">{{ copied ? 'Copié ✓' : 'Copier' }}</button>
+              <button class="gs-btn" @click="copyCode"><template v-if="copied">Copié <VIcon name="check" /></template><template v-else>Copier</template></button>
             </div>
 
             <dl v-if="facts.length" class="gs-facts">
@@ -134,7 +135,7 @@ function propose(type: 'stop' | 'ai', target?: string) {
               <ul class="gs-players">
                 <li v-for="p in players" :key="p.id" :class="{ out: p.eliminated }">
                   <span class="gs-dot" :style="{ background: p.away ? '#4a4a55' : (p.color ?? '#d4a94e') }">
-                    {{ p.away ? '🤖' : '' }}
+                    <VIcon v-if="p.away" name="robot" />
                   </span>
                   <span class="gs-name">{{ p.name }}</span>
                   <span v-if="p.isMe" class="gs-tag">Toi</span>
@@ -142,7 +143,7 @@ function propose(type: 'stop' | 'ai', target?: string) {
                   <span v-if="p.abandoned" class="gs-tag red">Abandon</span>
                   <span v-else-if="p.away && !p.eliminated" class="gs-tag grey" title="A quitté l'écran : l'IA joue à sa place">IA</span>
                   <span v-if="p.eliminated && !p.abandoned" class="gs-tag red">Éliminé</span>
-                  <span v-if="p.detail" class="gs-detail">{{ p.detail }}</span>
+                  <span v-if="p.detail" class="gs-detail">{{ p.detail }}<VIcon v-if="p.detailIcon" :name="p.detailIcon" class="gs-detail-icon" /></span>
                   <button
                     v-if="canTargetAi(p)" class="gs-mini" :disabled="!canPropose"
                     :title="`Proposer aux joueurs présents de laisser l'IA jouer pour ${p.name} sans attendre`"
@@ -208,10 +209,7 @@ function propose(type: 'stop' | 'ai', target?: string) {
       class="gs-gear" :aria-expanded="open" aria-controls="game-settings"
       :aria-label="open ? 'Fermer les paramètres' : 'Paramètres de la partie'" @click="toggle"
     >
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z" />
-        <circle cx="12" cy="12" r="3" />
-      </svg>
+      <VIcon name="settings" />
     </button>
   </div>
 </template>
@@ -345,7 +343,8 @@ function propose(type: 'stop' | 'ai', target?: string) {
 .gs-tag.gold { background: rgba(212, 169, 78, .3); color: var(--gs-gold-soft); }
 .gs-tag.grey { background: rgba(74, 74, 85, .8); }
 .gs-tag.red { background: rgba(200, 60, 60, .35); color: #ffb3a8; }
-.gs-detail { margin-left: auto; flex-shrink: 0; font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.gs-detail { margin-left: auto; flex-shrink: 0; display: inline-flex; align-items: center; gap: 3px; font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.gs-detail-icon { width: .9em; height: .9em; color: #ff4d5e; }
 
 .gs-danger { display: flex; flex-direction: column; gap: 8px; margin-top: 4px; padding-top: 12px; border-top: 1px solid rgba(212, 169, 78, .2); }
 .gs-confirm.danger { border-color: rgba(220, 110, 95, .6); }

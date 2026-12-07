@@ -9,6 +9,7 @@ import roomsApi from '@/core/api/rooms'
 import LineChart, { type LineSeries } from '@/core/charts/LineChart.vue'
 import { PLAYER_COLORS } from '../stores/useGameStore'
 import { UnlockedRewards, type UnlockedInGame } from '@/rewards'
+import VIcon from '@/components/VIcon.vue'
 
 interface SummaryPlayer {
   id: string
@@ -106,7 +107,7 @@ const duration = computed(() => {
       <h3 class="sum-h">Vies au fil des manches</h3>
       <LineChart
         :columns="summary.columns.map((c) => c.label)" :series="series" :y-max="summary.startLives"
-        unit=" ♥" label="Vies de chaque joueur au fil des manches"
+        unit=" " unit-icon="heart" label="Vies de chaque joueur au fil des manches"
       />
 
       <h3 class="sum-h">Statistiques</h3>
@@ -116,7 +117,7 @@ const duration = computed(() => {
             <tr>
               <th scope="col">#</th>
               <th scope="col" class="l">Joueur</th>
-              <th scope="col" title="Vies restantes">♥</th>
+              <th scope="col" title="Vies restantes"><VIcon name="heart" class="inline-block" color="#ff4d5e" title="Vies restantes" /></th>
               <th scope="col" title="Manches terminées sans perdre de vie">Parfaites</th>
               <th scope="col" title="Plis remportés">Plis</th>
               <th scope="col" title="Vies perdues en une seule manche (pire manche)">Pire</th>
@@ -127,7 +128,7 @@ const duration = computed(() => {
               <td>{{ p.rank ?? '–' }}</td>
               <td class="l">
                 <span class="dot" :style="{ background: colorOf(p.id) }" aria-hidden="true" />
-                {{ p.name }}<span v-if="p.isWinner" class="crown" title="Gagnant"> 👑</span>
+                {{ p.name }}<span v-if="p.isWinner" class="crown" > <VIcon name="crown" title="Gagnant" color="#f6c27f" /></span>
               </td>
               <td>{{ p.final }}</td>
               <td>{{ p.stats.perfectRounds }}/{{ p.stats.roundsPlayed }} <small>({{ p.stats.accuracy }} %)</small></td>

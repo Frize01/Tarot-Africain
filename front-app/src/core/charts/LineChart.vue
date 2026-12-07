@@ -10,6 +10,7 @@
  */
 import { reducedMotion } from '@/core/settings/usePlayerSettings'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import VIcon from '@/components/VIcon.vue'
 
 export interface LineSeries {
   id: string
@@ -26,6 +27,8 @@ const props = withDefaults(defineProps<{
   /** maximum de l'axe Y (sinon : plus grande valeur) */
   yMax?: number
   unit?: string
+  /** icône (src/assets/icons) affichée après la valeur dans l'infobulle, ex. 'heart' */
+  unitIcon?: string
   label?: string
   /** dessin progressif colonne par colonne */
   animate?: boolean
@@ -252,13 +255,13 @@ const tooltip = computed(() => {
         <div class="lc-tip-title">{{ tooltip.label }}</div>
         <div v-for="r in tooltip.rows" :key="r.id" class="lc-tip-row">
           <svg width="16" height="6" aria-hidden="true"><line x1="0" x2="16" y1="3" y2="3" :stroke="r.color" :stroke-dasharray="r.dash" stroke-width="2.5" /></svg>
-          <b>{{ r.value }}{{ unit }}</b>
+          <b>{{ r.value }}{{ unit }}<VIcon v-if="unitIcon" :name="unitIcon" class="lc-unit-icon" /></b>
           <span>{{ r.name }}</span>
         </div>
       </div>
 
       <button v-if="animate && !playing && last > 0" type="button" class="lc-replay" title="Revoir l'animation" @click="play">
-        ↻ <span>Revoir</span>
+        <VIcon name="replay" /> <span>Revoir</span>
       </button>
     </div>
 
@@ -299,6 +302,7 @@ svg { display: block; width: 100%; height: auto; touch-action: pan-y; overflow: 
   font-size: 12px; text-align: left; white-space: nowrap; z-index: 1;
 }
 .lc-tip.flip { transform: translateX(calc(-100% - 10px)); }
+.lc-unit-icon { margin-left: 1px; color: #ff4d5e; }
 .lc-tip-title { font-size: 10.5px; letter-spacing: 0.06em; color: #d9b977; margin-bottom: 3px; }
 .lc-tip-row { display: flex; align-items: center; gap: 6px; line-height: 1.5; }
 .lc-tip-row b { min-width: 18px; text-align: right; font-variant-numeric: tabular-nums; color: #fff4dc; }

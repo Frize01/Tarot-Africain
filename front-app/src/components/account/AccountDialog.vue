@@ -7,6 +7,7 @@
  */
 import { onUnmounted, useId, watch } from 'vue'
 import './theme.css'
+import VIcon from '@/components/VIcon.vue'
 
 const props = defineProps<{ open: boolean }>()
 const emit = defineEmits<{ close: [] }>()
@@ -55,7 +56,7 @@ const stack: string[] = []
                 type="button" class="grid h-9 w-9 shrink-0 place-items-center rounded-full text-[#9fb1c2] transition hover:bg-white/10 hover:text-white"
                 aria-label="Fermer" @click="emit('close')"
               >
-                <svg viewBox="0 0 24 24" class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
+                <VIcon name="close" class="h-5 w-5" stroke-width="2.2" />
               </button>
             </div>
 

@@ -9,6 +9,7 @@ import type { MyGame, MyGamesPage } from '@/types/game'
 import VSkeleton from '@/components/VSkeleton.vue'
 import AccountDialog from './AccountDialog.vue'
 import GameRow from './GameRow.vue'
+import VIcon from '@/components/VIcon.vue'
 
 const PER_PAGE = 10
 
@@ -113,9 +114,9 @@ const pager = 'rounded-md px-2 py-1 text-xs font-bold uppercase tracking-wider t
     <!-- pagination, toujours en bas -->
     <template #footer>
       <nav v-if="history && history.lastPage > 1" class="flex items-center justify-between gap-2 border-t border-white/10 px-4 py-3 sm:px-6" aria-label="Pages de l'historique">
-        <button type="button" :class="pager" :disabled="page <= 1 || loading" @click="page--">‹ Plus récentes</button>
+        <button type="button" :class="pager" :disabled="page <= 1 || loading" @click="page--"><VIcon name="chevron-left" /> Plus récentes</button>
         <span class="text-xs font-bold tabular-nums text-[#9fb1c2]">Page {{ history.page }} / {{ history.lastPage }}</span>
-        <button type="button" :class="pager" :disabled="page >= history.lastPage || loading" @click="page++">Plus anciennes ›</button>
+        <button type="button" :class="pager" :disabled="page >= history.lastPage || loading" @click="page++">Plus anciennes <VIcon name="chevron-right" /></button>
       </nav>
     </template>
   </AccountDialog>

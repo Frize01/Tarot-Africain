@@ -5,6 +5,7 @@
  * config('game.pause_max_days')). Sous le rouage et le vote, qui restent utilisables.
  */
 import { computed } from 'vue'
+import VIcon from '@/components/VIcon.vue'
 
 const props = defineProps<{
   /** début de la pause (horloge client, ms) */
@@ -23,10 +24,7 @@ const since = computed(() =>
 <template>
   <div class="pause-veil" role="dialog" aria-modal="true" aria-labelledby="pause-title">
     <div class="pause-card">
-      <svg class="pause-icon" viewBox="0 0 24 24" aria-hidden="true">
-        <rect x="6" y="5" width="4" height="14" rx="1.2" />
-        <rect x="14" y="5" width="4" height="14" rx="1.2" />
-      </svg>
+      <VIcon name="pause" class="pause-icon" />
       <h2 id="pause-title" class="pause-title">Partie en pause</h2>
       <p class="pause-sub">
         {{ isHost ? 'Tu as mis la partie en pause' : `Mise en pause par ${hostName || "l'hôte"}` }}
@@ -69,7 +67,7 @@ const since = computed(() =>
   border: 1.5px solid #d4a94e; border-radius: 14px;
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
 }
-.pause-icon { width: 44px; height: 44px; fill: #f0cf7a; margin: 0 auto 6px; display: block; }
+.pause-icon { width: 44px; height: 44px; color: #f0cf7a; margin: 0 auto 6px; display: block; }
 .pause-title { font-size: 22px; font-weight: 800; letter-spacing: 0.04em; color: #f0cf7a; }
 .pause-sub { margin-top: 4px; font-size: 14px; }
 .pause-since { display: block; font-size: 12px; opacity: 0.7; }

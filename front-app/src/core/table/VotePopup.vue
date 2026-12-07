@@ -10,6 +10,7 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useToast } from 'vue-toastification'
 import type { TableVote } from './types'
+import VIcon from '@/components/VIcon.vue'
 
 const props = defineProps<{
   vote: TableVote | null
@@ -120,11 +121,7 @@ const noThumbs = computed(() => placements('no', v.value?.no.length ?? 0))
       v-if="v && pending && !open" class="vp-chip"
       :aria-label="`Vote en cours : ${title} ${v.yes.length} oui sur ${v.needed} requis`" @click="open = true"
     >
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <path d="m9 12 2 2 4-4" />
-        <path d="M5 7c0-1.1.9-2 2-2h10a2 2 0 0 1 2 2v12H5V7Z" />
-        <path d="M22 19H2" />
-      </svg>
+      <VIcon name="vote" />
       <span class="vp-chip-count">{{ v.yes.length }}/{{ v.needed }}</span>
     </button>
   </Transition>
@@ -138,9 +135,7 @@ const noThumbs = computed(() => placements('no', v.value?.no.length ?? 0))
         </div>
         <!-- réduire (l'icône sous le rouage permet de le rouvrir) -->
         <button v-if="pending" class="vp-min" aria-label="Réduire le vote" title="Réduire" @click="open = false">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true">
-            <path d="M6 12h12" />
-          </svg>
+          <VIcon name="minus" stroke-width="2.5" />
         </button>
       </header>
 
@@ -151,13 +146,10 @@ const noThumbs = computed(() => placements('no', v.value?.no.length ?? 0))
         >
           <span class="vp-label">Oui<small>{{ labels.yes }}</small></span>
           <span class="vp-field" aria-hidden="true">
-            <svg
-              v-for="(t, i) in yesThumbs" :key="'y' + i" class="vp-thumb" viewBox="0 0 24 24"
+            <VIcon
+              v-for="(t, i) in yesThumbs" :key="'y' + i" name="thumb-up" class="vp-thumb"
               :style="{ left: `${t.left}%`, top: `${t.top}%`, width: `${t.size}px`, height: `${t.size}px`, '--rot': `${t.rot}deg` }"
-            >
-              <path d="M7 10v12" />
-              <path d="M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2a3.13 3.13 0 0 1 3 3.88Z" />
-            </svg>
+            />
           </span>
         </button>
 
@@ -169,13 +161,10 @@ const noThumbs = computed(() => placements('no', v.value?.no.length ?? 0))
         >
           <span class="vp-label">Non<small>{{ labels.no }}</small></span>
           <span class="vp-field" aria-hidden="true">
-            <svg
-              v-for="(t, i) in noThumbs" :key="'n' + i" class="vp-thumb" viewBox="0 0 24 24"
+            <VIcon
+              v-for="(t, i) in noThumbs" :key="'n' + i" name="thumb-down" class="vp-thumb"
               :style="{ left: `${t.left}%`, top: `${t.top}%`, width: `${t.size}px`, height: `${t.size}px`, '--rot': `${t.rot}deg` }"
-            >
-              <path d="M17 14V2" />
-              <path d="M9 18.12 10 14H4.17a2 2 0 0 1-1.92-2.56l2.33-8A2 2 0 0 1 6.5 2H20a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-2.76a2 2 0 0 0-1.79 1.11L12 22a3.13 3.13 0 0 1-3-3.88Z" />
-            </svg>
+            />
           </span>
         </button>
       </div>
@@ -183,12 +172,12 @@ const noThumbs = computed(() => placements('no', v.value?.no.length ?? 0))
       <footer class="vp-foot">
         <template v-if="pending">
           <span><b>{{ v.yes.length }}</b> oui / {{ v.needed }} requis</span>
-          <span class="vp-time">⏱ {{ secondsLeft }} s</span>
+          <span class="vp-time"><VIcon name="timer" /> {{ secondsLeft }} s</span>
           <span v-if="canVote" class="vp-hint">Touche ton choix</span>
           <span v-else-if="v.voters.includes(myId)" class="vp-hint">Tu as voté</span>
           <span v-else class="vp-hint">Tu ne votes pas</span>
         </template>
-        <span v-else class="vp-result">{{ v.status === 'passed' ? `${resultText} ✓` : 'Vote rejeté' }}</span>
+        <span v-else class="vp-result"><template v-if="v.status === 'passed'">{{ resultText }} <VIcon name="check" /></template><template v-else>Vote rejeté</template></span>
       </footer>
     </section>
   </Transition>

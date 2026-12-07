@@ -67,7 +67,8 @@ const players = computed<TablePlayer[]>(() =>
     away: p.away,
     eliminated: p.eliminated,
     abandoned: p.abandoned,
-    detail: `${p.lives} ♥`,
+    detail: String(p.lives),
+    detailIcon: 'heart',
   })),
 )
 

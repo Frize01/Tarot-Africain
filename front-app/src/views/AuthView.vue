@@ -7,6 +7,7 @@ import castle from '@/asset/castle.webp'
 import HeroSection from '@/components/HeroSection.vue'
 import Login from '@/components/Login.vue'
 import Register from '@/components/Register.vue'
+import VIcon from '@/components/VIcon.vue'
 
 const display = 'font-display' // ⚠️ remplace par la classe de la police du titre du hero
 
@@ -15,8 +16,8 @@ const tab = ref<Tab>('signup')
 
 /* Les deux onglets sont des marque-pages glissés derrière la table : celui choisi dépasse davantage */
 const tabs = [
-  { key: 'signup' as Tab, label: 'Inscription', icon: ['M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z', 'M4 21a8 8 0 0 1 12.5-6.6', 'M19 15v6', 'M16 18h6'] },
-  { key: 'signin' as Tab, label: 'Connexion', icon: ['M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4', 'm10 17 5-5-5-5', 'M15 12H3'] },
+  { key: 'signup' as Tab, label: 'Inscription', icon: 'user-plus' },
+  { key: 'signin' as Tab, label: 'Connexion', icon: 'login' },
 ]
 
 const heading = computed(() =>
@@ -44,9 +45,7 @@ const heading = computed(() =>
           :aria-pressed="tab === t.key"
           @click="tab = t.key"
         >
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4 shrink-0" aria-hidden="true">
-            <path v-for="(d, j) in t.icon" :key="j" :d="d" />
-          </svg>
+          <VIcon :name="t.icon" class="h-4 w-4 shrink-0" />
           <span>{{ t.label }}</span>
         </button>
       </nav>
@@ -65,9 +64,9 @@ const heading = computed(() =>
         <div class="felt rounded-[20px] px-3 pb-5 pt-10 sm:px-7 sm:pb-7 sm:pt-12">
           <div class="mb-5 text-center">
             <h1 :class="display" class="flex items-center justify-center gap-3 text-3xl text-[#f6e3bd] [text-shadow:0_3px_0_rgba(0,0,0,0.4)] sm:text-4xl">
-              <span class="text-base text-[#d9a441]" aria-hidden="true">♠</span>
+              <VIcon name="suit-spade" class="text-base" color="#d9a441" />
               {{ heading.title }}
-              <span class="text-base text-[#d9a441]" aria-hidden="true">♣</span>
+              <VIcon name="suit-club" class="text-base" color="#d9a441" />
             </h1>
             <p class="mt-1 text-sm text-[#9fb1c2]">{{ heading.desc }}</p>
           </div>
