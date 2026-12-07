@@ -29,12 +29,12 @@ const previewList = computed(() => {
 
 <template>
   <section>
-    <div class="mb-4 flex items-baseline justify-between px-1 text-parchment-100">
-      <h3 class="font-luckiest text-base uppercase">Blasons</h3>
+    <div class="mb-4 flex items-baseline justify-between text-parchment-100">
+      <h3 class="font-luckiest text-[15px] uppercase tracking-[0.25em] text-gold-300">Blasons</h3>
       <!-- tous les blasons : fenêtre « Mes blasons » -->
       <button
         v-if="rewards.loaded" type="button"
-        class="shrink-0 text-sm font-light uppercase tabular-nums underline transition hover:text-ember-200"
+        class="shrink-0 text-xs font-bold uppercase tabular-nums tracking-wider text-gold-200 transition hover:text-gold-100"
         :aria-label="`Voir tous les blasons (${rewards.unlockedCount} obtenus sur ${rewards.achievements.length})`"
         @click="showAll = true"
       >{{ rewards.unlockedCount }}/{{ rewards.achievements.length }} &gt;</button>
