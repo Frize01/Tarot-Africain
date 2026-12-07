@@ -6,7 +6,7 @@
  * (autorisé dans routes/channels.php). Les messages vont de client à client via Reverb,
  * sans passer par Laravel ni la base.
  *
- * Débit : au plus 10 envois/s, et rien tant que le regard bouge de moins d'environ 1°.
+ * Débit : au plus 15 envois/s (un hochement de tête rapide doit passer), et rien tant que le regard bouge de moins d'environ 1°.
  */
 import { echo } from '@/api/echo'
 
@@ -22,7 +22,7 @@ export interface LookSync {
 /** `off` : le joueur ne pilote plus son regard (vue 2D) → retour au comportement automatique chez les autres */
 type LookMessage = { id: string; y?: number; p?: number; off?: boolean }
 
-const SEND_INTERVAL_MS = 100
+const SEND_INTERVAL_MS = 66
 /** Zone morte ≈ 1° : en dessous, on n'envoie que pour « poser » la position finale. */
 const DEAD_ZONE = 0.017
 /** Précision transmise : 0,01 rad ≈ 0,6° */

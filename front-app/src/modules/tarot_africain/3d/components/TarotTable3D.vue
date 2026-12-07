@@ -330,6 +330,13 @@ const headTarget = new THREE.Vector3()
 /* Tête au repos (regard droit devant) et limites de rotation de la tête (Secret Table `headChannel`) */
 const HEAD_NEUTRAL_PITCH = -.05
 const HEAD_LIMITS = SPEC.skin.headChannel
+/* Regard d'un vrai joueur, vu par les autres : amplifié pour qu'un hochement ou un signe de tête
+   se voie de l'autre côté de la table (à l'échelle 1, un petit mouvement de souris passait inaperçu),
+   avec des limites un peu plus larges et un suivi plus vif (le lissage gommait les allers-retours). */
+const REMOTE_GAIN = { yaw: 1.3, pitch: 1.8 }
+const REMOTE_LIMITS = { yawMax: HEAD_LIMITS.yawMax * 1.25, pitchMax: .45 }
+const REMOTE_LOOK_SPEED = 14
+const AUTO_LOOK_SPEED = 6
 function updateAvatars(dt: number) {
   const g = props.game
   const focus = g.phase === 'trickEnd' && g.lastTrickWinner !== null ? g.lastTrickWinner : g.current
@@ -346,9 +353,10 @@ function updateAvatars(dt: number) {
     // Regard réel du joueur (souris / doigt), reçu en temps réel. Prioritaire sur le comportement
     // automatique, sauf pour un joueur absent (son siège est tenu par l'IA).
     const remote = g.players[i]!.away ? undefined : props.lookSync?.get(i)
+    av.lookSpeed = remote ? REMOTE_LOOK_SPEED : AUTO_LOOK_SPEED
     if (remote) {
-      av.target.yaw = clamp(remote.yaw, -HEAD_LIMITS.yawMax, HEAD_LIMITS.yawMax)
-      av.target.pitch = clamp(HEAD_NEUTRAL_PITCH + remote.pitch, -HEAD_LIMITS.pitchMax, HEAD_LIMITS.pitchMax)
+      av.target.yaw = clamp(remote.yaw * REMOTE_GAIN.yaw, -REMOTE_LIMITS.yawMax, REMOTE_LIMITS.yawMax)
+      av.target.pitch = clamp(HEAD_NEUTRAL_PITCH + remote.pitch * REMOTE_GAIN.pitch, -REMOTE_LIMITS.pitchMax, REMOTE_LIMITS.pitchMax)
     } else if (focus === i) {
       // regarde ses propres cartes / le pli
       av.target.yaw = 0
