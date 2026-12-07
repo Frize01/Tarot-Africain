@@ -40,27 +40,27 @@ const stack: string[] = []
   <Teleport to="body">
     <Transition name="acc-dialog">
       <div
-        v-if="open" class="fixed inset-0 z-50 flex items-end justify-center bg-night-950/70 p-0 backdrop-blur-sm sm:items-center sm:p-6"
+        v-if="open" class="fixed inset-0 z-50 flex items-end justify-center bg-black/60 p-0 backdrop-blur-sm sm:items-center sm:p-6"
         @click.self="emit('close')"
       >
         <div
-          class="acc-wood acc-dialog-panel flex max-h-[88vh] w-full max-w-2xl flex-col rounded-t-[24px] p-2 sm:rounded-[24px] sm:p-2.5"
+          class="cst-panel acc-dialog-panel flex max-h-[88vh] w-full max-w-2xl flex-col overflow-hidden !rounded-b-none sm:!rounded-xl"
           role="dialog" aria-modal="true" :aria-labelledby="titleId"
         >
-          <div class="acc-felt flex min-h-0 flex-1 flex-col rounded-[18px] text-parchment-100 sm:rounded-[16px]">
-            <div class="flex items-center justify-between gap-3 px-4 pb-2 pt-4 sm:px-6">
-              <h2 :id="titleId" class="font-display min-w-0 text-2xl text-parchment-100">
+          <div class="flex min-h-0 flex-1 flex-col text-parchment-50">
+            <div class="flex items-center justify-between gap-3 border-b border-gold-300/15 px-5 py-3 sm:px-6">
+              <h2 :id="titleId" class="min-w-0 font-luckiest text-[16px] uppercase tracking-[0.25em] text-gold-300">
                 <slot name="title" />
               </h2>
               <button
-                type="button" class="grid h-9 w-9 shrink-0 place-items-center rounded-full text-mist-400 transition hover:bg-mist-50/10 hover:text-mist-50"
+                type="button" class="grid h-9 w-9 shrink-0 place-items-center rounded-full text-parchment-50/50 transition hover:bg-gold-300/10 hover:text-gold-200"
                 aria-label="Fermer" @click="emit('close')"
               >
                 <VIcon name="close" class="h-5 w-5" stroke-width="2.2" />
               </button>
             </div>
 
-            <div class="min-h-0 flex-1 overflow-y-auto border-t border-mist-50/10 px-4 py-5 sm:px-6">
+            <div class="min-h-0 flex-1 overflow-y-auto px-4 py-5 sm:px-6">
               <slot />
             </div>
 

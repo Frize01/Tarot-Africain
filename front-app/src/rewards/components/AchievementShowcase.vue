@@ -51,14 +51,14 @@ const previewList = computed(() => {
     <AccountDialog :open="showAll" @close="showAll = false">
       <template #title>
         Mes blasons
-        <span class="ml-1 align-middle font-sans text-sm font-bold tabular-nums text-gold-500">{{ rewards.unlockedCount }} / {{ rewards.achievements.length }}</span>
+        <span class="ml-1 align-middle font-sans text-sm font-bold tabular-nums tracking-normal text-gold-200">{{ rewards.unlockedCount }} / {{ rewards.achievements.length }}</span>
       </template>
 
       <AchievementGrid v-model:selected="selected" :achievements="rewards.achievements" />
 
       <!-- détail du blason sélectionné, toujours visible en bas -->
       <template #footer>
-        <AchievementDetail class="border-t border-mist-50/10 px-4 py-3 sm:px-6" :achievement="selected" />
+        <AchievementDetail class="border-t border-gold-300/15 px-4 py-3 sm:px-6" :achievement="selected" />
       </template>
     </AccountDialog>
   </section>

@@ -18,11 +18,11 @@ defineEmits<{ select: [] }>()
     <span
       class="shield block p-[3px]"
       :class="[
-        achievement.earnedAt ? 'bg-ink-400' : 'bg-ink-400/60',
-        selected ? 'drop-shadow-[0_0_10px_color-mix(in_srgb,_var(--color-ember-300)_80%,_transparent)]' : '',
+        achievement.earnedAt ? 'bg-gold-300' : 'bg-gold-300/30',
+        selected ? 'drop-shadow-[0_0_10px_color-mix(in_srgb,_var(--color-gold-300)_80%,_transparent)]' : '',
       ]"
     >
-      <span class="shield grid aspect-[54/67] place-items-center bg-night-900 pb-3.5 text-xl">
+      <span class="shield grid aspect-[54/67] place-items-center bg-ink-975 pb-3.5 text-xl">
         <span :class="achievement.earnedAt ? '' : 'opacity-35 grayscale'">{{ achievement.icon ?? '★' }}</span>
       </span>
     </span>
