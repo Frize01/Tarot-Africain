@@ -1,4 +1,5 @@
 import { defineStore } from 'pinia'
+import authApi from '@/api/authApi'
 
 /**
  * Session de jeu en cours — GÉNÉRIQUE, réutilisable par n'importe quel jeu.
@@ -44,6 +45,29 @@ export const useActiveGame = defineStore('activeGame', {
     clear() {
       this.current = null
       try { localStorage.removeItem(KEY) } catch { /* ignore */ }
+    },
+    /**
+     * Vérifie auprès du serveur que la partie mémorisée est encore reprenable.
+     * La session n'est effacée côté client que si le joueur voit lui-même la fin ; s'il a quitté
+     * l'écran avant (partie finie, supprimée faute de joueurs, ou autre compte connecté), elle
+     * restait affichée indéfiniment. On n'efface que sur une réponse claire du serveur :
+     * une coupure réseau ne fait pas disparaître une vraie partie en cours.
+     */
+    async verify(): Promise<void> {
+      const session = this.current
+      if (!session) return
+      try {
+        const { data } = await authApi.get(`/api/rooms/${session.roomCode}/state`)
+        if (this.current?.roomCode !== session.roomCode) return // remplacée entre-temps
+        const myId = String(data?.myId)
+        const me = (data?.room?.players ?? []).find((p: any) => String(p.id) === myId)
+        if (data?.room?.status === 'finished' || data?.gameOver || !me || me.abandoned) {
+          this.clear()
+        }
+      } catch (error: any) {
+        const status = error?.response?.status
+        if ((status === 403 || status === 404) && this.current?.roomCode === session.roomCode) this.clear()
+      }
     },
   },
 })

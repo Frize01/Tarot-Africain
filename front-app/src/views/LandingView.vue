@@ -37,6 +37,7 @@ const router = useRouter()
 
 onMounted(() => {
   getGames()
+  activeGame.verify() // bulle « Partie en cours » : seulement si la partie existe encore
 })
 </script>
 
