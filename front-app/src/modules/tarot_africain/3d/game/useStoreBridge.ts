@@ -224,6 +224,7 @@ export function useTarotStoreGame() {
     if (store.players.length > 0 && sameId(store.loadedRoomCode, roomCode)) {
       markPresentAndResumable(roomCode)
       lookSync.start()
+      store.startWatchdog()
       return
     }
 
@@ -253,6 +254,8 @@ export function useTarotStoreGame() {
 
     markPresentAndResumable(roomCode)
     lookSync.start()
+    // rattrapage si les messages temps réel n'arrivent plus (cf. useGameStore.startWatchdog)
+    store.startWatchdog()
 
     // Le host désigne le donneur → le backend distribue et diffuse les events à tous.
     if (lobby.isHost) await roomsApi.initGame(lobby.roomId)
@@ -274,6 +277,7 @@ export function useTarotStoreGame() {
     }
     activeGame.clear()
     lookSync.stop()
+    store.stopWatchdog()
     toast.info('Tu as abandonné la partie.')
     return true
   }
@@ -282,11 +286,13 @@ export function useTarotStoreGame() {
   function leave() {
     if (lobby.roomId) appApi.setRoomPresence(lobby.roomId, true)
     lookSync.stop()
+    store.stopWatchdog()
   }
 
   /** Démontage de la vue : coupe le canal du regard (quelle que soit la façon de quitter). */
   function dispose() {
     lookSync.stop()
+    store.stopWatchdog()
   }
 
   /** Idem mais fiable à la FERMETURE de l'onglet/fenêtre (fetch keepalive). */

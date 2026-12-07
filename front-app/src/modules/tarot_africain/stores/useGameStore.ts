@@ -19,6 +19,25 @@ const sameId = (a: unknown, b: unknown) => String(a) === String(b)
 
 // type Phase = 'rolling' | 'dealing' | 'announcing' | 'playing' | 'scoring' | 'gameover'
 
+/*
+ * Rattrapage quand les messages temps réel n'arrivent plus (connexion qui décroche, onglet mis
+ * en arrière-plan sur mobile…) : sans lui, l'écran reste figé alors que la partie avance.
+ * Cf. incident prod du 6 déc. 2026 : écrans figés, clics refusés, partie bloquée.
+ */
+const WATCHDOG_EVERY_MS = 4_000
+// marge après l'échéance d'un tour : le serveur joue à la place du joueur 1 s après, l'event suit
+const TURN_GRACE_MS = 6_000
+// le serveur distribue lui-même 8 s après DealerSet (DealTimeout) si personne ne l'a fait
+const DEALING_STUCK_MS = 10_000
+// silence total au-delà duquel on vérifie l'état (tour 20 s max, fin de manche 20 s max)
+const SILENCE_MS = 45_000
+// deux resynchronisations au plus toutes les 3 s (clics répétés sur une carte refusée)
+const RESYNC_MIN_GAP_MS = 3_000
+
+let watchdog: ReturnType<typeof setInterval> | null = null
+let lastResyncAt = 0
+let onVisible: (() => void) | null = null
+
 
 export const useGameStore = defineStore('game', {
   state: () => ({
@@ -60,6 +79,8 @@ export const useGameStore = defineStore('game', {
     // room dont les données sont actuellement chargées (pour distinguer reprise vs nouvelle partie)
     loadedRoomId: '',
     loadedRoomCode: '',
+    // dernier message temps réel reçu (horloge client, ms) : détecte un canal muet
+    lastEventAt: 0,
   }),
 
   getters: {
@@ -89,7 +110,18 @@ export const useGameStore = defineStore('game', {
   actions: {
     initGameListeners(roomId: string) {
       const lobby = useLobbyStore()
-      const channel = echo.channel(`game.${roomId}`)
+      const echoChannel = echo.channel(`game.${roomId}`)
+      this.lastEventAt = Date.now()
+      // chaque message reçu est horodaté (cf. watchdog)
+      const channel = {
+        listen: (event: string, handler: (data: any) => unknown) => {
+          echoChannel.listen(event, (data: any) => {
+            this.lastEventAt = Date.now()
+            return handler(data)
+          })
+          return channel
+        },
+      }
 
       channel.listen('DealerSet', async (data: any) => {
         this.trick = []
@@ -293,9 +325,61 @@ export const useGameStore = defineStore('game', {
       this.players.forEach((p: any) => { p.away = away.includes(String(p.id)) })
     },
 
-    async playCard(cardId: number, excuseValue: number | null = null) {
+    async playCard(cardId: number, excuseValue: number | null = null): Promise<void> {
       const lobby = useLobbyStore()
-      await apiTarot.playTarotCard(lobby.roomId, cardId, excuseValue)
+      const res = await apiTarot.playTarotCard(lobby.roomId, cardId, excuseValue)
+      // coup refusé : notre écran n'est sans doute plus à jour → on se recale sur le serveur
+      if (!res.success) this.resync(`coup refusé (${res.message ?? 'sans message'})`)
+    },
+
+    /**
+     * Se recale sur l'état du serveur (/state). Limité à une fois toutes les 3 s.
+     * `reason` est tracé en console pour comprendre les décrochages.
+     */
+    async resync(reason: string): Promise<void> {
+      const code = this.loadedRoomCode || useLobbyStore().roomCode
+      if (!code || this.phase === Phase.GameOver) return
+      const now = Date.now()
+      // pli en cours d'affichage : l'état local est volontairement en avance/retard, on ne l'écrase pas
+      if (now < this.resolvingUntil) return
+      if (now - lastResyncAt < RESYNC_MIN_GAP_MS) return
+      lastResyncAt = now
+      console.warn(`[game] resynchronisation : ${reason}`)
+      // on ne réinterprète pas un silence comme un décrochage juste après s'être recalé
+      if (await this.fetchState(code)) this.lastEventAt = Date.now()
+    },
+
+    /** Surveille que la partie avance ; sinon resynchronise. À démarrer une fois l'écran de jeu monté. */
+    startWatchdog(): void {
+      this.stopWatchdog()
+      lastResyncAt = 0
+      watchdog = setInterval(() => {
+        const now = Date.now()
+        const silence = now - this.lastEventAt
+        if (this.phase === Phase.GameOver) return
+
+        const turnPhase = [Phase.Announcing, Phase.Playing, Phase.Excuse].includes(this.phase)
+        if (turnPhase && this.turnEndsAt > 0 && now > this.turnEndsAt + TURN_GRACE_MS && silence > TURN_GRACE_MS) {
+          this.resync('échéance du tour dépassée sans nouvelle du serveur')
+        } else if (this.phase === Phase.Dealing && !this.hasMyHand() && silence > DEALING_STUCK_MS) {
+          this.resync('distribution attendue, aucune carte reçue')
+        } else if (silence > SILENCE_MS) {
+          this.resync(`aucun message temps réel depuis ${Math.round(silence / 1000)} s`)
+        }
+      }, WATCHDOG_EVERY_MS)
+
+      // retour sur l'onglet (mobile en arrière-plan, écran verrouillé) : des messages ont pu être perdus
+      onVisible = () => {
+        if (document.visibilityState === 'visible') this.resync("retour sur l'onglet")
+      }
+      document.addEventListener('visibilitychange', onVisible)
+    },
+
+    stopWatchdog(): void {
+      if (watchdog) clearInterval(watchdog)
+      watchdog = null
+      if (onVisible) document.removeEventListener('visibilitychange', onVisible)
+      onVisible = null
     },
 
     /** (host) Écran de fin de manche → lance la manche suivante. */
@@ -305,10 +389,11 @@ export const useGameStore = defineStore('game', {
       return !!res.success
     },
 
-    async sendAnnounce(count: number) {
+    async sendAnnounce(count: number): Promise<boolean> {
       const lobby = useLobbyStore()
       try {
         const response = await apiTarot.announceTricks(lobby.roomId, count)
+        if (!response.success) this.resync(`annonce refusée (${response.message ?? 'sans message'})`)
         return response.success
       } catch (error) {
         console.error("Erreur critique pendant l'annonce :", error)
@@ -406,6 +491,7 @@ export const useGameStore = defineStore('game', {
 
     /** Repart propre pour une AUTRE room : quitte l'ancien canal et réinitialise l'état. */
     resetForNewRoom() {
+      this.stopWatchdog()
       if (this.loadedRoomId) {
         try { echo.leave(`game.${this.loadedRoomId}`) } catch { /* ignore */ }
       }

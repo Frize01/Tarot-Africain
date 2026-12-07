@@ -8,7 +8,7 @@
 use App\Game\Events\GameOver;
 use App\Games\TarotAfricain\Events\{AllPlayersAnnounced, CardPlayed, DealerSet, RoundScored, TrickResolved};
 use App\Game\Jobs\TurnTimeout;
-use App\Games\TarotAfricain\Jobs\NextRoundTimeout;
+use App\Games\TarotAfricain\Jobs\{DealTimeout, NextRoundTimeout};
 use App\Models\{Game, Room, User};
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\{Cache, Event};
@@ -809,6 +809,48 @@ it("lance la manche suivante après 5 s si l'host a quitté l'écran de fin de m
     $this->getJson("/api/rooms/{$room->code}/state")->assertOk()
         ->assertJsonPath('state.phase', 'scoring')
         ->assertJsonCount(3, 'state.lastResults');
+});
+
+// Régression (prod, 6 déc. 2026) : manche relancée automatiquement, mais aucun client n'a reçu
+// DealerSet → personne n'a demandé sa main et la partie est restée bloquée en phase « dealing ».
+it("distribue lui-même si aucun client ne demande sa main", function () {
+    $users = makeUsers(3);
+    $byId  = collect($users)->keyBy(fn($u) => (string) $u->id)->all();
+    $room  = setupRoom($users);
+    as_($users[0]);
+    $this->postJson("/api/rooms/{$room->id}/game/init")->assertOk();
+    dealAll($room, $users);
+    announceAll($room, $byId);
+    playRound($room, $byId);
+
+    // fin de manche sans clic de l'host : le filet relance la manche 2… que personne ne distribue
+    test()->travelTo(\Illuminate\Support\Carbon::createFromTimestampMs(state($room)['nextRoundAt'] + 1));
+    app()->call([new NextRoundTimeout($room->id, 1), 'handle']);
+    expect(state($room)['phase'])->toBe('dealing')
+        ->and(state($room)['round'])->toBe(2);
+
+    // avant l'échéance : rien (les clients ont encore la main)
+    app()->call([new DealTimeout($room->id, 2), 'handle']);
+    expect(state($room)['phase'])->toBe('dealing');
+
+    // échéance passée : le serveur distribue et la manche démarre
+    test()->travelTo(\Illuminate\Support\Carbon::createFromTimestampMs(state($room)['dealAt'] + 1));
+    app()->call([new DealTimeout($room->id, 2), 'handle']);
+    $s = state($room);
+    expect($s['phase'])->toBe('announcing')
+        ->and($s)->not->toHaveKey('dealAt');
+    foreach ($users as $u) {
+        expect($s['hands'][(string) $u->id])->toHaveCount($s['cardsPerPlayer']);
+    }
+
+    // les clients qui demandent leur main ensuite la reçoivent, sans redistribuer
+    as_($users[1]);
+    $hand = $this->postJson("/api/rooms/{$room->id}/tarot-africain/deal")->assertOk()->json('hand');
+    expect(collect($hand)->pluck('id')->all())->toBe(collect($s['hands'][(string) $users[1]->id])->pluck('id')->all());
+
+    // un 2e passage du filet (manche déjà distribuée) ne fait rien
+    app()->call([new DealTimeout($room->id, 2), 'handle']);
+    expect(state($room)['hands'])->toBe($s['hands']);
 });
 
 // ----- Catalogue et salons (communs à tous les jeux) ---------------------------

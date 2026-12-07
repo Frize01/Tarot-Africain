@@ -6,6 +6,8 @@ use App\Games\TarotAfricain\TarotAfricainEngine;
 use App\Http\Controllers\Controller;
 use App\Models\Room;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 
 /**
  * Actions propres au Tarot Africain (routes/games/tarot_africain.php).
@@ -38,6 +40,7 @@ class TarotAfricainController extends Controller
         );
 
         if (!$success) {
+            $this->logRefused($room, $request, 'announce', "count={$request->input('count')}", 'annonce invalide');
             return response()->json(['message' => 'Annonce invalide (Règle du dernier ou pas votre tour)'], 400);
         }
 
@@ -50,14 +53,28 @@ class TarotAfricainController extends Controller
             'excuse_value' => 'nullable|integer'
         ]);
 
-        $this->game->playCard(
-            $room->id,
-            (string) $request->user()->id,
-            $request->input('card_id'),
-            $request->input('excuse_value')
-        );
+        try {
+            $this->game->playCard(
+                $room->id,
+                (string) $request->user()->id,
+                $request->input('card_id'),
+                $request->input('excuse_value')
+            );
+        } catch (HttpException $e) {
+            $this->logRefused($room, $request, 'play', "card={$request->input('card_id')}", $e->getMessage());
+            throw $e;
+        }
 
         return response()->json(['message' => 'Carte jouée']);
+    }
+
+    /**
+     * Trace une action refusée : des refus en rafale signalent un écran qui n'est plus à jour
+     * (messages temps réel perdus). Cf. incident prod du 6 déc. 2026.
+     */
+    private function logRefused(Room $room, Request $request, string $action, string $detail, string $reason): void
+    {
+        Log::warning("{$action} refusé : room {$room->code}, joueur {$request->user()->id}, {$detail} : {$reason}");
     }
 
     // Écran de fin de manche : seul l'host lance la manche suivante.

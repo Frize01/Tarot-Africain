@@ -9,7 +9,7 @@ use App\Games\TarotAfricain\Events\{
     AllPlayersAnnounced, BlindRevealed, CardPlayed, CardsDealt, DealerSet,
     PlayerAnnounced, RoundScored, TrickResolved
 };
-use App\Games\TarotAfricain\Jobs\NextRoundTimeout;
+use App\Games\TarotAfricain\Jobs\{DealTimeout, NextRoundTimeout};
 use App\Models\{GameLog, Room};
 use Illuminate\Support\Facades\{Cache, Log};
 use Symfony\Component\HttpKernel\Exception\HttpException;
@@ -22,6 +22,12 @@ class TarotAfricainEngine implements GameEngine
 {
     /** Phases où un joueur a la main (minuteur + IA). */
     private const TURN_PHASES = ['announcing', 'playing', 'excuse'];
+
+    /**
+     * Délai avant que le serveur distribue lui-même si aucun client ne l'a fait
+     * (en temps normal, les clients demandent leur main dès DealerSet, en moins d'une seconde).
+     */
+    public const DEAL_TIMEOUT_SECONDS = 8;
 
     public function __construct(
         private readonly GameStateStore $store,
@@ -260,6 +266,8 @@ class TarotAfricainEngine implements GameEngine
             'cardsPerPlayer'      => $config['startCards'],
             'startLives'          => $config['lives'],
             'startedAt'           => now()->getTimestampMs(),
+            // échéance du filet de distribution (cf. autoDeal)
+            'dealAt'              => now()->getTimestampMs() + self::DEAL_TIMEOUT_SECONDS * 1000,
             // une entrée par manche terminée : base du bilan de fin de partie (courbes des vies, stats)
             'history'             => [],
         ];
@@ -268,6 +276,8 @@ class TarotAfricainEngine implements GameEngine
         $this->log($roomId, $players[$dealerIndex]['id'], 'dealer_set', ['dealerIndex' => $dealerIndex]);
 
         broadcast(new DealerSet($roomId, $dealerIndex, 1, $nextPlayerIndex, array_column($players, 'id')));
+
+        $this->scheduleDeal($roomId, 1);
     }
 
     // =========================================================================
@@ -288,6 +298,7 @@ class TarotAfricainEngine implements GameEngine
                 $state['trick']         = [];
                 $state['tricksWon']     = collect($players)->mapWithKeys(fn($p) => [$p['id'] => 0])->all();
                 $state['phase']         = 'announcing';
+                unset($state['dealAt']);
 
                 // currentPlayerIndex = joueur après le dealer
                 $state['currentPlayerIndex'] = $this->nextAliveIndex($state['dealerIndex'], $players, $state['lives']);
@@ -304,6 +315,41 @@ class TarotAfricainEngine implements GameEngine
 
             return $this->isBlindRound($state) ? [] : ($state['hands'][$callerId] ?? []);
         });
+    }
+
+    /** Programme le filet de distribution de la manche $round (cf. DealTimeout). */
+    private function scheduleDeal(string $roomId, int $round): void
+    {
+        DealTimeout::dispatch($roomId, $round)
+            ->delay(now()->addSeconds(self::DEAL_TIMEOUT_SECONDS));
+    }
+
+    /**
+     * Filet : la manche $round attend toujours sa distribution → le serveur distribue lui-même.
+     * Sans effet si elle a déjà été distribuée, si la partie a avancé ou n'existe plus.
+     */
+    public function autoDeal(string $roomId, int $round): void
+    {
+        if (!Room::whereKey($roomId)->exists() || !$this->store->exists($roomId)) {
+            return; // partie terminée ou room supprimée
+        }
+
+        $state = $this->store->get($roomId);
+        if (($state['phase'] ?? null) !== 'dealing' || ($state['round'] ?? null) !== $round) {
+            return; // déjà distribuée par un client
+        }
+        if (now()->getTimestampMs() < ($state['dealAt'] ?? PHP_INT_MAX)) {
+            return; // pas encore l'heure (ex. file « sync » en test, qui exécute le job tout de suite)
+        }
+
+        // Aucun client n'a demandé sa main : signe que DealerSet n'est arrivé chez personne
+        Log::warning("autoDeal {$roomId} : manche {$round} distribuée par le serveur, aucun client ne l'a demandée.");
+
+        try {
+            $this->deal($roomId, 'system');
+        } catch (\Illuminate\Contracts\Cache\LockTimeoutException) {
+            // un client distribue au même moment : rien à faire
+        }
     }
 
     // =========================================================================
@@ -848,6 +894,7 @@ class TarotAfricainEngine implements GameEngine
             $state['dealerIndex']        = $this->nextAliveIndex($state['dealerIndex'], $players, $state['lives']);
             $state['currentPlayerIndex'] = $this->nextAliveIndex($state['dealerIndex'], $players, $state['lives']);
             unset($state['lastResults'], $state['nextRoundAt']);
+            $state['dealAt']             = now()->getTimestampMs() + self::DEAL_TIMEOUT_SECONDS * 1000;
 
             $this->store->persist($roomId, $state);
             $this->log($roomId, 'system', 'next_round', ['round' => $state['round'], 'auto' => $auto]);
@@ -859,6 +906,8 @@ class TarotAfricainEngine implements GameEngine
                 $state['currentPlayerIndex'],
                 array_column($players, 'id'),
             ));
+
+            $this->scheduleDeal($roomId, $state['round']);
         });
     }
 
