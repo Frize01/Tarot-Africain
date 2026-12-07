@@ -25,6 +25,8 @@ interface Room {
   game_id: number
   players: Player[]
   is_public: boolean
+  /** réglages choisis par l'hôte (ex. { lives: 10 }) */
+  settings?: Record<string, number>
   game: {
     id: number
     name: string
@@ -141,8 +143,13 @@ const getHostName = (room: Room) => {
           <div class="relative">
             <p class="text-sm font-bold text-white/90">{{ getHostName(room) }}</p>
 
-            <p class="text-[10px] font-mono opacity-40">
-              {{ room.players ? room.players.length : 0 }}/{{ room.game.max_players }} Joueurs
+            <p class="mt-1 flex items-center gap-2 text-[10px] font-mono">
+              <span class="opacity-40">{{ room.players ? room.players.length : 0 }}/{{ room.game.max_players }} Joueurs</span>
+              <!-- Vies au départ (réglage de l'hôte), comme dans l'onglet Réglages du lobby -->
+              <span v-if="room.settings?.lives" class="inline-flex items-center gap-1 rounded-full border border-amber-500/30 bg-amber-500/15 px-2 py-px text-[11px] font-bold tabular-nums text-amber-400"
+                    :title="`Vies au départ : ${room.settings.lives}`" :aria-label="`${room.settings.lives} vies au départ`">
+                <span class="text-[#ff4d5e]" aria-hidden="true">♥</span>{{ room.settings.lives }}
+              </span>
             </p>
           </div>
           <!-- Salon en cours d'ouverture -->

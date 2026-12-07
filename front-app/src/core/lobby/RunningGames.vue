@@ -15,6 +15,7 @@ interface RunningGame {
   pausedAt: string | null
   isHost: boolean
   players: string[]
+  settings?: Record<string, number>
 }
 
 const props = defineProps<{ slug: string }>()
@@ -52,9 +53,16 @@ const pausedSince = (iso: string) =>
       >
         <div class="min-w-0">
           <p class="text-sm font-bold text-white/90 truncate">{{ g.players.join(', ') }}</p>
-          <p class="text-[10px] font-mono opacity-50">
-            {{ g.code }}<span v-if="g.isHost"> · tu es l'hôte</span>
-            <template v-if="g.pausedAt"> · en pause depuis {{ pausedSince(g.pausedAt) }}</template>
+          <p class="mt-1 flex flex-wrap items-center gap-2 text-[10px] font-mono">
+            <span class="opacity-50">
+              {{ g.code }}<span v-if="g.isHost"> · tu es l'hôte</span>
+              <template v-if="g.pausedAt"> · en pause depuis {{ pausedSince(g.pausedAt) }}</template>
+            </span>
+            <!-- Vies au départ (réglage de l'hôte), comme dans l'onglet Réglages du lobby -->
+            <span v-if="g.settings?.lives" class="inline-flex items-center gap-1 rounded-full border border-amber-500/30 bg-amber-500/15 px-2 py-px text-[11px] font-bold tabular-nums text-amber-400"
+                  :title="`Vies au départ : ${g.settings.lives}`" :aria-label="`${g.settings.lives} vies au départ`">
+              <span class="text-[#ff4d5e]" aria-hidden="true">♥</span>{{ g.settings.lives }}
+            </span>
           </p>
         </div>
         <span class="flex shrink-0 items-center gap-3">
