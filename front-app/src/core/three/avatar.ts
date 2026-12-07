@@ -1,117 +1,479 @@
 /**
- * Adapted from Secret Table — `packages/scene/src/characters/CharacterAvatar.tsx`
- * (https://github.com/mertertek/secret-table-game, CC BY-NC-SA 4.0).
- * React hooks replaced by a small class; execution/emote layers removed;
- * head look driven directly by the game (who is playing) instead of a network channel.
+ * Personnage assis à la table, assemblé à partir de formes simples (tour, capsules, sphères) :
+ * corps et tenue, tête avec coiffure / chapeau / barbe / lunettes, yeux en relief (clignement,
+ * regard), sourcils et bouche selon l'expression, bras guidés vers leurs mains (IK à deux os).
+ *
+ * Repère : origine sous le personnage au niveau du tapis (y = 0), le personnage regarde vers −Z.
  */
-import { BufferGeometry, Group, Matrix4, MeshStandardMaterial, SkinnedMesh } from 'three'
-import { loadCharacterGeometry, type CharacterMesh } from './characterGeometryClient'
-import { boundaryMaterial } from './vendor/secret-table/characters/boundaryMaterial'
-import { buildRig } from './vendor/secret-table/characters/skeleton'
-import type { CharacterRig } from './vendor/secret-table/characters/skeleton'
-import { BLINK_MS, FaceTexture, blinkLid, nextBlinkDelay } from './vendor/secret-table/characters/face'
-import { SPEC, characterSpec, skinTones } from './vendor/secret-table/characters/spec'
-import type { CharacterSpec, ExpressionName, SkinId, Tier } from './vendor/secret-table/characters/spec'
+import {
+  BufferGeometry, CylinderGeometry, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, Quaternion, SphereGeometry,
+  TorusGeometry, Vector3,
+} from 'three'
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
+import { SKINS, characterDef, type CharacterDef, type Expression, type SkinId } from './characters'
+import { handGeometry, handMaterial, gripTransform } from './hand'
+import { lathe, paint, taperedCapsule, type Profile } from './shapes'
+import { fanSlot } from './fan'
+import { FLOOR_Y } from './table'
+import { damp } from './math'
+import type { CardObject } from './cards'
 
-export const SEAT_OFFSET_Y = SPEC.frame.seatTopWorldY
-const CHANNEL = SPEC.skin.headChannel
+/* Gabarit (m) */
+const HIP_Y = -.27
+const NECK_Y = .3
+/** centre de la tête, relatif au pivot du cou */
+const HEAD_C = new Vector3(0, .12, 0)
+const HEAD_R = .15
+const UPPER_ARM = .2
+const FOREARM = .21
 
+/** Bornes de rotation de la tête (rad) */
+export const HEAD_LIMITS = { yaw: 1.1, pitchUp: .45, pitchDown: .55 }
+
+type Part = [BufferGeometry, string]
+
+function flat(g: BufferGeometry) { return g.index ? g.toNonIndexed() : g }
+/** Fusionne des pièces colorées en une géométrie (couleurs de sommet). */
+function merge(parts: Part[]) {
+  const geos = parts.map(([g, c]) => { const p = paint(flat(g), c); p.deleteAttribute('uv'); return p })
+  const m = mergeGeometries(geos)!
+  geos.forEach((g) => g.dispose())
+  return m
+}
+const sphere = (r: number, sx = 1, sy = 1, sz = 1, at: [number, number, number] = [0, 0, 0], w = 20, h = 14) => {
+  const g = new SphereGeometry(r, w, h)
+  g.scale(sx, sy, sz)
+  g.translate(...at)
+  return g
+}
+/** Calotte sphérique (dessus d'une sphère jusqu'à l'angle `theta` depuis le pôle). */
+const cap = (r: number, theta: number) => new SphereGeometry(r, 28, 12, 0, Math.PI * 2, 0, theta)
+
+/* ------------------------------------------------------------------ */
+/*  Corps (buste, jambes, tenue)                                       */
+/* ------------------------------------------------------------------ */
+function bodyGeometry(def: CharacterDef, skin: string) {
+  const b = def.build
+  const parts: Part[] = []
+  const torso: Profile = [[0, -.31], [.14, -.31], [.17, -.26], [.165, -.12], [.155, 0], [.168, .08], [.172, .12], [.15, .165], [.09, .195], [.05, .205], [0, .21]]
+  const t = lathe(torso, 32)
+  t.scale(b, 1, .72 * (b * .5 + .5))
+  parts.push([t, def.outfit.coat])
+  const front = -.118 * (b * .5 + .5)
+  // plastron (chemise visible dans l'encolure de la veste)
+  if (def.outfit.shirt !== def.outfit.coat) {
+    // encolure en V de la veste : la chemise apparaît en triangle pointe en bas
+    const v = new CylinderGeometry(.072, .004, .2, 3, 1)
+    v.rotateY(Math.PI).scale(1, 1, .3).translate(0, .09, front + .012)
+    parts.push([v, def.outfit.shirt])
+  }
+  // boutons de la veste
+  if (def.outfit.buttons) for (const y of [-.06, -.14, -.22]) parts.push([sphere(.011, 1, 1, .5, [0, y, front - .004], 10, 8), def.outfit.buttons])
+  // col
+  parts.push([new TorusGeometry(.055, .018, 8, 20).rotateX(Math.PI / 2).translate(0, .19, 0), def.outfit.shirt])
+  // cou
+  parts.push([taperedCapsule(.048, .045, .1, 14, 3).translate(0, .18, 0), skin])
+  // ce qui se porte au cou
+  const nc = def.neckColor ?? '#8c1d1d'
+  if (def.neck === 'cravate') {
+    parts.push([sphere(.016, 1, .9, .7, [0, .165, front + .002]), nc])
+    const tie = taperedCapsule(.013, .02, .13, 8, 2)
+    tie.rotateX(Math.PI).scale(1, 1, .35).translate(0, .155, front - .002)
+    parts.push([tie, nc])
+  } else if (def.neck === 'noeud') {
+    for (const s of [-1, 1]) parts.push([new CylinderGeometry(.002, .026, .04, 10).rotateZ(s * Math.PI / 2).scale(1, 1, .5).translate(s * .02, .165, front + .004), nc])
+    parts.push([sphere(.011, 1, 1, .8, [0, .165, front - .004]), nc])
+  } else if (def.neck === 'foulard') {
+    parts.push([new TorusGeometry(.06, .024, 8, 20).rotateX(Math.PI / 2).translate(0, .175, -.005), nc])
+    parts.push([sphere(.03, 1, 1.4, .5, [0, .135, front + .004]), nc])
+  } else if (def.neck === 'collier') {
+    for (let i = 0; i < 11; i++) {
+      const a = -Math.PI * .8 + i / 10 * Math.PI * .6
+      parts.push([sphere(.009, 1, 1, 1, [Math.cos(a + Math.PI / 2) * .07, .15 - Math.sin(i / 10 * Math.PI) * .03, Math.sin(a) * .07 - .015], 8, 6), nc])
+    }
+  }
+  // jambes (assis) : cuisses vers l'avant, tibias vers le sol, chaussures
+  const pants = def.outfit.coat === '#f2eee6' ? '#3a3a40' : shade(def.outfit.coat, .55)
+  for (const s of [-1, 1]) {
+    const thigh = taperedCapsule(.075, .065, .36, 14, 4)
+    thigh.rotateX(-Math.PI / 2).translate(s * .09 * b, HIP_Y, 0)
+    parts.push([thigh, pants])
+    const shin = taperedCapsule(.05, .058, HIP_Y - FLOOR_Y - .06, 12, 3)
+    shin.rotateX(Math.PI).translate(s * .095 * b, HIP_Y, -.37)
+    parts.push([shin, pants])
+    parts.push([new RoundedBoxGeometry(.09, .06, .16, 2, .025).translate(s * .095 * b, FLOOR_Y + .03, -.4), '#1d1612'])
+  }
+  return merge(parts)
+}
+
+/* ------------------------------------------------------------------ */
+/*  Tête (crâne, oreilles, nez, cheveux, chapeau, barbe, lunettes)     */
+/* ------------------------------------------------------------------ */
+function headGeometry(def: CharacterDef, skin: string) {
+  const parts: Part[] = []
+  const c = HEAD_C
+  const at = (x: number, y: number, z: number): [number, number, number] => [c.x + x, c.y + y, c.z + z]
+  parts.push([sphere(HEAD_R, 1, 1, .96, at(0, 0, 0), 36, 26), skin])
+  parts.push([sphere(.122, 1.02, .82, .95, at(0, -.05, -.012), 28, 18), skin]) // joues / mâchoire
+  for (const s of [-1, 1]) {
+    parts.push([sphere(.034, .45, 1, .8, at(s * .148, -.005, .005)), skin])
+    parts.push([sphere(.016, .4, .8, .6, at(s * .152, -.005, .002)), shade(skin, .8)])
+  }
+  parts.push([sphere(.025, 1, .9, 1, at(0, -.025, -.148)), shade(skin, .94)]) // nez
+
+  const hc = def.hairColor
+  const hairCap = (theta: number, tilt: number, r = HEAD_R + .008) => cap(r, theta).rotateX(-tilt).translate(...at(0, .004, .006))
+  switch (def.hair) {
+    case 'court': parts.push([hairCap(Math.PI * .45, -.45), hc]); break
+    case 'plaque':
+      parts.push([hairCap(Math.PI * .44, -.5), hc])
+      parts.push([sphere(.06, 1.4, .55, 1, at(.03, .115, -.07)), hc])
+      break
+    case 'chignon':
+      parts.push([hairCap(Math.PI * .5, -.35), hc])
+      parts.push([sphere(.065, 1, .9, 1, at(0, .11, .11)), hc])
+      break
+    case 'macarons':
+      parts.push([hairCap(Math.PI * .47, -.4), hc])
+      for (const s of [-1, 1]) parts.push([sphere(.068, 1, 1, 1, at(s * .125, .1, .02)), hc])
+      break
+    case 'afro':
+      parts.push([sphere(.2, 1, .95, 1, at(0, .045, .03)), hc])
+      break
+    case 'long':
+      parts.push([hairCap(Math.PI * .5, -.4), hc])
+      parts.push([sphere(.15, 1.05, 1.3, .6, at(0, -.07, .07)), hc])
+      break
+    case 'chauve':
+      // couronne de cheveux sur les côtés et l'arrière
+      parts.push([new TorusGeometry(HEAD_R * .97, .022, 8, 28, Math.PI * 1.25).rotateX(Math.PI / 2).rotateY(-Math.PI * .125 + Math.PI).translate(...at(0, -.005, .01)), hc])
+      break
+  }
+
+  const hat = def.hatColor ?? '#222'
+  const band = def.hatBand ?? shade(hat, .6)
+  switch (def.hat) {
+    case 'feutre':
+      parts.push([new CylinderGeometry(.24, .24, .012, 40).scale(1, 1, .92).translate(...at(0, .085, .01)), hat])
+      parts.push([lathe([[.14, 0], [.135, .1], [.11, .13], [0, .118]], 32).translate(...at(0, .085, .01)), hat])
+      parts.push([new CylinderGeometry(.142, .142, .03, 32, 1, true).translate(...at(0, .105, .01)), band])
+      break
+    case 'casquette':
+      parts.push([lathe([[.155, 0], [.165, .07], [.172, .08], [0, .085]], 32).translate(...at(0, .07, .01)), hat])
+      parts.push([new CylinderGeometry(.158, .158, .022, 32, 1, true).translate(...at(0, .085, .01)), band])
+      parts.push([new CylinderGeometry(.12, .12, .01, 24, 1, false, Math.PI / 2, Math.PI).scale(1.1, 1, .7).rotateX(.25).translate(...at(0, .07, -.125)), '#111']); break
+    case 'beret':
+      parts.push([sphere(.175, 1, .32, 1, at(.02, .125, .01)).rotateZ(-.15), hat])
+      parts.push([new CylinderGeometry(.006, .006, .03).translate(...at(.0, .19, .01)), hat])
+      break
+    case 'kufi':
+      parts.push([lathe([[.152, 0], [.155, .1], [.13, .115], [0, .118]], 32).translate(...at(0, .045, .008)), hat])
+      parts.push([new CylinderGeometry(.156, .156, .03, 32, 1, true).translate(...at(0, .065, .008)), band])
+      break
+    case 'toque':
+      parts.push([new CylinderGeometry(.152, .152, .09, 32, 1, true).translate(...at(0, .11, .008)), hat])
+      parts.push([sphere(.17, 1, .7, 1, at(0, .2, .008)), hat])
+      break
+  }
+
+  const fc = def.hairColor
+  if (def.beard === 'pleine' || def.beard === 'courte') {
+    const r = def.beard === 'pleine' ? .132 : .126
+    const beard = new SphereGeometry(r, 28, 12, 0, Math.PI * 2, Math.PI * .5, Math.PI * .4)
+    beard.scale(1.02, def.beard === 'pleine' ? 1.25 : .95, .98).translate(...at(0, -.035, -.01))
+    parts.push([beard, fc])
+  } else if (def.beard === 'bouc') {
+    parts.push([sphere(.03, 1, 1.2, .8, at(0, -.115, -.118)), fc])
+  }
+  if (def.mustache) for (const s of [-1, 1]) parts.push([sphere(.03, 1.1, .38, .6, at(s * .026, -.055, -.142)).rotateZ(0), fc])
+  return merge(parts)
+}
+
+/* ------------------------------------------------------------------ */
+/*  Visage animé : yeux, sourcils, bouches                             */
+/* ------------------------------------------------------------------ */
+const eyeWhite = new MeshStandardMaterial({ color: '#f7f4ec', roughness: .35 })
+const pupilMat = new MeshStandardMaterial({ color: '#1b120c', roughness: .2 })
+const sparkMat = new MeshBasicMaterial({ color: '#ffffff' })
+const eyeGeo = new SphereGeometry(.031, 20, 14).scale(1, 1.12, .55)
+const pupilGeo = new SphereGeometry(.017, 16, 10).scale(1, 1.1, .45)
+const sparkGeo = new SphereGeometry(.0055, 8, 6)
+
+function mouthGeometries(): Record<Expression, BufferGeometry> {
+  const line = taperedCapsule(.0065, .0065, .036, 8, 3).rotateZ(Math.PI / 2).translate(.018, 0, 0)
+  return {
+    neutral: line,
+    smile: new TorusGeometry(.034, .0075, 8, 20, Math.PI).rotateZ(Math.PI).translate(0, .02, 0),
+    grumpy: new TorusGeometry(.024, .0065, 8, 16, Math.PI).translate(0, -.018, 0),
+    surprised: new TorusGeometry(.016, .0075, 8, 20).scale(1, 1.25, 1),
+    ko: line.clone().rotateZ(.22),
+  }
+}
+
+/* ------------------------------------------------------------------ */
 export class Avatar {
   readonly root = new Group()
-  private readonly spec: CharacterSpec
-  private readonly rig: CharacterRig
-  private readonly mesh: SkinnedMesh
-  private readonly face: FaceTexture
-  private readonly body: MeshStandardMaterial
-  /** Haut de la fenêtre du visage, connu une fois la géométrie reçue du worker. */
-  private faceTop: number | null = null
-  private disposed = false
-  private mood: ExpressionName
-  private blinkAt = performance.now() + nextBlinkDelay()
-  private look = { yaw: 0, pitch: 0 }
+  readonly def: CharacterDef
+  /** hauteur (au-dessus du tapis) où accrocher la plaque du joueur */
+  readonly labelHeight: number
+  /** cible du regard (rad) : yaw > 0 = vers la gauche du personnage, pitch < 0 = vers le bas */
   target = { yaw: 0, pitch: 0 }
-  /** Vitesse de suivi de la cible (1/s). Plus haut = la tête suit vite (regard d'un vrai joueur). */
+  /** vitesse de suivi de la cible (1/s) */
   lookSpeed = 6
+
+  private readonly neck = new Group()
+  private readonly head = new Group()
+  private readonly eyes: Group[] = []
+  private readonly pupils: Mesh[] = []
+  private readonly koMarks = new Group()
+  private readonly brows: Mesh[] = []
+  private readonly mouths = new Map<Expression, Mesh>()
+  private readonly bodyMat: MeshStandardMaterial
+  private readonly arms: { upper: Mesh; fore: Mesh; shoulder: Vector3; side: -1 | 1 }[] = []
+  private readonly restHand: Mesh
+  /** main droite posée sur la table (quand elle ne tient pas de cartes) */
+  private readonly restRight: Mesh
+  /** éventail tenu dans la main droite (les cartes en sont les enfants) */
+  readonly fan = new Group()
+  private readonly gripHand: Mesh
+  private look = { yaw: 0, pitch: 0 }
+  private mood: Expression
   private alive = true
+  private blinkAt = performance.now() + 1500 + Math.random() * 3000
+  private phase = Math.random() * 10
 
-  constructor(readonly character: string, readonly skin: SkinId, maxAnisotropy = 8, maxTier: Tier = 'standard') {
-    this.spec = characterSpec(character)
-    this.rig = buildRig(this.spec)
-    this.mood = this.spec.face.defaultExpression
-    this.face = new FaceTexture('standard', maxAnisotropy)
-    this.body = boundaryMaterial()
-    const faceMat = new MeshStandardMaterial({ map: this.face.texture, roughness: .85, metalness: 0 })
-    // Géométrie vide en attendant le worker : l'avatar reste masqué jusqu'à la 1re réception
-    this.mesh = new SkinnedMesh(new BufferGeometry(), [this.body, faceMat])
-    this.mesh.castShadow = true
-    this.mesh.frustumCulled = false
-    this.root.name = 'CharacterAvatar'
-    this.root.position.y = SEAT_OFFSET_Y
-    this.root.visible = false
-    this.root.add(this.rig.root, this.mesh)
-    this.mesh.bind(this.rig.skeleton, new Matrix4())
-    // §g : qualité « low » d'abord, puis « standard » — toutes deux générées dans un Web Worker
-    // (qualité 3D basse : on s'arrête à « low »)
-    loadCharacterGeometry(character, skin, 'low')
-      .then((low) => {
-        this.applyGeometry(low)
-        if (maxTier === 'standard') {
-          return loadCharacterGeometry(character, skin, 'standard').then((standard) => this.applyGeometry(standard))
-        }
-      })
+  constructor(character: string, readonly skin: SkinId) {
+    this.def = characterDef(character)
+    const def = this.def
+    const skinHex = SKINS[skin].base
+    this.mood = def.mood
+    this.bodyMat = new MeshStandardMaterial({ vertexColors: true, roughness: .72 })
+    this.root.name = `Avatar:${def.id}`
+
+    const body = new Mesh(bodyGeometry(def, skinHex), this.bodyMat)
+    body.castShadow = true
+    body.receiveShadow = true
+    this.root.add(body)
+
+    // cou et tête (pivots séparés : le cou prend 40 % de la rotation, la tête le reste)
+    this.neck.position.set(0, .2, 0)
+    this.neck.rotation.order = 'YXZ'
+    this.head.position.set(0, NECK_Y - .2, 0)
+    this.head.rotation.order = 'YXZ'
+    const headMesh = new Mesh(headGeometry(def, skinHex), this.bodyMat)
+    headMesh.castShadow = true
+    this.head.add(headMesh)
+    this.neck.add(this.head)
+    this.root.add(this.neck)
+    this.buildFace(def)
+
+    // bras : épaule fixe, coude calculé à chaque image
+    const sleeve = def.outfit.sleeve ?? def.outfit.coat
+    const armMat = new MeshStandardMaterial({ color: sleeve, roughness: .75 })
+    const cuffGeo = new CylinderGeometry(.036, .036, .03, 16).translate(0, FOREARM - .02, 0)
+    for (const side of [-1, 1] as const) {
+      const upper = new Mesh(taperedCapsule(.047, .04, UPPER_ARM, 14, 4), armMat)
+      const foreGeo = merge([[taperedCapsule(.04, .033, FOREARM - .02, 14, 4), sleeve], [cuffGeo.clone(), def.outfit.shirt]])
+      const fore = new Mesh(foreGeo, new MeshStandardMaterial({ vertexColors: true, roughness: .75 }))
+      upper.castShadow = fore.castShadow = true
+      this.root.add(upper, fore)
+      this.arms.push({ upper, fore, shoulder: new Vector3(side * .165 * def.build, .12, .01), side })
+    }
+    // main gauche posée sur le rebord de la table
+    this.restHand = new Mesh(handGeometry('rest', skinHex, -1), handMaterial)
+    this.restHand.position.set(-.2 * def.build, .045, -.34)
+    this.restHand.rotation.y = -.25
+    this.restHand.castShadow = true
+    this.restRight = new Mesh(handGeometry('rest', skinHex, 1), handMaterial)
+    this.restRight.position.set(.2 * def.build, .045, -.34)
+    this.restRight.rotation.y = .25
+    this.restRight.castShadow = true
+    this.restRight.visible = false
+    this.root.add(this.restRight)
+    // main droite : tient l'éventail
+    this.gripHand = new Mesh(handGeometry('hold', skinHex, 1), handMaterial)
+    const grip = gripTransform(1)
+    this.gripHand.position.copy(grip.position)
+    this.gripHand.quaternion.copy(grip.quaternion)
+    this.gripHand.castShadow = true
+    this.fan.add(this.gripHand)
+    this.fan.rotation.order = 'YXZ'
+    this.fan.position.set(.13, .1, -.27)
+    this.fan.rotation.set(1.2, -.25, 0)
+    this.root.add(this.restHand, this.fan)
+
+    const hatH = { feutre: .14, casquette: .1, beret: .08, kufi: .07, toque: .22 }
+    this.labelHeight = NECK_Y + HEAD_C.y + HEAD_R + (def.hat ? hatH[def.hat] : def.hair === 'afro' || def.hair === 'macarons' ? .06 : .02)
+    this.setExpression(this.mood)
   }
 
-  private applyGeometry(next: CharacterMesh) {
-    if (this.disposed) return
-    const previous = this.mesh.geometry
-    this.faceTop = next.faceTop
-    this.mesh.geometry = next.geometry
-    this.mesh.bind(this.rig.skeleton, new Matrix4())
-    // Libère la version précédente (vide, ou « low » remplacée par « standard ») côté GPU.
-    // Si un autre avatar l'utilise encore, three.js la renverra simplement au GPU.
-    if (previous !== next.geometry) previous.dispose()
-    this.root.visible = true
-    this.redrawFace(0)
+  private buildFace(def: CharacterDef) {
+    const c = HEAD_C
+    for (const s of [-1, 1]) {
+      const eye = new Group()
+      eye.position.set(c.x + s * .05, c.y + .018, c.z - .128)
+      const white = new Mesh(eyeGeo, eyeWhite)
+      const pupil = new Mesh(pupilGeo, pupilMat)
+      pupil.position.z = -.0135
+      const spark = new Mesh(sparkGeo, sparkMat)
+      spark.position.set(.006, .008, -.02)
+      eye.add(white, pupil, spark)
+      this.eyes.push(eye)
+      this.pupils.push(pupil)
+      this.head.add(eye)
+      // sourcil
+      const brow = new Mesh(taperedCapsule(.0075, .0055, .042, 8, 3).rotateZ(-s * Math.PI / 2).translate(-s * .021, 0, 0),
+        new MeshStandardMaterial({ color: shade(def.hairColor, .9), roughness: .8 }))
+      brow.position.set(c.x + s * .05, c.y + .066, c.z - .14)
+      this.brows.push(brow)
+      this.head.add(brow)
+      // croix des yeux « K.O. »
+      for (const r of [-1, 1]) {
+        const bar = new Mesh(taperedCapsule(.005, .005, .04, 6, 2).translate(0, -.02, 0), pupilMat)
+        bar.rotation.z = r * Math.PI / 4
+        bar.position.set(c.x + s * .05, c.y + .018, c.z - .142)
+        this.koMarks.add(bar)
+      }
+    }
+    this.koMarks.visible = false
+    this.head.add(this.koMarks)
+    const lip = new MeshStandardMaterial({ color: SKINS[this.skin].lip, roughness: .5 })
+    const mouth = new Group()
+    mouth.position.set(c.x, c.y - .066, c.z - .135)
+    mouth.rotation.x = -.42
+    for (const [name, geo] of Object.entries(mouthGeometries()) as [Expression, BufferGeometry][]) {
+      const m = new Mesh(geo, lip)
+      m.visible = false
+      mouth.add(m)
+      this.mouths.set(name, m)
+    }
+    this.head.add(mouth)
   }
 
-  /** À appeler quand la scène est détruite : ignore les géométries qui arriveraient après. */
-  dispose() { this.disposed = true }
+  private shown: Expression | null = null
 
-  private faceTopMm() { return (this.faceTop! - SPEC.head.c[1]!) * 1000 }
-
-  private redrawFace(lid: number) {
-    if (this.faceTop === null) return
-    const base = this.mood === 'grumpy' ? SPEC.faces.expressions.grumpy.lid : 0
-    this.face.draw(this.spec, skinTones(this.skin).base, this.mood, Math.max(base, lid), this.faceTopMm())
-  }
-
-  setExpression(mood: ExpressionName) {
-    if (mood === this.mood) return
+  setExpression(mood: Expression) {
+    if (mood === this.shown) return
+    this.shown = mood
     this.mood = mood
-    this.redrawFace(0)
+    this.mouths.forEach((m, k) => { m.visible = k === mood })
+    const ko = mood === 'ko'
+    this.koMarks.visible = ko
+    this.eyes.forEach((e) => { e.visible = !ko })
+    // sourcils : froncés (grognon), levés (surpris / content)
+    this.brows.forEach((b, i) => {
+      const s = i === 0 ? -1 : 1
+      const tilt = mood === 'grumpy' ? -.38 : mood === 'surprised' ? .15 : mood === 'smile' ? .08 : 0
+      b.rotation.z = s * tilt
+      b.position.y = HEAD_C.y + .066 + (mood === 'surprised' ? .016 : mood === 'grumpy' ? -.006 : 0)
+    })
   }
 
   setAlive(alive: boolean) {
     if (alive === this.alive) return
     this.alive = alive
-    this.body.color.set(alive ? '#ffffff' : '#777777')
-    this.setExpression(alive ? this.spec.face.defaultExpression : 'ko')
+    this.bodyMat.color.set(alive ? '#ffffff' : '#8a8a8a')
+    this.setExpression(alive ? this.def.mood : 'ko')
   }
 
-  /** Per-frame: blink + smoothed head look (neck 40 % / head 60 %). */
+  /** Expression par défaut du personnage (après un sourire ou une grimace). */
+  get defaultExpression() { return this.def.mood }
+
+  /**
+   * Cartes tenues : disposées en éventail dans la main droite. En manche à une carte (`blind`),
+   * la carte est tenue retournée à côté du visage, plus grande, pour que les autres la lisent.
+   */
+  holdCards(cards: CardObject[], blind: boolean, dt: number, active: boolean, t: number) {
+    const n = cards.length
+    this.fan.visible = n > 0
+    this.restRight.visible = n === 0
+    const k = damp(9, dt)
+    cards.forEach((card, i) => {
+      if (card.parent !== this.fan) this.fan.attach(card)
+      const slot = fanSlot(i, n)
+      card.position.x += (slot.position[0] - card.position.x) * k
+      card.position.y += (slot.position[1] - card.position.y) * k
+      card.position.z += (slot.position[2] - card.position.z) * k
+      const s = blind ? 1.6 : 1
+      card.scale.x += (s - card.scale.x) * k; card.scale.y += (s - card.scale.y) * k; card.scale.z += (s - card.scale.z) * k
+      card.rotation.x += (slot.rotation[0] - card.rotation.x) * k
+      card.rotation.y += (slot.rotation[1] - card.rotation.y) * k
+      card.rotation.z += ((blind ? Math.PI : 0) - card.rotation.z) * k
+    })
+    const bob = Math.sin(t * 1.3 + this.phase) * .004
+    const lift = active && !blind ? .03 : 0
+    const want = blind ? { x: .2, y: .3, z: -.2, rx: 1.45, ry: -.1 } : { x: .13, y: .1 + lift, z: -.27, rx: 1.2 - (active ? .1 : 0), ry: -.25 }
+    this.fan.position.x += (want.x - this.fan.position.x) * k
+    this.fan.position.y += (want.y + bob - this.fan.position.y) * k
+    this.fan.position.z += (want.z - this.fan.position.z) * k
+    this.fan.rotation.x += (want.rx - this.fan.rotation.x) * k
+    this.fan.rotation.y += (want.ry - this.fan.rotation.y) * k
+  }
+
+  /** Par image : clignement, regard lissé, bras. */
   update(dt: number, now = performance.now()) {
-    if (this.alive && this.mood !== 'surprised' && this.mood !== 'ko') {
-      const elapsed = now - this.blinkAt
-      if (elapsed >= 0 && elapsed < BLINK_MS) this.redrawFace(blinkLid(elapsed))
-      else if (elapsed >= BLINK_MS) { this.redrawFace(0); this.blinkAt = now + nextBlinkDelay() }
+    // clignement (paupières : l'œil s'écrase verticalement)
+    let lid = 1
+    if (this.alive && this.mood !== 'surprised') {
+      const e = now - this.blinkAt
+      if (e >= 0 && e < 140) lid = .12 + Math.abs(e / 70 - 1) * .88
+      else if (e >= 140) this.blinkAt = now + 2200 + Math.random() * 3800
     }
-    const w = 1 - Math.exp(-this.lookSpeed * Math.min(dt, .05))
-    this.look.yaw += (this.target.yaw - this.look.yaw) * w
-    this.look.pitch += (this.target.pitch - this.look.pitch) * w
-    const s = this.look
-    this.rig.byName.neck.rotation.set(s.pitch * CHANNEL.neck, s.yaw * CHANNEL.neck, 0)
-    this.rig.byName.head.rotation.set(s.pitch * CHANNEL.head, s.yaw * CHANNEL.head, 0)
+    const lidOpen = this.mood === 'grumpy' ? .62 : this.mood === 'surprised' ? 1.12 : 1
+    this.eyes.forEach((eye) => { eye.scale.y = lid * lidOpen })
+
+    const k = damp(this.lookSpeed, Math.min(dt, .05))
+    this.look.yaw += (this.target.yaw - this.look.yaw) * k
+    this.look.pitch += (this.target.pitch - this.look.pitch) * k
+    const yaw = Math.max(-HEAD_LIMITS.yaw, Math.min(HEAD_LIMITS.yaw, this.look.yaw))
+    const pitch = Math.max(-HEAD_LIMITS.pitchDown, Math.min(HEAD_LIMITS.pitchUp, this.look.pitch))
+    this.neck.rotation.set(pitch * .4, yaw * .4, 0)
+    this.head.rotation.set(pitch * .6, yaw * .6, 0)
+    // les pupilles anticipent un peu le mouvement de la tête
+    const px = (this.target.yaw - this.look.yaw) * -.02, py = (this.target.pitch - this.look.pitch) * .02
+    this.pupils.forEach((p) => { p.position.x = Math.max(-.008, Math.min(.008, px)); p.position.y = Math.max(-.006, Math.min(.006, py)) })
+
+    this.root.updateMatrixWorld()
+    this.solveArm(this.arms[0]!, this.wristOf(this.restHand))
+    this.solveArm(this.arms[1]!, this.wristOf(this.fan.visible ? this.gripHand : this.restRight))
   }
 
-  get shoulders() { return this.spec.bodyScale.shoulders }
+  private readonly tmp = { a: new Vector3(), b: new Vector3(), d: new Vector3(), e: new Vector3(), pole: new Vector3(), q: new Quaternion(), up: new Vector3(0, 1, 0) }
+
+  /** Poignet d'une main, dans le repère du personnage. */
+  private wristOf(hand: Mesh) {
+    return this.root.worldToLocal(hand.getWorldPosition(new Vector3()))
+  }
+
+  /** IK à deux os : place le coude (vers l'extérieur et le bas), puis oriente bras et avant-bras. */
+  private solveArm(arm: { upper: Mesh; fore: Mesh; shoulder: Vector3; side: -1 | 1 }, wrist: Vector3) {
+    const { d, e, pole, q, up } = this.tmp
+    const s = arm.shoulder
+    d.subVectors(wrist, s)
+    const dist = Math.min(d.length(), UPPER_ARM + FOREARM - .002)
+    d.normalize()
+    const a = (UPPER_ARM * UPPER_ARM - FOREARM * FOREARM + dist * dist) / (2 * dist)
+    const h = Math.sqrt(Math.max(0, UPPER_ARM * UPPER_ARM - a * a))
+    // direction du coude : vers l'extérieur et le bas, orthogonale au segment épaule → poignet
+    pole.set(arm.side * .8, -1, .35)
+    pole.addScaledVector(d, -pole.dot(d)).normalize()
+    e.copy(s).addScaledVector(d, a).addScaledVector(pole, h)
+    arm.upper.position.copy(s)
+    arm.upper.quaternion.copy(q.setFromUnitVectors(up, this.tmp.a.subVectors(e, s).normalize()))
+    arm.fore.position.copy(e)
+    arm.fore.quaternion.copy(q.setFromUnitVectors(up, this.tmp.b.subVectors(wrist, e).normalize()))
+  }
+
+  /** Libère les matériaux propres à ce personnage (les géométries partagées sont libérées avec la scène). */
+  dispose() {
+    this.bodyMat.dispose()
+  }
+}
+
+/** Assombrit (k < 1) ou éclaircit (k > 1) une couleur hexadécimale. */
+function shade(hex: string, k: number) {
+  const n = parseInt(hex.slice(1), 16)
+  const ch = (s: number) => Math.max(0, Math.min(255, Math.round(((n >> s) & 255) * k)))
+  return `#${((ch(16) << 16) | (ch(8) << 8) | ch(0)).toString(16).padStart(6, '0')}`
 }

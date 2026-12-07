@@ -1,119 +1,123 @@
 /**
- * First-person hands adapted from Secret Table — `prototype/HandRig.tsx` + `prototype/rig.ts`
- * (https://github.com/mertertek/secret-table-game, CC BY-NC-SA 4.0).
- * Kept: rest poses, held fan transform, "the hand carries the card" (`handFromCard`),
- * left hand fan grip, right hand pinching the hovered card. Removed: envelope, ballot,
- * gun and gesture layers. The rig lives in world space in front of the local seat.
+ * Vue à la première personne du joueur local : ses deux avant-bras, la main gauche qui tient
+ * l'éventail de cartes (ou se pose sur la table) et la main droite au repos.
+ * Tout est exprimé dans le repère de la scène, devant la chaise locale (côté +Z).
  */
-import { Euler, Group, Mesh, MeshBasicMaterial, PlaneGeometry, Quaternion } from 'three'
-import { fanGrip, handFromCard, slerpRotation } from './vendor/secret-table/prototype/grip'
-import type { HandPose, Transform, Vec3 } from './vendor/secret-table/prototype/model'
-import type { SkinId } from './vendor/secret-table/characters/spec'
-import { SkinnedHand } from './hands'
-import { fanCardN } from './fan'
+import { CylinderGeometry, Euler, Group, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, PlaneGeometry, Quaternion, Vector3 } from 'three'
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
+import { handGeometry, handMaterial, gripTransform, type Side } from './hand'
+import { FAN_LIFT, fanSlot } from './fan'
 import { CARD, type CardObject } from './cards'
+import { SKINS, type SkinId } from './characters'
+import { damp, lerp, type Transform } from './math'
+import { paint, taperedCapsule } from './shapes'
 
-/* Plan invisible servant de cible de survol, figé à la position « au repos » de chaque carte
- * (sans le soulèvement) : évite que la carte survolée se dérobe sous le curseur. */
+/** Éventail levé (notre tour) et abaissé (on laisse voir le pli au centre). */
+export const HELD_FAN: Transform = { position: [0, .3, 1.24], rotation: [1.15, 0, 0] }
+export const LOW_FAN: Transform = { position: [0, .12, 1.42], rotation: [.6, 0, 0] }
+/** Mains posées sur la table quand elles ne tiennent rien. */
+const REST: Record<Side, Transform> = {
+  [-1]: { position: [-.4, .055, 1.5], rotation: [0, -.2, 0] },
+  [1]: { position: [.4, .055, 1.5], rotation: [0, .2, 0] },
+}
+/** Coudes (sous la caméra, un peu en arrière) */
+const ELBOW: Record<Side, Vector3> = { [-1]: new Vector3(-.36, -.1, 1.98), [1]: new Vector3(.36, -.1, 1.98) }
+const CUFF = '#ece2cc'
+
+/* Cible de survol invisible, figée à la place « au repos » de chaque carte : la carte survolée
+ * peut se soulever sans se dérober sous le curseur. */
 const HIT_GEO = new PlaneGeometry(CARD.w, CARD.h)
 const HIT_MAT = new MeshBasicMaterial({ visible: false })
 
-const hand = (position: Vec3, rotation: Vec3 = [0, 0, 0], grip: HandPose['grip'] = 'rest'): HandPose => ({ position, rotation, grip })
-export const restLeft = hand([-.44, .098, 1.38], [.05, -.09, -.08])
-export const restRight = hand([.44, .098, 1.38], [.05, .09, .08])
-export const heldFan: Transform = { position: [0, .29, 1.22], rotation: [1.18, 0, 0] }
-/** Lowered fan while waiting: keeps the trick in the middle of the table visible. */
-export const lowFan: Transform = { position: [0, .13, 1.40], rotation: [.62, 0, 0] }
-const LIFT = .065
-
-/** Smoothly follows a target pose; grip changes go through the pose blend of Secret Table. */
-class HandFollower {
-  current: HandPose
-  private from: HandPose['grip']
-  private t = 1
-  constructor(start: HandPose) { this.current = start; this.from = start.grip }
-  step(target: HandPose, dt: number, speed = 9): HandPose {
-    const k = 1 - Math.exp(-dt * speed)
-    const c = this.current
-    const position: Vec3 = [
-      c.position[0] + (target.position[0] - c.position[0]) * k,
-      c.position[1] + (target.position[1] - c.position[1]) * k,
-      c.position[2] + (target.position[2] - c.position[2]) * k,
-    ]
-    const rotation = slerpRotation(c.rotation, target.rotation, k)
-    if (target.grip !== (this.t < 1 ? c.blend?.to : c.grip)) {
-      // new grip target → start a blend from the grip we currently show
-      this.from = this.t < 1 && c.blend && this.t >= .5 ? c.blend.to : c.grip
-      this.t = 0
-    }
-    let next: HandPose
-    if (this.t < 1 && this.from !== target.grip) {
-      this.t = Math.min(1, this.t + dt * 4)
-      next = { position, rotation, grip: this.from, blend: { to: target.grip, t: this.t } }
-      if (this.t >= 1) next = { position, rotation, grip: target.grip }
-    } else {
-      this.t = 1
-      next = { position, rotation, grip: target.grip }
-    }
-    this.current = next
-    return next
+class Forearm {
+  readonly mesh: Mesh
+  private readonly q = new Quaternion()
+  private readonly dir = new Vector3()
+  constructor(coat: string) {
+    const L = 1
+    // manche (longueur unitaire, étirée selon la distance coude → poignet) + revers de chemise au bout
+    const sleeve = paint(taperedCapsule(.05, .043, L, 16, 4).toNonIndexed(), coat)
+    const cuff = paint(new CylinderGeometry(.049, .051, .07, 18, 1, true).translate(0, L - .015, 0).toNonIndexed(), CUFF)
+    sleeve.deleteAttribute('uv'); cuff.deleteAttribute('uv')
+    this.mesh = new Mesh(mergeGeometries([sleeve, cuff])!, new MeshStandardMaterial({ vertexColors: true, roughness: .82 }))
+    this.mesh.castShadow = true
+    this.mesh.frustumCulled = false
+  }
+  /** Étire l'avant-bras du coude jusqu'au poignet (le revers s'arrête juste avant la main). */
+  set(elbow: Vector3, wrist: Vector3) {
+    this.dir.subVectors(wrist, elbow)
+    const len = Math.max(.05, this.dir.length() - .03)
+    this.mesh.position.copy(elbow)
+    this.mesh.quaternion.copy(this.q.setFromUnitVectors(new Vector3(0, 1, 0), this.dir.normalize()))
+    this.mesh.scale.set(1, len, 1)
   }
 }
 
 export class FirstPersonRig {
   readonly root = new Group()
-  /** Cards held by the local player are children of this group (placed at `heldFan`). */
+  /** Cartes tenues par le joueur local (enfants de ce groupe). */
   readonly fan = new Group()
-  /** Cibles de survol figées au repos (une par carte), pour un survol stable. */
+  /** Cibles de survol figées au repos (une par carte). */
   readonly hitProxies: Mesh[] = []
-  private readonly left: SkinnedHand
-  private readonly right: SkinnedHand
-  private readonly leftF = new HandFollower(restLeft)
-  private readonly rightF = new HandFollower(restRight)
+  private readonly hands: Record<Side, Mesh>
+  private readonly arms: Record<Side, Forearm>
   private readonly lifts = new Map<string, number>()
+  private readonly grip = gripTransform(-1)
+  private raise = 1
+  private holding = false
+  private readonly skinHex: string
+  private readonly t = { m: new Matrix4(), p: new Vector3(), q: new Quaternion(), s: new Vector3(), e: new Euler(), wrist: new Vector3() }
 
-  constructor(skin: SkinId, coat?: string) {
-    this.left = new SkinnedHand(-1, skin, coat)
-    this.right = new SkinnedHand(1, skin, coat)
-    this.fan.position.set(...heldFan.position)
-    this.fan.rotation.set(...heldFan.rotation)
+  constructor(skin: SkinId, coat = '#3b2a22') {
+    this.skinHex = SKINS[skin].base
+    this.hands = { [-1]: new Mesh(handGeometry('rest', this.skinHex, -1), handMaterial), [1]: new Mesh(handGeometry('rest', this.skinHex, 1), handMaterial) }
+    this.arms = { [-1]: new Forearm(coat), [1]: new Forearm(coat) }
+    for (const side of [-1, 1] as Side[]) {
+      const h = this.hands[side]
+      h.castShadow = true
+      h.position.set(...REST[side].position)
+      h.rotation.set(...REST[side].rotation)
+      this.root.add(h, this.arms[side].mesh)
+    }
+    this.fan.position.set(...HELD_FAN.position)
+    this.fan.rotation.set(...HELD_FAN.rotation)
     this.root.name = 'FirstPersonRig'
-    this.root.add(this.left.root, this.right.root, this.fan)
+    this.root.add(this.fan)
   }
 
   /**
-   * @param cards   local hand, in order
-   * @param hovered card under the pointer (only when it's our turn to play)
-   * @param blind   1-card round: we hold our card facing the others
+   * @param cards   main locale, dans l'ordre
+   * @param hovered carte sous le pointeur (seulement quand on peut jouer)
+   * @param blind   manche à 1 carte : on tient sa carte face aux autres
+   * @param raised  1 = éventail levé, 0 = abaissé (continu)
    */
-  private raise = 0
-
-  update(cards: CardObject[], hovered: CardObject | null, blind: boolean, dt: number, raised: number = 1) {
+  update(cards: CardObject[], hovered: CardObject | null, blind: boolean, dt: number, raised = 1) {
     const n = cards.length
-    const k = 1 - Math.exp(-dt * 10)
-    // `raised` est continu : 1 = éventail levé (heldFan), 0 = abaissé (lowFan, laisse voir le pli)
-    this.raise += (raised - this.raise) * (1 - Math.exp(-dt * 5))
+    const k = damp(10, dt)
+    this.raise += (raised - this.raise) * damp(5, dt)
     const r = this.raise
-    const fanT: Transform = {
-      position: [0, lowFan.position[1] + (heldFan.position[1] - lowFan.position[1]) * r, lowFan.position[2] + (heldFan.position[2] - lowFan.position[2]) * r],
-      rotation: [lowFan.rotation[0] + (heldFan.rotation[0] - lowFan.rotation[0]) * r, 0, 0],
-    }
-    this.fan.position.set(...fanT.position)
-    this.fan.rotation.set(...fanT.rotation)
+    this.fan.position.set(
+      0,
+      lerp(LOW_FAN.position[1], HELD_FAN.position[1], r),
+      lerp(LOW_FAN.position[2], HELD_FAN.position[2], r),
+    )
+    this.fan.rotation.set(lerp(LOW_FAN.rotation[0], HELD_FAN.rotation[0], r), 0, 0)
+
     cards.forEach((card, i) => {
       if (card.parent !== this.fan) this.fan.attach(card)
-      const want = card === hovered ? LIFT : 0
-      const lift = (this.lifts.get(card.userData.id) ?? 0) + (want - (this.lifts.get(card.userData.id) ?? 0)) * k
-      this.lifts.set(card.userData.id, lift)
-      const t = fanCardN(i, n, lift)
-      card.position.x += (t.position[0] - card.position.x) * k
-      card.position.y += (t.position[1] - card.position.y) * k
-      card.position.z += (t.position[2] - card.position.z) * k
+      const id = card.userData.id
+      const prev = this.lifts.get(id) ?? 0
+      const lift = prev + ((card === hovered ? FAN_LIFT : 0) - prev) * k
+      this.lifts.set(id, lift)
+      const slot = fanSlot(i, n, lift)
+      card.position.x += (slot.position[0] - card.position.x) * k
+      card.position.y += (slot.position[1] - card.position.y) * k
+      card.position.z += (slot.position[2] - card.position.z) * k
       card.scale.x += (1 - card.scale.x) * k; card.scale.y += (1 - card.scale.y) * k; card.scale.z += (1 - card.scale.z) * k
-      tmpQ.setFromEuler(tmpE.set(t.rotation[0], t.rotation[1], blind ? Math.PI : 0))
-      card.quaternion.slerp(tmpQ, k)
+      this.t.q.setFromEuler(this.t.e.set(slot.rotation[0], slot.rotation[1], blind ? Math.PI : 0))
+      card.quaternion.slerp(this.t.q, k)
     })
-    // Cibles de survol : au repos (lift = 0), figées sous le curseur quelle que soit l'animation
+
     while (this.hitProxies.length < n) {
       const m = new Mesh(HIT_GEO, HIT_MAT)
       m.rotation.order = 'YXZ'
@@ -123,17 +127,32 @@ export class FirstPersonRig {
     this.hitProxies.forEach((m, i) => {
       m.visible = i < n
       if (i >= n) { m.userData.cardId = undefined; return }
-      const rest = fanCardN(i, n, 0)
-      m.position.set(rest.position[0], rest.position[1], rest.position[2])
+      const rest = fanSlot(i, n, 0)
+      m.position.set(...rest.position)
       m.rotation.set(-Math.PI / 2, rest.rotation[1], 0)
       m.userData.cardId = cards[i]!.userData.id
     })
-    const leftTarget = n > 0 ? handFromCard(fanT, -1, fanGrip(n)) : restLeft
-    // La main droite reste au repos : elle ne vient plus « pincer » la carte survolée (elle la masquait)
-    this.left.apply(this.leftF.step(leftTarget, dt, 14))
-    this.right.apply(this.rightF.step(restRight, dt, 7))
+
+    // main gauche : vient tenir l'éventail dès qu'il y a des cartes, sinon se repose sur la table
+    const holding = n > 0
+    if (holding !== this.holding) {
+      this.holding = holding
+      this.hands[-1].geometry = handGeometry(holding ? 'hold' : 'rest', this.skinHex, -1)
+    }
+    const left = this.hands[-1]
+    const { m, p, q, s } = this.t
+    if (holding) {
+      this.fan.updateMatrixWorld()
+      m.compose(this.grip.position, this.grip.quaternion, s.set(1, 1, 1)).premultiply(this.fan.matrixWorld)
+      m.decompose(p, q, s)
+    } else {
+      p.set(...REST[-1].position)
+      q.setFromEuler(this.t.e.set(...REST[-1].rotation))
+    }
+    const kh = damp(14, dt)
+    left.position.lerp(p, kh)
+    left.quaternion.slerp(q, kh)
+
+    for (const side of [-1, 1] as Side[]) this.arms[side].set(ELBOW[side], this.hands[side].position)
   }
 }
-
-const tmpQ = new Quaternion()
-const tmpE = new Euler()

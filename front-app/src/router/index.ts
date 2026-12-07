@@ -59,6 +59,13 @@ const router = createRouter({
 
     // ---- Routes propres à chaque jeu (table de jeu…) : src/modules/<jeu>/index.ts ----
     ...gameRoutes,
+
+    // ---- Dev uniquement : banc d'essai 3D (partie figée, sans serveur) et partie avec bots ----
+    ...(import.meta.env.DEV ? [
+      { path: '/dev/3d', component: () => import('@/dev/Preview3D.vue') },
+      // vraie partie « moi + bots » (IA du serveur) : /dev/partie?bots=3
+      { path: '/dev/partie', component: () => import('@/dev/DevBotGame.vue') },
+    ] : []),
   ],
 })
 

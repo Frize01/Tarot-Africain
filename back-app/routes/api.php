@@ -56,6 +56,11 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/rooms/{room}/resume', [RoomController::class, 'resume']);
     Route::get('/me/games/{game:slug}/running', [RoomController::class, 'myRunningGames']);
     // Bilan de fin de partie (tous les jeux)
+    // DEV UNIQUEMENT : partie « moi + bots » pour tester la table (cf. Dev\BotGameController)
+    if (app()->isLocal()) {
+        Route::post('/dev/bot-game', \App\Http\Controllers\Dev\BotGameController::class);
+    }
+
     Route::get('/rooms/{room}/summary', [RoomController::class, 'summary']);
     // ancienne adresse (front pas encore rechargé après un déploiement) — à retirer
     Route::post('/rooms/{room}/dealer', [RoomController::class, 'initGame']);

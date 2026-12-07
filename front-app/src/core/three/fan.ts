@@ -1,23 +1,36 @@
 /**
- * Fan layout adapted from Secret Table — `prototype/grip.ts` `fanCard`
- * (https://github.com/mertertek/secret-table-game, CC BY-NC-SA 4.0).
- * Extended to 4–5 cards (Tarot Africain deals up to 5) by tightening the spread.
+ * Disposition des cartes tenues en éventail (repère de l'éventail : cartes à plat, face +Y,
+ * haut vers −Z). Les cartes pivotent autour d'un point situé sous leur bord bas, comme
+ * lorsqu'on les tient entre le pouce et l'index.
  */
-import { FAN_PIVOT } from './vendor/secret-table/prototype/grip'
-import type { Transform } from './vendor/secret-table/prototype/model'
+import type { Transform } from './math'
 
-export function fanCardN(index: number, count: number, lift = 0): Transform {
-  const k = count > 3 ? 2 / (count - 1) : 1
+/** Distance entre le pivot (la prise) et le centre des cartes. */
+const PIVOT = .2
+/** Écart angulaire entre deux cartes voisines (rad) et ouverture maximale de l'éventail. */
+const STEP = .26
+const MAX_SPREAD = .95
+/** Soulèvement maximal d'une carte survolée (m). */
+export const FAN_LIFT = .065
+
+/**
+ * Place la carte `index` d'un éventail de `count` cartes.
+ * @param lift soulèvement de la carte (0 = au repos, FAN_LIFT = carte survolée sortie de l'éventail)
+ */
+export function fanSlot(index: number, count: number, lift = 0): Transform {
+  const step = count > 1 ? Math.min(STEP, MAX_SPREAD / (count - 1)) : 0
   const slot = index - (count - 1) / 2
-  const raised = Math.min(1, lift / .065)
-  const angle = slot * -.80 * k * (1 - raised)
-  const cos = Math.cos(angle), sin = Math.sin(angle)
+  const raised = Math.min(1, lift / FAN_LIFT)
+  // la carte survolée se redresse un peu et sort de l'éventail dans son propre axe
+  const angle = -slot * step * (1 - .35 * raised)
+  const out = PIVOT + lift * 1.3
   return {
     position: [
-      FAN_PIVOT.x - (FAN_PIVOT.x * cos + FAN_PIVOT.z * sin) + slot * (.021 * k * (1 - raised) + .13 * raised),
-      slot * .004 + lift * .45,
-      FAN_PIVOT.z - (-FAN_PIVOT.x * sin + FAN_PIVOT.z * cos) - lift * 1.4,
+      Math.sin(angle) * -out,
+      slot * .0045 + lift * .4,
+      PIVOT - Math.cos(angle) * out,
     ],
     rotation: [0, angle, 0],
   }
 }
+
