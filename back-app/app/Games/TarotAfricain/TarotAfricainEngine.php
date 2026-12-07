@@ -3,7 +3,7 @@
 namespace App\Games\TarotAfricain;
 
 use App\Game\Contracts\GameEngine;
-use App\Game\Events\{GameOver, PlayerAbandoned, PlayerPresenceChanged};
+use App\Game\Events\{GameOver, GamePaused, PlayerAbandoned, PlayerPresenceChanged};
 use App\Game\Support\{GameLock, GameResults, GameStateStore, Presence, RoomPlayers, TurnTimer};
 use App\Games\TarotAfricain\Events\{
     AllPlayersAnnounced, BlindRevealed, CardPlayed, CardsDealt, DealerSet,
@@ -74,9 +74,20 @@ class TarotAfricainEngine implements GameEngine
     // =========================================================================
 
     /** Démarre le tour du joueur courant (minuteur commun, cf. TurnTimer). */
-    private function startTurn(string $roomId, array $state, int $delaySeconds = 0): void
+    private function startTurn(string $roomId, array $state, int $delaySeconds = 0, ?int $maxMs = null): void
     {
-        $this->timer->start($roomId, $state, $this->currentPlayerId($roomId, $state), $delaySeconds);
+        $this->timer->start($roomId, $state, $this->currentPlayerId($roomId, $state), $delaySeconds, $maxMs);
+    }
+
+    /** Partie en pause (cf. pause) : plus aucune action de jeu jusqu'à la reprise. */
+    private function isPaused(?array $state): bool
+    {
+        return !empty($state['paused']);
+    }
+
+    private function abortIfPaused(array $state): void
+    {
+        abort_if($this->isPaused($state), 409, "La partie est en pause : attends que l'hôte la reprenne.");
     }
 
     /** Id du joueur à l'index courant (mêmes index que RoomPlayers::ordered : tri par position). */
@@ -94,6 +105,9 @@ class TarotAfricainEngine implements GameEngine
         try {
             $this->lock->run($roomId, function () use ($roomId, $playerId) {
                 $state = $this->store->cached($roomId);
+                if ($this->isPaused($state)) {
+                    return; // le minuteur est gelé : la reprise tiendra compte de l'absence
+                }
 
                 if (($state['phase'] ?? null) === 'scoring' && RoomPlayers::hostId($roomId) === $playerId) {
                     $this->scheduleNextRound($roomId, $state, config('game.away_turn_seconds', 5));
@@ -224,6 +238,8 @@ class TarotAfricainEngine implements GameEngine
             'serverNow'          => now()->getTimestampMs(),
             // arrêt voté : la manche en cours est la dernière
             'stopRequested'      => !empty($state['stopRequested']),
+            // pause décidée par l'hôte (ms, horloge serveur), null si la partie tourne
+            'pausedAt'           => $state['paused']['at'] ?? null,
         ];
     }
 
@@ -467,6 +483,7 @@ class TarotAfricainEngine implements GameEngine
         $room    = Room::with('players')->findOrFail($roomId);
         $players = RoomPlayers::ordered($room);
         $state   = $this->store->get($roomId);
+        $this->abortIfPaused($state);
 
         if (($state['phase'] ?? null) !== 'announcing') {
             abort(400, "Ce n'est pas le moment d'annoncer.");
@@ -531,6 +548,7 @@ class TarotAfricainEngine implements GameEngine
         $room    = Room::with('players')->findOrFail($roomId);
         $players = RoomPlayers::ordered($room);
         $state   = $this->store->get($roomId);
+        $this->abortIfPaused($state);
 
         // manche à 1 carte : après la révélation, le propriétaire de l'Excuse donne sa valeur
         if (($state['phase'] ?? null) === 'excuse') {
@@ -715,7 +733,7 @@ class TarotAfricainEngine implements GameEngine
         // résultats, bilan (relu tel quel par l'écran de fin : GET /rooms/{id}/summary), compteurs et succès
         $this->results->record($roomId, $rankings, TarotSummary::build($state, $players, $rankings, $reason));
         $this->store->forget($roomId);
-        Room::whereKey($roomId)->update(['status' => 'finished']);
+        Room::whereKey($roomId)->update(['status' => 'finished', 'paused_at' => null]);
 
         broadcast(new GameOver($roomId, $winnerIds[0] ?? null, $survivors, $winnerIds, $reason));
     }
@@ -784,7 +802,7 @@ class TarotAfricainEngine implements GameEngine
             }
 
             // c'est à lui de jouer : son tour passe tout de suite en version IA rapide
-            if ($inRound && $this->currentPlayerId($roomId, $state) === $playerId) {
+            if ($inRound && !$this->isPaused($state) && $this->currentPlayerId($roomId, $state) === $playerId) {
                 $this->startTurn($roomId, $state);
             }
         });
@@ -820,6 +838,67 @@ class TarotAfricainEngine implements GameEngine
             }
 
             $this->finishGame($roomId, $state, $players, 'stopped');
+        });
+    }
+
+    // =========================================================================
+    // Pause / reprise par l'hôte (cf. RoomController::pause)
+    // =========================================================================
+
+    /**
+     * Gèle la partie : le minuteur du tour (ou le lancement auto de la manche suivante) est
+     * suspendu et son temps restant gardé dans $state['paused'] ; l'état est recopié en base
+     * pour survivre à une longue pause (le cache expire au bout d'une heure).
+     */
+    public function pause(string $roomId): void
+    {
+        $this->lock->run($roomId, function () use ($roomId) {
+            abort_unless($this->store->exists($roomId), 409, "La partie n'est pas en cours.");
+            $state = $this->store->get($roomId);
+            abort_if($this->isPaused($state), 409, 'La partie est déjà en pause.');
+            // la distribution dure moins d'une seconde : on ne coupe pas au milieu
+            abort_if(($state['phase'] ?? null) === 'dealing', 409, 'Distribution en cours, réessaie dans un instant.');
+
+            $now       = now()->getTimestampMs();
+            $remaining = null;
+            if (in_array($state['phase'] ?? null, self::TURN_PHASES, true)) {
+                [$state, $remaining] = $this->timer->freeze($state);
+            } elseif (($state['phase'] ?? null) === 'scoring' && isset($state['nextRoundAt'])) {
+                $remaining = max(0, $state['nextRoundAt'] - $now);
+                unset($state['nextRoundAt']); // NextRoundTimeout déjà programmé : sans effet
+            }
+
+            $state['paused'] = ['at' => $now, 'remainingMs' => $remaining];
+            $this->store->persist($roomId, $state);
+            $this->log($roomId, 'system', 'paused', ['phase' => $state['phase'], 'remainingMs' => $remaining]);
+
+            broadcast(new GamePaused($roomId, true, $now));
+        });
+    }
+
+    public function resume(string $roomId): void
+    {
+        $this->lock->run($roomId, function () use ($roomId) {
+            abort_unless($this->store->exists($roomId), 409, "La partie n'est pas en cours.");
+            $state = $this->store->get($roomId);
+            abort_unless($this->isPaused($state), 409, "La partie n'est pas en pause.");
+
+            $remaining = $state['paused']['remainingMs'] ?? null;
+            $pausedMs  = now()->getTimestampMs() - ($state['paused']['at'] ?? 0);
+            unset($state['paused']);
+            $this->store->persist($roomId, $state);
+            $this->log($roomId, 'system', 'resumed', ['pausedMs' => $pausedMs]);
+
+            broadcast(new GamePaused($roomId, false));
+
+            $minMs = config('game.resume_min_seconds', 5) * 1000;
+            if (in_array($state['phase'] ?? null, self::TURN_PHASES, true)) {
+                // le temps restant est rendu (au moins quelques secondes pour se remettre dans la partie) ;
+                // un joueur absent garde son délai court : l'IA joue pour lui
+                $this->startTurn($roomId, $state, 0, max($minMs, $remaining ?? 0));
+            } elseif (($state['phase'] ?? null) === 'scoring') {
+                $this->scheduleNextRound($roomId, $state, (int) ceil(max($minMs, $remaining ?? 0) / 1000));
+            }
         });
     }
 
@@ -876,6 +955,10 @@ class TarotAfricainEngine implements GameEngine
 
             if (($state['phase'] ?? null) !== 'scoring' || ($state['round'] ?? null) !== $round) {
                 return; // déjà relancée
+            }
+            if ($this->isPaused($state)) {
+                abort_unless($auto, 409, "La partie est en pause : reprends-la d'abord.");
+                return;
             }
             if ($auto && now()->getTimestampMs() < ($state['nextRoundAt'] ?? PHP_INT_MAX)) {
                 return; // pas encore l'heure (ex. file « sync » en test)

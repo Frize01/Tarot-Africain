@@ -50,6 +50,10 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/rooms/{room}/abandon', [RoomController::class, 'abandon']);
     Route::post('/rooms/{room}/votes', [RoomController::class, 'startVote']);
     Route::post('/rooms/{room}/votes/current', [RoomController::class, 'castVote']);
+    // Pause / reprise par l'hôte, et parties en cours du joueur (fiche du jeu)
+    Route::post('/rooms/{room}/pause', [RoomController::class, 'pause']);
+    Route::post('/rooms/{room}/resume', [RoomController::class, 'resume']);
+    Route::get('/me/games/{game:slug}/running', [RoomController::class, 'myRunningGames']);
     // Bilan de fin de partie (tous les jeux)
     Route::get('/rooms/{room}/summary', [RoomController::class, 'summary']);
     // ancienne adresse (front pas encore rechargé après un déploiement) — à retirer

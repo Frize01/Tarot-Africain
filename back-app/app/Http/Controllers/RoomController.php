@@ -331,4 +331,58 @@ class RoomController extends Controller
 
         return response()->json(['vote' => $this->votes->cast($room, (string) $request->user()->id, $data['yes'])]);
     }
+
+    /* -----------------------------------------------------------------------
+     | Pause (hôte uniquement) : la partie est gelée et reste reprenable, même si
+     | tout le monde quitte, pendant config('game.pause_max_days') jours.
+     * --------------------------------------------------------------------- */
+
+    public function pause(Request $request, Room $room)
+    {
+        $this->assertHostOfRunningGame($request, $room);
+
+        $this->games->forRoom($room)->pause($room->id);
+        $room->update(['paused_at' => now()]);
+
+        return response()->json(['message' => 'Partie en pause.']);
+    }
+
+    public function resume(Request $request, Room $room)
+    {
+        $this->assertHostOfRunningGame($request, $room);
+
+        $this->games->forRoom($room)->resume($room->id);
+        $room->update(['paused_at' => null]);
+
+        return response()->json(['message' => 'Partie reprise.']);
+    }
+
+    private function assertHostOfRunningGame(Request $request, Room $room): void
+    {
+        abort_unless($room->isHost($request->user()->id), 403, "Seul l'hôte peut mettre la partie en pause ou la reprendre.");
+        abort_unless($room->status === RoomStatus::Starting, 409, "La partie n'est pas en cours.");
+    }
+
+    /**
+     * Parties en cours du joueur pour un jeu (fiche du jeu : « Reprendre ») : celles qu'il n'a pas
+     * abandonnées, en pause ou non. Visible depuis n'importe quel appareil.
+     */
+    public function myRunningGames(Request $request, Game $game)
+    {
+        $rooms = $request->user()->rooms()
+            ->where('game_id', $game->id)
+            ->where('status', RoomStatus::Starting)
+            ->wherePivotNull('abandoned_at')
+            ->with('players')
+            ->latest('rooms.updated_at')
+            ->get();
+
+        return response()->json($rooms->map(fn (Room $room) => [
+            'id'       => $room->id,
+            'code'     => $room->code,
+            'pausedAt' => $room->paused_at?->toIso8601String(),
+            'isHost'   => $room->isHost($request->user()->id),
+            'players'  => $room->players->sortBy(fn ($u) => $u->pivot->position)->pluck('firstname')->values(),
+        ])->values());
+    }
 }

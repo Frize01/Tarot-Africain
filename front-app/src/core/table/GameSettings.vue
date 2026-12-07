@@ -4,8 +4,8 @@
  * Au clic, il s'agrandit en panneau à onglets :
  *  - Préférences : affichage 2D / 3D, qualité 3D, son, vibrations (réglages du navigateur) ;
  *  - Partie      : code, infos fournies par le jeu (manche…), joueurs, et les actions :
- *      quitter (reprenable), proposer un vote (arrêter la partie, passer un absent en IA),
- *      abandonner (définitif).
+ *      mettre en pause / reprendre (hôte), quitter (reprenable), proposer un vote
+ *      (arrêter la partie, passer un absent en IA), abandonner (définitif).
  */
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import PlayerPreferences from '@/core/settings/PlayerPreferences.vue'
@@ -20,8 +20,24 @@ const props = defineProps<{
   votePending?: boolean
   /** l'arrêt est déjà voté : la partie s'arrête à la fin de la manche */
   stopScheduled?: boolean
+  /** le joueur local est l'hôte : il peut mettre la partie en pause */
+  canPause?: boolean
+  /** la partie est en pause */
+  paused?: boolean
 }>()
-const emit = defineEmits<{ quit: []; abandon: []; vote: [type: 'stop' | 'ai', target?: string] }>()
+const emit = defineEmits<{
+  quit: []; abandon: []; vote: [type: 'stop' | 'ai', target?: string]; pause: [paused: boolean]
+}>()
+
+const pauseHint = computed(() => props.paused
+  ? "Le joueur dont c'est le tour retrouve son temps"
+  : "Tout s'arrête, reprise quand tu veux (7 jours max)")
+
+/** Pause / reprise, puis on referme : l'écran de pause s'affiche par-dessus la table. */
+function togglePause() {
+  emit('pause', !props.paused)
+  close()
+}
 
 const open = ref(false)
 const tab = ref<'prefs' | 'partie'>('prefs')
@@ -138,6 +154,12 @@ function propose(type: 'stop' | 'ai', target?: string) {
             </div>
 
             <div class="gs-danger">
+              <!-- Pause (hôte) : tout est gelé, la partie reste reprenable même si tout le monde part -->
+              <button v-if="canPause" class="gs-btn wide" @click="togglePause">
+                {{ paused ? 'Reprendre la partie' : 'Mettre en pause' }}
+                <small>{{ pauseHint }}</small>
+              </button>
+
               <!-- Quitter : on sort, l'IA joue à notre place, partie reprenable depuis l'accueil -->
               <div v-if="confirming === 'quit'" class="gs-confirm" role="alertdialog" aria-label="Quitter la partie">
                 <p>L'IA jouera à ta place, tu pourras revenir depuis l'accueil.</p>

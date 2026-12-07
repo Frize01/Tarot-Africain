@@ -8,6 +8,7 @@ import { useRouter } from 'vue-router'
 
 import GameLeaderboard from './Leaderboard.vue'
 import RoomsAvailable from './RoomsAvailable.vue'
+import RunningGames from './RunningGames.vue'
 
 import DungeonSection from '@/components/DungeonSection.vue'
 import ReturnBtn from '@/components/ReturnBtn.vue'
@@ -181,6 +182,8 @@ onMounted(() => {
           <GameLeaderboard :data="leaderboard" />
         </aside>
       </div>
+
+      <RunningGames :slug="slug" class="mt-16" />
 
       <RoomsAvailable
         class="mt-16"

@@ -1,0 +1,87 @@
+<script setup lang="ts">
+/**
+ * Écran de pause, commun à tous les jeux : voile sur la table tant que l'hôte n'a pas repris.
+ * L'hôte reprend d'ici ; les autres attendent ou quittent (la partie est gardée, cf. back-app
+ * config('game.pause_max_days')). Sous le rouage et le vote, qui restent utilisables.
+ */
+import { computed } from 'vue'
+
+const props = defineProps<{
+  /** début de la pause (horloge client, ms) */
+  pausedAt: number
+  isHost: boolean
+  hostName: string
+  /** requête en cours (reprise) */
+  busy?: boolean
+}>()
+const emit = defineEmits<{ resume: []; quit: [] }>()
+
+const since = computed(() =>
+  new Date(props.pausedAt).toLocaleString('fr-FR', { weekday: 'long', hour: '2-digit', minute: '2-digit' }))
+</script>
+
+<template>
+  <div class="pause-veil" role="dialog" aria-modal="true" aria-labelledby="pause-title">
+    <div class="pause-card">
+      <svg class="pause-icon" viewBox="0 0 24 24" aria-hidden="true">
+        <rect x="6" y="5" width="4" height="14" rx="1.2" />
+        <rect x="14" y="5" width="4" height="14" rx="1.2" />
+      </svg>
+      <h2 id="pause-title" class="pause-title">Partie en pause</h2>
+      <p class="pause-sub">
+        {{ isHost ? 'Tu as mis la partie en pause' : `Mise en pause par ${hostName || "l'hôte"}` }}
+        <span class="pause-since">depuis {{ since }}</span>
+      </p>
+
+      <template v-if="isHost">
+        <p class="pause-hint">Les joueurs absents à la reprise seront joués par l'IA jusqu'à leur retour.</p>
+        <div class="pause-actions">
+          <button class="pause-btn primary" :disabled="busy" @click="emit('resume')">Reprendre la partie</button>
+          <button class="pause-btn" @click="emit('quit')">Quitter, reprendre plus tard</button>
+        </div>
+      </template>
+      <template v-else>
+        <p class="pause-hint">
+          En attente de l'hôte. Tu peux quitter : la partie t'attend
+          (bouton « Partie en cours » de l'accueil ou fiche du jeu).
+        </p>
+        <div class="pause-actions">
+          <button class="pause-btn" @click="emit('quit')">Quitter, revenir plus tard</button>
+        </div>
+      </template>
+    </div>
+  </div>
+</template>
+
+<style scoped>
+.pause-veil {
+  position: fixed; inset: 0; z-index: 50;
+  display: grid; place-items: center; padding: 16px;
+  background: rgba(8, 4, 3, 0.72);
+  backdrop-filter: blur(3px);
+  font-family: 'Poppins', 'Segoe UI', system-ui, sans-serif;
+  color: #fff4dc;
+}
+.pause-card {
+  width: min(420px, 100%);
+  padding: 22px 22px 18px; text-align: center;
+  background: linear-gradient(180deg, rgba(90, 22, 22, 0.96), rgba(60, 14, 14, 0.96));
+  border: 1.5px solid #d4a94e; border-radius: 14px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+}
+.pause-icon { width: 44px; height: 44px; fill: #f0cf7a; margin: 0 auto 6px; display: block; }
+.pause-title { font-size: 22px; font-weight: 800; letter-spacing: 0.04em; color: #f0cf7a; }
+.pause-sub { margin-top: 4px; font-size: 14px; }
+.pause-since { display: block; font-size: 12px; opacity: 0.7; }
+.pause-hint { margin-top: 12px; font-size: 12.5px; line-height: 1.45; opacity: 0.85; }
+.pause-actions { margin-top: 16px; display: flex; flex-direction: column; gap: 8px; }
+.pause-btn {
+  padding: 10px 14px; border-radius: 10px; cursor: pointer;
+  font: inherit; font-size: 14px; font-weight: 600;
+  color: #fff4dc; background: rgba(0, 0, 0, 0.3); border: 1px solid rgba(212, 169, 78, 0.55);
+}
+.pause-btn:hover { background: rgba(0, 0, 0, 0.45); }
+.pause-btn.primary { background: #d4a94e; color: #2a0d0d; border-color: #f0cf7a; font-weight: 800; }
+.pause-btn.primary:hover { background: #e2bb62; }
+.pause-btn:disabled { opacity: 0.6; cursor: wait; }
+</style>

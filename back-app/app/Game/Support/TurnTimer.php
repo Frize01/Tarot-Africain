@@ -24,9 +24,10 @@ class TurnTimer
      * $delaySeconds décale le départ (ex. affichage du pli terminé côté front).
      * Joueur absent : l'IA joue vite (aussitôt s'il a été passé en IA par un vote) ;
      * joueur présent : il garde son temps de réflexion.
+     * $maxMs plafonne la durée (reprise après une pause : on rend le temps qu'il restait).
      * Renvoie l'état mis à jour (déjà sauvegardé).
      */
-    public function start(string $roomId, array $state, ?string $playerId, int $delaySeconds = 0): array
+    public function start(string $roomId, array $state, ?string $playerId, int $delaySeconds = 0, ?int $maxMs = null): array
     {
         $now      = now()->getTimestampMs();
         $startsAt = $now + $delaySeconds * 1000;
@@ -36,7 +37,7 @@ class TurnTimer
             $this->presence->isAway($roomId, $playerId)      => config('game.away_turn_seconds', 5),
             default                                          => config('game.turn_seconds', 20),
         };
-        $deadline = $startsAt + $seconds * 1000;
+        $deadline = $startsAt + ($maxMs === null ? $seconds * 1000 : min($seconds * 1000, $maxMs));
 
         $state['turnSeq']      = ($state['turnSeq'] ?? 0) + 1;
         $state['turnStartsAt'] = $startsAt;
@@ -50,6 +51,22 @@ class TurnTimer
             ->delay(now()->addMilliseconds($deadline - $now + 1000));
 
         return $state;
+    }
+
+    /**
+     * Gèle le tour en cours (pause) : renvoie l'état sans échéance, avec un nouveau turnSeq
+     * (le TurnTimeout déjà programmé ne fera rien), et le temps qu'il restait (ms).
+     *
+     * @return array{0: array, 1: int}
+     */
+    public function freeze(array $state): array
+    {
+        $remaining = max(0, ($state['turnDeadline'] ?? 0) - now()->getTimestampMs());
+
+        $state['turnSeq']      = ($state['turnSeq'] ?? 0) + 1;
+        $state['turnDeadline'] = null;
+
+        return [$state, $remaining];
     }
 
     /** Le tour $turnSeq est-il toujours en cours (dans l'une des $phases) et son délai dépassé ? */

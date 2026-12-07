@@ -15,6 +15,8 @@ export interface ActiveGameSession {
   roomCode: string   // code de la room (pour réafficher / rejoindre)
   resumePath: string // route pour revenir dans la partie (ex: '/jeux/tarot_africain/partie/ABC123')
   startedAt: number
+  /** partie mise en pause par l'hôte (relu auprès du serveur, cf. verify) */
+  paused?: boolean
 }
 
 const KEY = 'ta:activeGame'
@@ -63,7 +65,10 @@ export const useActiveGame = defineStore('activeGame', {
         const me = (data?.room?.players ?? []).find((p: any) => String(p.id) === myId)
         if (data?.room?.status === 'finished' || data?.gameOver || !me || me.abandoned) {
           this.clear()
+          return
         }
+        const paused = !!data?.state?.pausedAt
+        if (this.current && this.current.paused !== paused) this.set({ ...this.current, paused })
       } catch (error: any) {
         const status = error?.response?.status
         if ((status === 403 || status === 404) && this.current?.roomCode === session.roomCode) this.clear()

@@ -34,4 +34,13 @@ interface GameEngine
      * Un arrêt programmé se signale par $state['stopRequested'] = true (cf. Votes).
      */
     public function stop(string $roomId): void;
+
+    /**
+     * Pause décidée par l'hôte : tout s'arrête aussitôt (minuteur gelé, IA comprise) jusqu'à resume().
+     * La pause se signale par $state['paused'] ; le contrôleur tient à jour rooms.paused_at.
+     */
+    public function pause(string $roomId): void;
+
+    /** Reprise par l'hôte : le joueur dont c'est le tour retrouve le temps qu'il lui restait. */
+    public function resume(string $roomId): void;
 }

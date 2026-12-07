@@ -59,6 +59,12 @@ function state(Room $room): array
     return Cache::get("game:{$room->id}") ?? [];
 }
 
+/** État cache OU base (le cache expire au bout d'une heure : longue pause). */
+function storedState(Room $room): array
+{
+    return app(\App\Game\Support\GameStateStore::class)->get($room->id);
+}
+
 function orderedPlayers(Room $room): array
 {
     // même ordre que GameService::formatPlayers
@@ -851,6 +857,135 @@ it("distribue lui-même si aucun client ne demande sa main", function () {
     // un 2e passage du filet (manche déjà distribuée) ne fait rien
     app()->call([new DealTimeout($room->id, 2), 'handle']);
     expect(state($room)['hands'])->toBe($s['hands']);
+});
+
+// ----- Pause par l'hôte ---------------------------------------------------------
+
+it("met la partie en pause (hôte seulement) : plus rien ne se joue, puis rend le temps restant", function () {
+    $users = makeUsers(3);
+    $byId  = collect($users)->keyBy(fn($u) => (string) $u->id)->all();
+    $room  = setupRoom($users);
+    as_($users[0]);
+    $this->postJson("/api/rooms/{$room->id}/game/init")->assertOk();
+
+    // pas pendant la distribution (moins d'une seconde)
+    $this->postJson("/api/rooms/{$room->id}/pause")->assertStatus(409);
+    dealAll($room, $users);
+
+    $this->travel(8)->seconds();
+    $remaining = state($room)['turnDeadline'] - now()->getTimestampMs();
+    $oldSeq    = state($room)['turnSeq'];
+
+    as_($users[1]);
+    $this->postJson("/api/rooms/{$room->id}/pause")->assertForbidden();
+    as_($users[0]);
+    $this->postJson("/api/rooms/{$room->id}/pause")->assertOk();
+    $this->postJson("/api/rooms/{$room->id}/pause")->assertStatus(409);
+
+    expect($room->fresh()->paused_at)->not->toBeNull()
+        ->and(state($room)['turnDeadline'])->toBeNull()
+        ->and(state($room)['paused']['remainingMs'])->toBe($remaining);
+
+    // le temps passe : ni le minuteur d'avant ni l'IA ne jouent, les joueurs non plus
+    $this->travel(2)->days();
+    app()->call([new TurnTimeout($room->id, $oldSeq), 'handle']);
+    app()->call([new TurnTimeout($room->id, storedState($room)['turnSeq']), 'handle']);
+    expect(storedState($room)['announcements'])->toBeEmpty();
+
+    $cur = (string) orderedPlayers($room)[storedState($room)['currentPlayerIndex']]->id;
+    as_($byId[$cur]);
+    $this->postJson("/api/rooms/{$room->id}/tarot-africain/announce", ['count' => 0])->assertStatus(409);
+
+    // longue pause : le cache a expiré, l'état est relu en base
+    Cache::forget("game:{$room->id}");
+    expect($this->getJson("/api/rooms/{$room->code}/state")->assertOk()->json('state.pausedAt'))->toBeInt();
+
+    as_($users[1]);
+    $this->postJson("/api/rooms/{$room->id}/resume")->assertForbidden();
+    as_($users[0]);
+    $this->postJson("/api/rooms/{$room->id}/resume")->assertOk();
+
+    $s = state($room);
+    expect($room->fresh()->paused_at)->toBeNull()
+        ->and($s)->not->toHaveKey('paused')
+        ->and($s['turnSeq'])->toBeGreaterThan($oldSeq)
+        ->and($s['turnDeadline'] - $s['turnStartsAt'])->toBe($remaining);
+
+    as_($byId[$cur]);
+    $this->postJson("/api/rooms/{$room->id}/tarot-africain/announce", ['count' => 0])->assertOk();
+});
+
+it("met en pause l'écran de fin de manche : la manche suivante attend la reprise", function () {
+    $users = makeUsers(3);
+    $byId  = collect($users)->keyBy(fn($u) => (string) $u->id)->all();
+    $room  = setupRoom($users);
+    as_($users[0]);
+    $this->postJson("/api/rooms/{$room->id}/game/init")->assertOk();
+    dealAll($room, $users);
+    announceAll($room, $byId);
+    playRound($room, $byId);
+    expect(state($room)['phase'])->toBe('scoring');
+
+    as_($users[0]);
+    $this->postJson("/api/rooms/{$room->id}/pause")->assertOk();
+    $this->postJson("/api/rooms/{$room->id}/tarot-africain/next-round", ['round' => 1])->assertStatus(409);
+
+    $this->travel(1)->hours();
+    app()->call([new NextRoundTimeout($room->id, 1), 'handle']);
+    expect(storedState($room)['phase'])->toBe('scoring');
+
+    $this->postJson("/api/rooms/{$room->id}/resume")->assertOk();
+    expect(state($room)['nextRoundAt'])->toBeGreaterThan(now()->getTimestampMs());
+});
+
+it('garde une partie en pause même vide, puis la supprime après 7 jours', function () {
+    $users = makeUsers(3);
+    $room  = setupRoom($users);
+    as_($users[0]);
+    $this->postJson("/api/rooms/{$room->id}/game/init")->assertOk();
+    dealAll($room, $users);
+    as_($users[0]);
+    $this->postJson("/api/rooms/{$room->id}/pause")->assertOk();
+
+    config(['broadcasting.default' => 'reverb']);
+    Illuminate\Support\Facades\Broadcast::shouldReceive('connection->getPusher->get')
+        ->andReturn(['channels' => []]);
+
+    foreach ([3, 3] as $minutes) {
+        $this->travel($minutes)->minutes();
+        $this->artisan('rooms:prune-empty')->assertSuccessful();
+    }
+    expect(Room::find($room->id))->not->toBeNull();
+
+    $this->travel(config('game.pause_max_days') + 1)->days();
+    $this->artisan('rooms:prune-empty')->assertSuccessful();
+    $this->travel(3)->minutes();
+    $this->artisan('rooms:prune-empty')->assertSuccessful();
+    expect(Room::find($room->id))->toBeNull()
+        ->and(Room::withTrashed()->find($room->id))->not->toBeNull();
+});
+
+it('liste les parties en cours du joueur, en pause ou non, sauf celles abandonnées', function () {
+    $users = makeUsers(3);
+    $room  = setupRoom($users);
+    as_($users[0]);
+    $this->postJson("/api/rooms/{$room->id}/game/init")->assertOk();
+    dealAll($room, $users);
+    as_($users[0]);
+
+    $list = $this->getJson('/api/me/games/tarot_africain/running')->assertOk()->json();
+    expect($list)->toHaveCount(1)
+        ->and($list[0]['code'])->toBe($room->code)
+        ->and($list[0]['pausedAt'])->toBeNull()
+        ->and($list[0]['isHost'])->toBeTrue()
+        ->and($list[0]['players'])->toHaveCount(3);
+
+    $this->postJson("/api/rooms/{$room->id}/pause")->assertOk();
+    expect($this->getJson('/api/me/games/tarot_africain/running')->json('0.pausedAt'))->not->toBeNull();
+
+    as_($users[2]);
+    $this->postJson("/api/rooms/{$room->id}/abandon")->assertOk();
+    expect($this->getJson('/api/me/games/tarot_africain/running')->assertOk()->json())->toBeEmpty();
 });
 
 // ----- Catalogue et salons (communs à tous les jeux) ---------------------------
