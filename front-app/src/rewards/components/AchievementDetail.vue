@@ -11,7 +11,7 @@ const fmt = (n: number) => n.toLocaleString('fr-FR')
 <template>
   <p class="min-h-[2.5rem] text-center text-sm text-[#9fb1c2]" aria-live="polite">
     <template v-if="achievement">
-      <span class="font-bold text-[#f6c27f]">{{ achievement.label }}</span>
+      <span class="font-bold text-ember-200">{{ achievement.label }}</span>
       <span v-if="achievement.game" class="text-xs text-gold-500"> · {{ achievement.game.name }}</span>
       — {{ achievement.description }}
       <span v-if="achievement.earnedAt" class="block text-xs text-gold-500">

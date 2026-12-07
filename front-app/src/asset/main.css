@@ -207,12 +207,12 @@ html.scroll-always {
   backdrop-filter: blur(6px);
 }
 .Vue-Toastification__toast--success { border-left-color: #8fcf7e; }
-.Vue-Toastification__toast--error   { border-left-color: #e2604f; }
+.Vue-Toastification__toast--error   { border-left-color: var(--color-ember-600); }
 .Vue-Toastification__toast--warning { border-left-color: var(--color-gold-300); }
 .Vue-Toastification__toast--info    { border-left-color: #c9a27a; }
 .Vue-Toastification__toast--default { border-left-color: var(--color-gold-300); }
 .Vue-Toastification__toast--success .Vue-Toastification__icon { color: #8fcf7e; }
-.Vue-Toastification__toast--error   .Vue-Toastification__icon { color: #e2604f; }
+.Vue-Toastification__toast--error   .Vue-Toastification__icon { color: var(--color-ember-600); }
 .Vue-Toastification__toast--warning .Vue-Toastification__icon { color: var(--color-gold-300); }
 .Vue-Toastification__toast--info    .Vue-Toastification__icon { color: #c9a27a; }
 .Vue-Toastification__close-button { color: var(--color-gold-300); opacity: 0.7; }

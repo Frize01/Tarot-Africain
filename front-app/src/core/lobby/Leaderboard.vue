@@ -14,16 +14,16 @@ const isOpen = ref(true)
 </script>
 
 <template>
-  <div class="rounded-xl overflow-hidden bg-black/90 border border-orange-700/50 backdrop-blur-md">
+  <div class="rounded-xl overflow-hidden bg-black/90 border border-ember-700/50 backdrop-blur-md">
 
     <div
       @click="isOpen = !isOpen"
       class="px-5 py-4 border-b border-white/5 flex justify-between items-center cursor-pointer hover:bg-white/5 transition-colors select-none"
     >
-      <h3 class="font-luckiest text-orange-700/60 text-[16px] tracking-[0.3em] uppercase">Classement</h3>
+      <h3 class="font-luckiest text-ember-700/60 text-[16px] tracking-[0.3em] uppercase">Classement</h3>
 
       <div
-        class="text-orange-500/40 transition-transform duration-300"
+        class="text-ember-500/40 transition-transform duration-300"
         :class="{ 'rotate-180': !isOpen }"
       >
         <span class="block transform scale-150 text-[10px]"><VIcon name="chevron-down" /></span>
@@ -47,10 +47,10 @@ const isOpen = ref(true)
               class="hover:bg-orange-900/10 transition-colors group">
             <td class="py-2 text-sm text-white/70">
               <span class="block">{{ row.name }}</span>
-              <TitleBadge :title="row.title" subtle class="block text-[11px] leading-tight text-orange-300/50" />
+              <TitleBadge :title="row.title" subtle class="block text-[11px] leading-tight text-ember-200/50" />
             </td>
-            <td class="px-5 py-3 text-right font-mono text-xs text-orange-400/80">{{ row.games }}</td>
-            <td class="px-5 py-3 text-right font-mono text-xs text-orange-400/80">{{ row.winRate }}</td>
+            <td class="px-5 py-3 text-right font-mono text-xs text-ember-400/80">{{ row.games }}</td>
+            <td class="px-5 py-3 text-right font-mono text-xs text-ember-400/80">{{ row.winRate }}</td>
           </tr>
         </tbody>
       </table>

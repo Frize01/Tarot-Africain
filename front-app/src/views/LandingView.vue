@@ -132,7 +132,7 @@ onMounted(() => {
             <!-- Squelettes de cartes de jeu pendant le chargement -->
             <template v-if="gamesLoading">
               <div v-for="i in 2" :key="'sk-' + i"
-                   class="flex flex-col gap-4 border border-orange-600/30 p-5"
+                   class="flex flex-col gap-4 border border-ember-600/30 p-5"
                    style="background: linear-gradient(135deg, rgba(20,8,4,.85), rgba(35,12,5,.9), rgba(20,8,4,.85));">
                 <VSkeleton class="h-4 w-28" />
                 <VSkeleton class="h-7 w-2/3" />

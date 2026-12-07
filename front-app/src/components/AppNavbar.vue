@@ -64,8 +64,8 @@ const is = {
         <p class="acc-bg name-bar flex h-[30px] min-w-0 items-center gap-1.5 px-2.5 text-[15px] sm:h-[32px] sm:text-base">
           <template v-if="isLoggedIn">
             <span class="font-display truncate text-[#f6e3bd]">{{ user?.firstname }}</span>
-            <span v-if="isGuest" class="shrink-0 rounded bg-black/30 px-1.5 text-[10px] font-bold uppercase tracking-wide text-[#f6c27f]">Invité</span>
-            <TitleBadge v-else :title="rewards.activeTitle" subtle class="hidden truncate text-[11px] text-[#f6c27f]/80 sm:inline" />
+            <span v-if="isGuest" class="shrink-0 rounded bg-black/30 px-1.5 text-[10px] font-bold uppercase tracking-wide text-ember-200">Invité</span>
+            <TitleBadge v-else :title="rewards.activeTitle" subtle class="hidden truncate text-[11px] text-ember-200/80 sm:inline" />
           </template>
           <span v-else class="font-display text-[#f6e3bd]">Bienvenue</span>
         </p>

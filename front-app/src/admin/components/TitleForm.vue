@@ -32,7 +32,7 @@ const { effects } = useTitleEffects()
         <option v-for="e in effects" :key="e.key" :value="e.key">{{ e.label }}</option>
       </select>
       <span v-if="text.label.trim()" class="text-sm text-[#c9d6e3]">
-        Aperçu : <TitleBadge :title="{ label: text.label, effect: text.effect }" class="text-[#f6c27f]" />
+        Aperçu : <TitleBadge :title="{ label: text.label, effect: text.effect }" class="text-ember-200" />
       </span>
     </div>
     <label :for="`${id}-hidden`" class="flex items-center gap-2 text-sm text-[#c9d6e3]">

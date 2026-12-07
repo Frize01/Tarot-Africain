@@ -19,7 +19,7 @@ defineEmits<{ select: [] }>()
       class="shield block p-[3px]"
       :class="[
         achievement.earnedAt ? 'bg-[#a37746]' : 'bg-[#a37746]/60',
-        selected ? 'drop-shadow-[0_0_10px_rgba(242,166,90,0.8)]' : '',
+        selected ? 'drop-shadow-[0_0_10px_color-mix(in_srgb,_var(--color-ember-300)_80%,_transparent)]' : '',
       ]"
     >
       <span class="shield grid aspect-[54/67] place-items-center bg-[#191e24] pb-3.5 text-xl">

@@ -34,7 +34,7 @@ const previewList = computed(() => {
       <!-- tous les blasons : fenêtre « Mes blasons » -->
       <button
         v-if="rewards.loaded" type="button"
-        class="shrink-0 text-sm font-light uppercase tabular-nums underline transition hover:text-[#f6c27f]"
+        class="shrink-0 text-sm font-light uppercase tabular-nums underline transition hover:text-ember-200"
         :aria-label="`Voir tous les blasons (${rewards.unlockedCount} obtenus sur ${rewards.achievements.length})`"
         @click="showAll = true"
       >{{ rewards.unlockedCount }}/{{ rewards.achievements.length }} &gt;</button>

@@ -56,7 +56,7 @@ const asShield = (a: AdminAchievement): Achievement => ({
               <template v-if="a.goal">Objectif : {{ a.goal }} · </template>
               {{ a.holders }} joueur{{ a.holders > 1 ? 's' : '' }}
               <template v-if="a.title"> · Titre :
-                <RouterLink :to="{ name: 'admin-title', params: { id: a.title.id } }" class="italic text-[#f6c27f] hover:underline">« {{ a.title.label }} »</RouterLink>
+                <RouterLink :to="{ name: 'admin-title', params: { id: a.title.id } }" class="italic text-ember-200 hover:underline">« {{ a.title.label }} »</RouterLink>
               </template>
             </p>
           </div>

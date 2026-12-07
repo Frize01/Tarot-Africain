@@ -53,7 +53,7 @@ watch([game, result, period], () => { page.value = 1; load() })
 watch(page, load)
 
 const chip = 'rounded-full px-3 py-1.5 text-xs font-bold uppercase tracking-wider transition'
-const chipOn = 'bg-[#f2a65a] text-[#2a1606] shadow-[0_3px_0_#9a5a1c]'
+const chipOn = 'bg-ember-300 text-[#2a1606] shadow-[0_3px_0_#9a5a1c]'
 const chipOff = 'bg-[#1a2433] text-[#9fb1c2] hover:text-white'
 const pager = 'rounded-md px-2 py-1 text-xs font-bold uppercase tracking-wider text-gold-500 transition hover:bg-white/10 disabled:opacity-30'
 </script>

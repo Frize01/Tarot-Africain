@@ -192,7 +192,7 @@ const { logout: handleLogout, loggingOut } = useLogout()
 const display = 'font-display'
 const inkLabel = 'mb-1 block text-[11px] font-bold uppercase tracking-[0.18em] text-[#8a5a2b]'
 const inkInput = 'w-full border-0 border-b-2 border-dashed border-gold-700 bg-transparent px-1 py-2 text-base font-semibold text-[#2b1d0e] placeholder-gold-700 outline-none transition focus:border-solid focus:border-[#7a4a1f]'
-const btnGold = 'rounded-xl border-b-4 border-[#9a5a1c] bg-[#f2a65a] px-6 py-3 text-sm font-black uppercase tracking-wider text-[#2a1606] shadow-[0_6px_14px_-4px_rgba(0,0,0,0.6)] transition hover:brightness-110 active:translate-y-[3px] active:border-b disabled:pointer-events-none disabled:opacity-40'
+const btnGold = 'rounded-xl border-b-4 border-[#9a5a1c] bg-ember-300 px-6 py-3 text-sm font-black uppercase tracking-wider text-[#2a1606] shadow-[0_6px_14px_-4px_rgba(0,0,0,0.6)] transition hover:brightness-110 active:translate-y-[3px] active:border-b disabled:pointer-events-none disabled:opacity-40'
 const btnNight = 'rounded-xl border-b-4 border-black/70 bg-[#1f2a3a] px-6 py-3 text-sm font-black uppercase tracking-wider text-white shadow-[0_6px_14px_-4px_rgba(0,0,0,0.6)] transition hover:bg-[#26344a] active:translate-y-[3px] active:border-b'
 </script>
 
@@ -439,6 +439,6 @@ const btnNight = 'rounded-xl border-b-4 border-black/70 bg-[#1f2a3a] px-6 py-3 t
   color: rgba(235, 223, 189, 0.85);
 }
 .player-title :deep(> button:hover) {
-  color: #f6c27f;
+  color: var(--color-ember-200);
 }
 </style>

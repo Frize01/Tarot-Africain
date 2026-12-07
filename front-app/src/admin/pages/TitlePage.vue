@@ -96,11 +96,11 @@ const hasTitle = (id: number) => holders.value.some((h) => h.id === id)
         <p class="flex flex-wrap items-center gap-2">
           <span class="text-xl font-bold text-[#f6e3bd]">{{ title.label }}</span>
           <span v-if="title.hidden" :class="ui.tag" class="bg-white/10 text-[#c9d6e3]">Secret</span>
-          <span v-if="title.effect" :class="ui.tag" class="bg-gold-500/20 text-[#f6c27f]">Effet : {{ labelOf(title.effect) }}</span>
+          <span v-if="title.effect" :class="ui.tag" class="bg-gold-500/20 text-ember-200">Effet : {{ labelOf(title.effect) }}</span>
         </p>
         <p class="mt-1" :class="ui.muted">{{ sourceText(title) }}</p>
         <p class="mt-3 text-sm text-[#c9d6e3]">
-          Aperçu sous un pseudo : <span class="font-bold">Joueur</span> <TitleBadge :title="title" class="text-[#f6c27f]" />
+          Aperçu sous un pseudo : <span class="font-bold">Joueur</span> <TitleBadge :title="title" class="text-ember-200" />
         </p>
         <div v-if="title.source === 'custom'" class="mt-4 flex flex-wrap gap-2">
           <button type="button" :class="ui.btnGhost" @click="startEdit(title)">Modifier</button>

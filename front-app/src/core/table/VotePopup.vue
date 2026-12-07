@@ -256,7 +256,7 @@ const noThumbs = computed(() => placements('no', v.value?.no.length ?? 0))
   animation: vp-pop .35s cubic-bezier(.2, 1.4, .4, 1) both;
 }
 .yes .vp-thumb { fill: #4fbf73; stroke: #1f5c33; }
-.no .vp-thumb { fill: #e0584a; stroke: #6e1f17; }
+.no .vp-thumb { fill: var(--color-ember-600); stroke: #6e1f17; }
 @keyframes vp-pop {
   from { transform: translate(-50%, -50%) rotate(var(--rot)) scale(0); }
   to { transform: translate(-50%, -50%) rotate(var(--rot)) scale(1); }

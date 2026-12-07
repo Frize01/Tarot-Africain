@@ -29,12 +29,12 @@
   <div
     class="
       group relative overflow-hidden cursor-pointer border
-      border-orange-600/60
+      border-ember-600/60
       -translate-y-0.5
-      shadow-[0_8px_32px_rgba(0,0,0,.7),0_0_20px_rgba(200,60,10,.2)]
+      shadow-[0_8px_32px_rgba(0,0,0,.7),0_0_20px_color-mix(in_srgb,_var(--color-ember-700)_20%,_transparent)]
       transition-all duration-300
-      hover:border-orange-500
-      hover:shadow-[0_10px_40px_rgba(0,0,0,.8),0_0_28px_rgba(220,80,20,.25)]"
+      hover:border-ember-500
+      hover:shadow-[0_10px_40px_rgba(0,0,0,.8),0_0_28px_color-mix(in_srgb,_var(--color-ember-600)_25%,_transparent)]"
     style="
       background: linear-gradient(
         135deg,
@@ -47,7 +47,7 @@
     <div class="
       absolute inset-0 pointer-events-none
       opacity-100
-      bg-[radial-gradient(ellipse_at_50%_0%,rgba(200,60,15,0.08),transparent_80%)]
+      bg-[radial-gradient(ellipse_at_50%_0%,color-mix(in_srgb,_var(--color-ember-700)_8%,_transparent),transparent_80%)]
       transition-opacity duration-300
       group-hover:opacity-100"/>
 
@@ -68,12 +68,12 @@
 
       <div class="flex flex-1 min-w-0 flex-col">
         <div class="flex items-center gap-2 px-4 pt-4">
-          <span class="font-serif text-sm tracking-widest text-orange-400/75">
+          <span class="font-serif text-sm tracking-widest text-ember-400/75">
             {{ randomRunes }}
           </span>
 
           <div
-            class="h-px flex-1 bg-gradient-to-r from-orange-700/40 to-transparent"
+            class="h-px flex-1 bg-gradient-to-r from-ember-700/40 to-transparent"
           />
         </div>
 
@@ -84,8 +84,8 @@
 
           <div class="flex items-center gap-2 opacity-70">
             <div class="h-px flex-1 bg-orange-800" />
-            <!-- <span class="text-xs text-orange-400">✦</span> -->
-             <span class="text-xs text-orange-400">ᛟ</span>
+            <!-- <span class="text-xs text-ember-400">✦</span> -->
+             <span class="text-xs text-ember-400">ᛟ</span>
             <div class="h-px flex-1 bg-orange-800" />
           </div>
 
@@ -115,7 +115,7 @@
         absolute bottom-0 right-3
         pointer-events-none select-none
         font-serif text-6xl leading-none
-        text-orange-700/13
+        text-ember-700/13
       "
     >
       ᚱ

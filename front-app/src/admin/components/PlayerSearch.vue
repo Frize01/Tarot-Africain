@@ -41,7 +41,7 @@ watch(q, (value) => {
     <ul v-if="results.length" class="mt-2 max-h-64 overflow-y-auto rounded-lg border border-white/10">
       <li v-for="u in results" :key="u.id" class="flex items-center gap-2 border-b border-white/5 px-2.5 py-2 last:border-0">
         <button type="button" class="min-w-0 flex-1 text-left" @click="emit('pick', u)">
-          <span class="block truncate text-sm hover:text-[#f6c27f]">{{ fullName(u) }}</span>
+          <span class="block truncate text-sm hover:text-ember-200">{{ fullName(u) }}</span>
           <span class="block truncate text-[11px] text-[#9fb1c2]">{{ u.email }}</span>
         </button>
         <slot name="action" :user="u" />

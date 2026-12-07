@@ -145,7 +145,7 @@ onMounted(() => {
       <div class="grid lg:grid-cols-[1fr_320px] gap-12">
         <section>
           <ReturnBtn routeName="home" class="mb-5"/>
-          <p class="font-serif text-orange-700/60 tracking-[0.4em] text-xs mb-3 uppercase">ᚠ ᚨ ᚱ ᛏ ᛟ</p>
+          <p class="font-serif text-ember-700/60 tracking-[0.4em] text-xs mb-3 uppercase">ᚠ ᚨ ᚱ ᛏ ᛟ</p>
           <!-- Squelette pendant le chargement du jeu -->
           <template v-if="gameLoading">
             <VSkeleton class="h-14 md:h-20 w-3/4 max-w-lg" />

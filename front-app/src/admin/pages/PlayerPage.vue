@@ -69,7 +69,7 @@ const earnedCount = computed(() => shields.value.filter((a) => a.earnedAt).lengt
       <div class="min-w-0 flex-1">
         <p class="flex flex-wrap items-center gap-2">
           <span class="text-xl font-bold text-[#f6e3bd]">{{ fullName(data.player) }}</span>
-          <span v-if="data.player.isAdmin" :class="ui.tag" class="bg-gold-500/20 text-[#f6c27f]">Admin</span>
+          <span v-if="data.player.isAdmin" :class="ui.tag" class="bg-gold-500/20 text-ember-200">Admin</span>
         </p>
         <p :class="ui.muted">
           {{ data.player.email }}<template v-if="data.player.createdAt"> · inscrit le {{ dateFmt.format(new Date(data.player.createdAt)) }}</template>
@@ -88,7 +88,7 @@ const earnedCount = computed(() => shields.value.filter((a) => a.earnedAt).lengt
         { k: 'Parties', v: data.stats.played }, { k: 'Victoires', v: data.stats.wins },
         { k: 'Taux de victoire', v: `${data.stats.winRate} %` }, { k: 'Meilleure série', v: data.stats.bestStreak },
       ]" :key="s.k" :class="ui.card" class="text-center">
-        <dd class="font-display text-2xl tabular-nums text-[#f6c27f]">{{ s.v }}</dd>
+        <dd class="font-display text-2xl tabular-nums text-ember-200">{{ s.v }}</dd>
         <dt class="text-[10px] font-bold uppercase tracking-wider text-[#9fb1c2]">{{ s.k }}</dt>
       </div>
     </dl>
@@ -100,8 +100,8 @@ const earnedCount = computed(() => shields.value.filter((a) => a.earnedAt).lengt
         <ul>
           <li v-for="t in data.titles" :key="t.id" class="flex items-center gap-2 border-b border-white/5 py-2 last:border-0">
             <span class="min-w-0 flex-1">
-              <RouterLink :to="{ name: 'admin-title', params: { id: t.id } }" class="block truncate text-sm hover:text-[#f6c27f]" :class="t.earnedAt ? '' : 'text-[#5d6f84]'">
-                {{ t.label }}<span v-if="data.activeTitleId === t.id" class="ml-1 text-[10px] text-[#f6c27f]"><VIcon name="star" /> affiché</span>
+              <RouterLink :to="{ name: 'admin-title', params: { id: t.id } }" class="block truncate text-sm hover:text-ember-200" :class="t.earnedAt ? '' : 'text-[#5d6f84]'">
+                {{ t.label }}<span v-if="data.activeTitleId === t.id" class="ml-1 text-[10px] text-ember-200"><VIcon name="star" /> affiché</span>
               </RouterLink>
               <span v-if="t.earnedAt" class="block text-[11px] text-[#9fb1c2]">Obtenu le {{ dateFmt.format(new Date(t.earnedAt)) }}</span>
             </span>

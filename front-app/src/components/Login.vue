@@ -9,7 +9,7 @@ import VIcon from '@/components/VIcon.vue'
 /* Styles (univers « Cartes sur Table ») */
 const inkLabel = 'mb-1 block text-[11px] font-bold uppercase tracking-[0.18em] text-[#8a5a2b]'
 const inkInput = 'w-full border-0 border-b-2 border-dashed border-gold-700 bg-transparent px-1 py-2 text-base font-semibold text-[#2b1d0e] placeholder-gold-700 outline-none transition focus:border-solid focus:border-[#7a4a1f]'
-const btnGold = 'rounded-xl border-b-4 border-[#9a5a1c] bg-[#f2a65a] px-6 py-3 text-sm font-black uppercase tracking-wider text-[#2a1606] shadow-[0_6px_14px_-4px_rgba(0,0,0,0.6)] transition hover:brightness-110 active:translate-y-[3px] active:border-b disabled:pointer-events-none disabled:opacity-40'
+const btnGold = 'rounded-xl border-b-4 border-[#9a5a1c] bg-ember-300 px-6 py-3 text-sm font-black uppercase tracking-wider text-[#2a1606] shadow-[0_6px_14px_-4px_rgba(0,0,0,0.6)] transition hover:brightness-110 active:translate-y-[3px] active:border-b disabled:pointer-events-none disabled:opacity-40'
 const inkError = 'flex items-center gap-2.5 rounded-md border border-[#8a2f22]/25 bg-[#8a2f22]/10 px-3 py-2 text-sm font-semibold text-[#8a2f22]'
 
 const { loginUser } = useAuth()
@@ -148,5 +148,5 @@ async function handleLogin() {
   border-width: 0 2px 2px 0;
   transform: translateY(-1px) rotate(45deg);
 }
-.ink-check:focus-visible { outline: 2px solid #f2a65a; outline-offset: 2px; }
+.ink-check:focus-visible { outline: 2px solid var(--color-ember-300); outline-offset: 2px; }
 </style>

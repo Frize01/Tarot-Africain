@@ -41,15 +41,15 @@ const pausedSince = (iso: string) =>
 </script>
 
 <template>
-  <div v-if="games.length" class="rounded-xl overflow-hidden bg-black/90 border border-orange-700/12 backdrop-blur-md">
+  <div v-if="games.length" class="rounded-xl overflow-hidden bg-black/90 border border-ember-700/12 backdrop-blur-md">
     <div class="px-5 py-3 border-b border-white/5 bg-white/[0.02]">
-      <h3 class="font-luckiest text-orange-700/60 text-[16px] tracking-[0.3em] uppercase">Tes parties en cours</h3>
+      <h3 class="font-luckiest text-ember-700/60 text-[16px] tracking-[0.3em] uppercase">Tes parties en cours</h3>
     </div>
 
     <div class="p-4 flex flex-col gap-2">
       <button
         v-for="g in games" :key="g.id"
-        class="flex items-center justify-between gap-4 px-4 py-3 rounded-lg border border-white/5 bg-white/[0.03] text-left transition-colors hover:border-orange-500/30 hover:bg-white/[0.06]"
+        class="flex items-center justify-between gap-4 px-4 py-3 rounded-lg border border-white/5 bg-white/[0.03] text-left transition-colors hover:border-ember-500/30 hover:bg-white/[0.06]"
         @click="resume(g.code)"
       >
         <div class="min-w-0">
@@ -60,7 +60,7 @@ const pausedSince = (iso: string) =>
               <template v-if="g.pausedAt"> · en pause depuis {{ pausedSince(g.pausedAt) }}</template>
             </span>
             <!-- Vies au départ (réglage de l'hôte), comme dans l'onglet Réglages du lobby -->
-            <span v-if="g.settings?.lives" class="inline-flex items-center gap-1 rounded-full border border-amber-500/30 bg-amber-500/15 px-2 py-px text-[11px] font-bold tabular-nums text-gold-300"
+            <span v-if="g.settings?.lives" class="inline-flex items-center gap-1 rounded-full border border-ember-400/30 bg-ember-400/15 px-2 py-px text-[11px] font-bold tabular-nums text-gold-300"
                   :title="`Vies au départ : ${g.settings.lives}`" :aria-label="`${g.settings.lives} vies au départ`">
               <VIcon name="heart" class="h-3 w-3" color="#ff4d5e" />{{ g.settings.lives }}
             </span>
@@ -69,9 +69,9 @@ const pausedSince = (iso: string) =>
         <span class="flex shrink-0 items-center gap-3">
           <span
             class="rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider"
-            :class="g.pausedAt ? 'bg-amber-500/15 text-gold-200' : 'bg-emerald-500/15 text-emerald-300'"
+            :class="g.pausedAt ? 'bg-ember-400/15 text-gold-200' : 'bg-emerald-500/15 text-emerald-300'"
           >{{ g.pausedAt ? 'En pause' : 'En cours' }}</span>
-          <span class="text-[10px] font-bold uppercase tracking-wider text-orange-400">Reprendre <VIcon name="arrow-right" /></span>
+          <span class="text-[10px] font-bold uppercase tracking-wider text-ember-400">Reprendre <VIcon name="arrow-right" /></span>
         </span>
       </button>
     </div>

@@ -87,9 +87,9 @@ const getHostName = (room: Room) => {
 </script>
 
 <template>
-  <div class="rounded-xl overflow-hidden bg-black/90 border border-orange-700/50 backdrop-blur-md">
+  <div class="rounded-xl overflow-hidden bg-black/90 border border-ember-700/50 backdrop-blur-md">
     <div class="px-5 py-3 border-b border-white/5 flex flex-wrap justify-between items-center gap-4 bg-white/[0.02]">
-      <h3 class="font-luckiest text-orange-700/60 text-[16px] tracking-[0.3em] uppercase">Salons</h3>
+      <h3 class="font-luckiest text-ember-700/60 text-[16px] tracking-[0.3em] uppercase">Salons</h3>
 
       <div class="flex flex-col sm:flex-row items-end sm:items-center gap-3 w-full sm:w-auto">
         <div class="flex items-center gap-2 w-full sm:w-auto">
@@ -98,7 +98,7 @@ const getHostName = (room: Room) => {
             @click="handleRefreshClick"
             :loading="props.loading"
             aria-label="Actualiser la liste des salons"
-            class="whitespace-nowrap !py-1 !px-4 !text-[10px] uppercase tracking-wider bg-orange-600/20 hover:bg-orange-600/40 border border-orange-500/30 text-orange-400 transition-all !h-9"
+            class="whitespace-nowrap !py-1 !px-4 !text-[10px] uppercase tracking-wider bg-ember-600/20 hover:bg-ember-600/40 border border-ember-500/30 text-ember-400 transition-all !h-9"
           >
             <VIcon v-if="!props.loading" name="refresh" class="h-4 w-4" />
           </VButton>
@@ -106,13 +106,13 @@ const getHostName = (room: Room) => {
           <VInput
             v-model="roomCode"
             placeholder="Code privé..."
-            class="grow border border-white/20 bg-white/[0.03] focus-within:border-orange-500/40 transition-colors !h-9"
+            class="grow border border-white/20 bg-white/[0.03] focus-within:border-ember-500/40 transition-colors !h-9"
           />
 
           <VButton
             @click="handleJoinByCode"
             :loading="props.joiningCode"
-            class="whitespace-nowrap !py-1 !px-4 !text-[10px] uppercase tracking-wider bg-orange-600/20 hover:bg-orange-600/40 border border-orange-500/30 text-orange-400 transition-all !h-9"
+            class="whitespace-nowrap !py-1 !px-4 !text-[10px] uppercase tracking-wider bg-ember-600/20 hover:bg-ember-600/40 border border-ember-500/30 text-ember-400 transition-all !h-9"
           >
             Rejoindre
           </VButton>
@@ -121,7 +121,7 @@ const getHostName = (room: Room) => {
         <VButton
           @click="emit('create')"
           :loading="props.creating"
-          class="w-full sm:w-auto !py-1 !px-6 !text-[10px] uppercase tracking-wider bg-orange-600/20 hover:bg-orange-600/40 border border-orange-500/30 text-orange-400 transition-all !h-9"
+          class="w-full sm:w-auto !py-1 !px-6 !text-[10px] uppercase tracking-wider bg-ember-600/20 hover:bg-ember-600/40 border border-ember-500/30 text-ember-400 transition-all !h-9"
         >
           Créer
         </VButton>
@@ -142,7 +142,7 @@ const getHostName = (room: Room) => {
             <p class="mt-1 flex items-center gap-2 text-[10px] font-mono">
               <span class="opacity-40">{{ room.players ? room.players.length : 0 }}/{{ room.game.max_players }} Joueurs</span>
               <!-- Vies au départ (réglage de l'hôte), comme dans l'onglet Réglages du lobby -->
-              <span v-if="room.settings?.lives" class="inline-flex items-center gap-1 rounded-full border border-orange-500/30 bg-orange-500/15 px-2 py-px text-[11px] font-bold tabular-nums text-orange-400"
+              <span v-if="room.settings?.lives" class="inline-flex items-center gap-1 rounded-full border border-ember-500/30 bg-ember-500/15 px-2 py-px text-[11px] font-bold tabular-nums text-ember-400"
                     :title="`Vies au départ : ${room.settings.lives}`" :aria-label="`${room.settings.lives} vies au départ`">
                 <VIcon name="heart" class="h-3 w-3" />{{ room.settings.lives }}
               </span>
@@ -150,7 +150,7 @@ const getHostName = (room: Room) => {
           </div>
           <!-- Salon en cours d'ouverture -->
           <span v-if="props.joiningRoom === room.code"
-                class="h-4 w-4 shrink-0 animate-spin rounded-full border-2 border-orange-400 border-r-transparent"
+                class="h-4 w-4 shrink-0 animate-spin rounded-full border-2 border-ember-400 border-r-transparent"
                 aria-label="Connexion au salon…" />
         </button>
       </template>

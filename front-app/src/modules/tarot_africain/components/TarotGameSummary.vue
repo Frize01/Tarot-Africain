@@ -128,7 +128,7 @@ const duration = computed(() => {
               <td>{{ p.rank ?? '–' }}</td>
               <td class="l">
                 <span class="dot" :style="{ background: colorOf(p.id) }" aria-hidden="true" />
-                {{ p.name }}<span v-if="p.isWinner" class="crown" > <VIcon name="crown" title="Gagnant" color="#f6c27f" /></span>
+                {{ p.name }}<span v-if="p.isWinner" class="crown" > <VIcon name="crown" title="Gagnant" color="var(--color-ember-200)" /></span>
               </td>
               <td>{{ p.final }}</td>
               <td>{{ p.stats.perfectRounds }}/{{ p.stats.roundsPlayed }} <small>({{ p.stats.accuracy }} %)</small></td>
