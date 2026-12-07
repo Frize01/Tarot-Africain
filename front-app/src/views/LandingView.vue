@@ -8,6 +8,7 @@ import DungeonSection from '@/components/DungeonSection.vue'
 import CardGame from '@/components/CardGame.vue'
 import CryptSection from '@/components/CryptSection.vue'
 import CryptRocks from '@/components/CryptRocks.vue'
+import CryptMirror from '@/components/CryptMirror.vue'
 import VSkeleton from '@/components/VSkeleton.vue'
 
 import bushCastle from '@/asset/bushCastle.webp'
@@ -167,7 +168,19 @@ onMounted(() => {
 
     <div class="relative z-30 w-full bg-black">
       <!-- pas de fondu en haut : le bord supérieur de la crypte est toujours couvert par les rochers -->
-      <CryptSection bottom-fade left-fade right-fade lazy />
+      <CryptSection bottom-fade left-fade right-fade lazy>
+        <!-- pt : le haut de la crypte est couvert par la base des rochers et leur ombre (CryptRocks :
+             ≈ 0,5 × leur hauteur, elle-même = largeur ≥ 1050 px × 0,4) ; le titre commence à la fin de l'ombre -->
+        <div class="relative z-10 px-4 pt-[calc(max(100%,1050px)*0.18)] pb-24 sm:px-8 md:px-16">
+          <h2 class="font-luckiest mb-12 text-center text-4xl text-parchment-50 sm:text-5xl [text-shadow:0_5px_0_var(--color-ink-975),0_10px_30px_var(--color-black)]">
+            Personnalisation
+          </h2>
+          <!-- miroir : le personnage 3D ne sera chargé qu'au clic (@open, étape suivante) -->
+          <div class="flex justify-center">
+            <CryptMirror />
+          </div>
+        </div>
+      </CryptSection>
     </div>
   </main>
 </template>
