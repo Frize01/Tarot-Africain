@@ -210,16 +210,21 @@ foreach ([3, 4, 5] as $n) {
             ->assertJsonPath('state', null)
             ->assertJsonPath('gameOver.winnerId', $over->winnerId);
 
-        // classement final enregistré : un résultat par joueur, le survivant 1er et seul gagnant
+        // classement final enregistré : un résultat par joueur, toujours au moins un gagnant, classé 1er :
+        // le survivant seul, ou (derniers éliminés à la même manche) le plus petit écart, ex aequo possibles
         $results = \App\Models\GameResult::where('room_id', $room->id)->get();
+        $winners = $results->where('is_winner', true);
         expect($results)->toHaveCount($n)
             ->and($results->pluck('players')->unique()->all())->toBe([$n])
-            ->and($results->where('is_winner', true)->count())->toBe($over->winnerId ? 1 : 0)
-            ->and($results->min('rank'))->toBe(1);
-        if ($over->winnerId) {
-            $winner = $results->firstWhere('user_id', (int) $over->winnerId);
-            expect($winner->rank)->toBe(1)->and($winner->score)->toBeGreaterThan(0)
-                ->and($results->where('rank', 1)->count())->toBe(1);
+            ->and($over->winnerIds)->not->toBeEmpty()
+            ->and($winners->pluck('user_id')->map(fn($id) => (string) $id)->sort()->values()->all())
+                ->toBe(collect($over->winnerIds)->map(fn($id) => (string) $id)->sort()->values()->all())
+            ->and($winners->pluck('rank')->unique()->all())->toBe([1])
+            ->and($results->where('rank', 1)->count())->toBe($winners->count());
+        if ($over->survivors) {
+            expect($winners)->toHaveCount(1)
+                ->and((string) $winners->first()->user_id)->toBe((string) $over->survivors[0])
+                ->and($winners->first()->score)->toBeGreaterThan(0);
         }
 
         dump("$n joueurs : partie terminée en $rounds manche(s), dont " . ($duelRounds ?? 0) . " en duel");
@@ -857,6 +862,73 @@ it("distribue lui-même si aucun client ne demande sa main", function () {
     // un 2e passage du filet (manche déjà distribuée) ne fait rien
     app()->call([new DealTimeout($room->id, 2), 'handle']);
     expect(state($room)['hands'])->toBe($s['hands']);
+});
+
+/** Lance une manche et la joue jusqu'au dernier pli (une carte chacun, pli vide). */
+function playUntilLastTrick(Room $room, array $users, array $byId): void
+{
+    as_($users[0]);
+    test()->postJson("/api/rooms/{$room->id}/game/init")->assertOk();
+    dealAll($room, $users);
+    announceAll($room, $byId);
+
+    while (collect(state($room)['hands'])->contains(fn($h) => count($h) > 1) || state($room)['trick'] !== []) {
+        $s    = state($room);
+        $cur  = (string) orderedPlayers($room)[$s['currentPlayerIndex']]->id;
+        $card = $s['hands'][$cur][0];
+        as_($byId[$cur]);
+        test()->postJson("/api/rooms/{$room->id}/tarot-africain/play", [
+            'card_id' => $card['id'], 'excuse_value' => $card['value'] === null ? 0 : null,
+        ])->assertOk();
+    }
+}
+
+it("ne fait pas perdre plus de vies qu'il n'en reste (stats « vies perdues »)", function () {
+    $users = makeUsers(3);
+    $byId  = collect($users)->keyBy(fn($u) => (string) $u->id)->all();
+    $room  = setupRoom($users);
+    playUntilLastTrick($room, $users, $byId);
+
+    // il reste 1 vie à P1 et son annonce est ratée d'au moins 2 plis, quoi qu'il arrive au dernier pli
+    $p1 = (string) $users[0]->id;
+    $s  = state($room);
+    $s['lives'][$p1]         = 1;
+    $s['announcements'][$p1] = $s['tricksWon'][$p1] + 3;
+    Cache::put("game:{$room->id}", $s, 3600);
+
+    playRound($room, $byId);
+
+    $result = collect(storedState($room)['history'][0]['results'])->firstWhere('id', $p1);
+    expect($result['livesLost'])->toBe(1)
+        ->and($result['lives'])->toBe(0);
+});
+
+it("départage les derniers joueurs éliminés à la même manche par le plus petit écart", function () {
+    $users = makeUsers(3);
+    $byId  = collect($users)->keyBy(fn($u) => (string) $u->id)->all();
+    $room  = setupRoom($users);
+    playUntilLastTrick($room, $users, $byId);
+
+    // tout le monde à 1 vie, annonces ratées quoi qu'il arrive au dernier pli :
+    // écart de P1 = 1 ou 2, celui des autres = 4 ou 5 → tous éliminés, P1 gagne seul
+    $s = state($room);
+    foreach ($users as $i => $u) {
+        $id = (string) $u->id;
+        $s['lives'][$id]         = 1;
+        $s['announcements'][$id] = $s['tricksWon'][$id] + ($i === 0 ? 2 : 5);
+    }
+    Cache::put("game:{$room->id}", $s, 3600);
+
+    playRound($room, $byId);
+
+    expect($room->fresh()->status->value)->toBe('finished');
+    $results = App\Models\GameResult::where('room_id', $room->id)->get()->keyBy('user_id');
+    expect($results[$users[0]->id]->is_winner)->toBeTrue()
+        ->and($results[$users[0]->id]->rank)->toBe(1)
+        ->and($results[$users[1]->id]->is_winner)->toBeFalse()
+        ->and($results[$users[2]->id]->is_winner)->toBeFalse()
+        ->and($results[$users[1]->id]->rank)->toBeGreaterThan(1)
+        ->and($results[$users[2]->id]->rank)->toBeGreaterThan(1);
 });
 
 // ----- Pause par l'hôte ---------------------------------------------------------
