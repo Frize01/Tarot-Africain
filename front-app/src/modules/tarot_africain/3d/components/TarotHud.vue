@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, onMounted, onUnmounted } from 'vue'
+import { computed, ref, watch, onMounted, onUnmounted } from 'vue'
 import type { GameState } from '../game/types'
 
 const props = defineProps<{ game: GameState; forbiddenBet: number | null; nextLoading?: boolean }>()
@@ -28,6 +28,24 @@ const secondsLeft = computed<number | null>(() => {
   if (!t || !['betting', 'playing', 'excuse'].includes(props.game.phase)) return null
   return Math.max(0, Math.ceil((t - now.value) / 1000))
 })
+
+// Bandeau « manche à 1 carte » : il recouvrait la carte du haut (surtout en 2D). Il se masque
+// tout seul après quelques secondes ou d'un clic sur ×, et réapparaît à chaque manche à 1 carte.
+const BLIND_TIP_MS = 6000
+const blindTipDismissed = ref(false)
+let blindTipTimer: ReturnType<typeof setTimeout> | undefined
+watch(
+  () => props.game.blind && props.game.phase === 'betting' ? props.game.round : null,
+  (round) => {
+    clearTimeout(blindTipTimer)
+    if (round === null) return
+    blindTipDismissed.value = false
+    blindTipTimer = setTimeout(() => (blindTipDismissed.value = true), BLIND_TIP_MS)
+  },
+  { immediate: true },
+)
+onUnmounted(() => clearTimeout(blindTipTimer))
+const showBlindTip = computed(() => props.game.blind && props.game.phase === 'betting' && !blindTipDismissed.value)
 
 // Fin de partie : un ou plusieurs gagnants (égalité possible si la partie a été arrêtée par un vote)
 const gameOverTitle = computed(() => {
@@ -69,9 +87,12 @@ const totalBets = computed(() => props.game.players.reduce((s, p) => s + (p.bet 
       </div>
     </div>
 
-    <div v-if="game.blind && game.phase === 'betting'" class="blind-tip">
-      Manche à 1 carte : tu vois les cartes des autres… mais pas la tienne !
-    </div>
+    <transition name="fade">
+      <div v-if="showBlindTip" class="blind-tip" role="status">
+        <span>Manche à 1 carte : tu vois les cartes des autres… mais pas la tienne !</span>
+        <button type="button" class="blind-tip-close" aria-label="Fermer le message" @click="blindTipDismissed = true">×</button>
+      </div>
+    </transition>
 
     <!-- Annonces -->
     <transition name="rise">
@@ -211,7 +232,18 @@ const totalBets = computed(() => props.game.players.reduce((s, p) => s + (p.bet 
   font-size: 12px; padding: 4px 12px; border-radius: 12px;
   background: rgba(30, 90, 60, 0.85); border: 1px solid #7fd19a;
   white-space: nowrap;
+  display: flex; align-items: center; gap: 8px;
+  z-index: 31; /* au-dessus des cartes de la table 2D, le temps d'être lu */
 }
+.blind-tip-close {
+  flex: none; width: 20px; height: 20px; border-radius: 50%;
+  display: grid; place-items: center; padding: 0;
+  font-size: 15px; line-height: 1; color: #d9f5e2;
+  background: rgba(0, 0, 0, 0.25); border: 1px solid rgba(127, 209, 154, 0.6); cursor: pointer;
+}
+.blind-tip-close:hover { background: rgba(0, 0, 0, 0.45); }
+.fade-enter-active, .fade-leave-active { transition: opacity 0.3s; }
+.fade-enter-from, .fade-leave-to { opacity: 0; }
 
 /* La position verticale est réglable par la vue parente (en 2D, le panneau passe au-dessus de la main) */
 .bet-panel {
