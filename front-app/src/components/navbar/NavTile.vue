@@ -76,13 +76,14 @@ defineEmits<{ click: [] }>()
   inset: 0;
   z-index: -1;
   transform: skewX(calc(-1 * var(--nav-skew, 15deg)));
-  background: var(--color-base-200);
+  /* bg-black/90 */
+  background: rgba(0, 0, 0, 0.9);
   transition: background .25s;
 }
 
 /* survol : fond teinté de la couleur de la tuile */
 .nav-tile:hover:not(:disabled)::before {
-  background: color-mix(in oklab, var(--clr) 30%, var(--color-base-200));
+  background: color-mix(in oklab, var(--clr) 30%, rgb(0 0 0 / 0.9));
 }
 .nav-tile:hover:not(:disabled) { color: #fff; }
 

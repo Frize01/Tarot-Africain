@@ -87,7 +87,7 @@ const getHostName = (room: Room) => {
 </script>
 
 <template>
-  <div class="rounded-xl overflow-hidden bg-black/90 border border-orange-700/12 backdrop-blur-md">
+  <div class="rounded-xl overflow-hidden bg-black/90 border-2 border-orange-700/50 backdrop-blur-md">
     <div class="px-5 py-3 border-b border-white/5 flex flex-wrap justify-between items-center gap-4 bg-white/[0.02]">
       <h3 class="font-luckiest text-orange-700/60 text-[16px] tracking-[0.3em] uppercase">Salons</h3>
 
@@ -142,9 +142,9 @@ const getHostName = (room: Room) => {
             <p class="mt-1 flex items-center gap-2 text-[10px] font-mono">
               <span class="opacity-40">{{ room.players ? room.players.length : 0 }}/{{ room.game.max_players }} Joueurs</span>
               <!-- Vies au départ (réglage de l'hôte), comme dans l'onglet Réglages du lobby -->
-              <span v-if="room.settings?.lives" class="inline-flex items-center gap-1 rounded-full border border-amber-500/30 bg-amber-500/15 px-2 py-px text-[11px] font-bold tabular-nums text-amber-400"
+              <span v-if="room.settings?.lives" class="inline-flex items-center gap-1 rounded-full border border-orange-500/30 bg-orange-500/15 px-2 py-px text-[11px] font-bold tabular-nums text-orange-400"
                     :title="`Vies au départ : ${room.settings.lives}`" :aria-label="`${room.settings.lives} vies au départ`">
-                <VIcon name="heart" class="h-3 w-3" color="#ff4d5e" />{{ room.settings.lives }}
+                <VIcon name="heart" class="h-3 w-3" />{{ room.settings.lives }}
               </span>
             </p>
           </div>

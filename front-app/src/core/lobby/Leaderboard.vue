@@ -14,7 +14,7 @@ const isOpen = ref(true)
 </script>
 
 <template>
-  <div class="rounded-xl overflow-hidden bg-black/90 border border-orange-700/15 backdrop-blur-md">
+  <div class="rounded-xl overflow-hidden bg-black/90 border border-orange-700/50 backdrop-blur-md">
 
     <div
       @click="isOpen = !isOpen"

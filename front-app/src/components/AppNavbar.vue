@@ -56,7 +56,7 @@ const is = {
           <img :src="avatar" alt="" class="h-full w-full object-cover" />
         </span>
         <!-- visiteur non connecté : « ? » blanc, typo du titre « Cartes sur Table », sur fond bleu nuit -->
-        <span v-else class="font-luckiest grid h-full w-full place-items-center rounded-[6px] bg-[var(--color-base-200)] pt-[0.12em] text-[44px] leading-none text-white sm:text-[50px]" aria-hidden="true">?</span>
+        <span v-else class="font-luckiest grid h-full w-full place-items-center rounded-[6px] bg-black/90 pt-[0.12em] text-[44px] leading-none text-white sm:text-[50px]" aria-hidden="true">?</span>
       </RouterLink>
 
       <div class="flex min-w-0 flex-col justify-between">
@@ -98,7 +98,7 @@ const is = {
 <style scoped>
 
 .acc-bg {
-  background: var(--color-base-200);
+  background: rgba(0, 0, 0, 0.9);
 }
 /* Tuiles : taille et inclinaison communes (NavTile les lit), pour que la barre du nom s'aligne dessus */
 .nav-plate {

@@ -288,7 +288,7 @@ onUnmounted(async () => {
               <div v-for="[key, rule] in settingEntries" :key="key"
                    class="flex items-center justify-between gap-4 rounded-lg border border-white/10 bg-white/5 px-4 py-3">
                 <span class="flex items-center gap-1.5 text-sm font-semibold text-white/85">
-                  <VIcon v-if="key === 'lives'" name="heart" class="h-4 w-4" color="#ff4d5e" />{{ rule.label }}
+                  <VIcon v-if="key === 'lives'" name="heart" class="h-4 w-4" />{{ rule.label }}
                 </span>
                 <div v-if="lobbyStore.isHost" class="flex items-center gap-2" role="group" :aria-label="rule.label">
                   <button type="button"
