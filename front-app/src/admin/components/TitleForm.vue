@@ -36,7 +36,7 @@ const { effects } = useTitleEffects()
       </span>
     </div>
     <label :for="`${id}-hidden`" class="flex items-center gap-2 text-sm text-[#c9d6e3]">
-      <input :id="`${id}-hidden`" v-model="text.hidden" type="checkbox" class="accent-[#d9a441]" />
+      <input :id="`${id}-hidden`" v-model="text.hidden" type="checkbox" class="accent-gold-500" />
       Secret (« ??? » tant qu’il n’est pas obtenu)
     </label>
     <div class="flex gap-2">

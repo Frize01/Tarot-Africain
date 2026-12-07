@@ -27,7 +27,7 @@ const sections = [
           <a
             :href="href"
             class="-mb-px border-b-2 pb-2 text-sm font-bold uppercase tracking-wider transition"
-            :class="String($route.name ?? '').startsWith(s.match) ? 'border-[#d9a441] text-[#f6e3bd]' : 'border-transparent text-[#9fb1c2] hover:text-white'"
+            :class="String($route.name ?? '').startsWith(s.match) ? 'border-gold-500 text-[#f6e3bd]' : 'border-transparent text-[#9fb1c2] hover:text-white'"
             :aria-current="String($route.name ?? '').startsWith(s.match) ? 'page' : undefined"
             @click="navigate"
           >{{ s.label }}</a>

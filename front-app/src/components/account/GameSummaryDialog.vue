@@ -31,7 +31,7 @@ const date = computed(() => props.target
   <AccountDialog :open="!!target" @close="emit('close')">
     <template #title>
       <span class="block truncate">{{ target?.game }}</span>
-      <span class="block font-sans text-xs font-bold text-[#d9a441]">{{ date }}</span>
+      <span class="block font-sans text-xs font-bold text-gold-500">{{ date }}</span>
     </template>
 
     <component :is="summary" v-if="target && summary" :key="target.roomId" :room-id="target.roomId" :my-id="myId" />

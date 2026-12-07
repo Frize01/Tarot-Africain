@@ -54,7 +54,7 @@ const ink = '!bg-[#8a5a2b]/15'
               <span class="w-8 shrink-0 font-bold tabular-nums">{{ ordinal(p.rank) }}</span>
               <span class="h-3 flex-1 overflow-hidden rounded-full bg-[#8a5a2b]/15">
                 <span
-                  class="block h-full rounded-full" :class="p.rank === 1 ? 'bg-[#c98a35]' : 'bg-[#8a5a2b]/60'"
+                  class="block h-full rounded-full" :class="p.rank === 1 ? 'bg-gold-700' : 'bg-[#8a5a2b]/60'"
                   :style="{ width: `${(p.count / maxPlace) * 100}%` }"
                 />
               </span>

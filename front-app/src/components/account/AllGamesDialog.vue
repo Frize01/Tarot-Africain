@@ -55,14 +55,14 @@ watch(page, load)
 const chip = 'rounded-full px-3 py-1.5 text-xs font-bold uppercase tracking-wider transition'
 const chipOn = 'bg-[#f2a65a] text-[#2a1606] shadow-[0_3px_0_#9a5a1c]'
 const chipOff = 'bg-[#1a2433] text-[#9fb1c2] hover:text-white'
-const pager = 'rounded-md px-2 py-1 text-xs font-bold uppercase tracking-wider text-[#d9a441] transition hover:bg-white/10 disabled:opacity-30'
+const pager = 'rounded-md px-2 py-1 text-xs font-bold uppercase tracking-wider text-gold-500 transition hover:bg-white/10 disabled:opacity-30'
 </script>
 
 <template>
   <AccountDialog :open="open" @close="emit('close')">
     <template #title>
       Toutes mes parties
-      <span v-if="history" class="ml-1 align-middle font-sans text-sm font-bold tabular-nums text-[#d9a441]">{{ history.total }}</span>
+      <span v-if="history" class="ml-1 align-middle font-sans text-sm font-bold tabular-nums text-gold-500">{{ history.total }}</span>
     </template>
 
     <!-- filtres -->

@@ -57,7 +57,7 @@ async function create() {
         <li v-for="t in shown" :key="t.id">
           <RouterLink
             :to="{ name: 'admin-title', params: { id: t.id } }"
-            class="flex items-center gap-3 rounded-xl border border-white/10 bg-[#142131] p-3 transition hover:border-[#d9a441]/60 sm:p-4"
+            class="flex items-center gap-3 rounded-xl border border-white/10 bg-[#142131] p-3 transition hover:border-gold-500/60 sm:p-4"
           >
             <span class="min-w-0 flex-1">
               <span class="flex flex-wrap items-center gap-2">

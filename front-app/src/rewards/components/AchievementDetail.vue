@@ -12,12 +12,12 @@ const fmt = (n: number) => n.toLocaleString('fr-FR')
   <p class="min-h-[2.5rem] text-center text-sm text-[#9fb1c2]" aria-live="polite">
     <template v-if="achievement">
       <span class="font-bold text-[#f6c27f]">{{ achievement.label }}</span>
-      <span v-if="achievement.game" class="text-xs text-[#d9a441]"> · {{ achievement.game.name }}</span>
+      <span v-if="achievement.game" class="text-xs text-gold-500"> · {{ achievement.game.name }}</span>
       — {{ achievement.description }}
-      <span v-if="achievement.earnedAt" class="block text-xs text-[#d9a441]">
+      <span v-if="achievement.earnedAt" class="block text-xs text-gold-500">
         Obtenu le {{ earnedFmt.format(new Date(achievement.earnedAt)) }}
       </span>
-      <span v-else-if="achievement.progress" class="block text-xs tabular-nums text-[#d9a441]">
+      <span v-else-if="achievement.progress" class="block text-xs tabular-nums text-gold-500">
         {{ fmt(achievement.progress.current) }} / {{ fmt(achievement.progress.goal) }}
       </span>
     </template>

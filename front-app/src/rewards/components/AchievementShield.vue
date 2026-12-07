@@ -33,7 +33,7 @@ defineEmits<{ select: [] }>()
       aria-hidden="true"
     >
       <span
-        class="block h-full rounded-full bg-[#d9a441]"
+        class="block h-full rounded-full bg-gold-500"
         :style="{ width: `${(achievement.progress.current / achievement.progress.goal) * 100}%` }"
       />
     </span>

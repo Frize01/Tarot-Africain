@@ -21,7 +21,7 @@ withDefaults(defineProps<{ label?: string }>(), { label: 'Chargement…' })
   align-items: center;
   justify-content: center;
   gap: 1.75rem;
-  color: #e0ac62;
+  color: var(--color-gold-500);
 }
 .fan {
   position: relative;
@@ -32,9 +32,9 @@ withDefaults(defineProps<{ label?: string }>(), { label: 'Chargement…' })
   position: absolute;
   inset: 0;
   border-radius: 7px;
-  border: 1.5px solid rgba(224, 172, 98, 0.75);
+  border: 1.5px solid color-mix(in srgb, var(--color-gold-500) 75%, transparent);
   background:
-    repeating-linear-gradient(45deg, rgba(224, 172, 98, 0.10) 0 4px, transparent 4px 8px),
+    repeating-linear-gradient(45deg, color-mix(in srgb, var(--color-gold-500) 10%, transparent) 0 4px, transparent 4px 8px),
     #1b1310;
   box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5);
   transform-origin: 50% 110%;

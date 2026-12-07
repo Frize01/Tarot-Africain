@@ -646,7 +646,7 @@ onBeforeUnmount(() => {
   color: #eee1c7; font-size: 12px; white-space: nowrap;
   transition: border-color .3s, box-shadow .3s;
 }
-.seat.active .plate { border-color: #e3be73; box-shadow: 0 0 14px rgba(227, 190, 115, .55); }
+.seat.active .plate { border-color: var(--color-gold-300); box-shadow: 0 0 14px color-mix(in srgb, var(--color-gold-300) 55%, transparent); }
 .seat.won .plate { border-color: #8fd3a5; box-shadow: 0 0 14px rgba(143, 211, 165, .55); }
 .seat.out { opacity: .45; filter: grayscale(1); }
 .dot {
@@ -664,12 +664,12 @@ onBeforeUnmount(() => {
 .lives { color: #ff8a8a; font-weight: 700; }
 .dealer {
   width: 16px; height: 16px; border-radius: 50%;
-  background: #e3be73; color: #1b1f1e; font-size: 10px; font-weight: 800;
+  background: var(--color-gold-300); color: #1b1f1e; font-size: 10px; font-weight: 800;
   display: grid; place-items: center;
 }
 .bet {
   font-size: 11px; padding: 1px 8px; border-radius: 10px;
-  background: rgba(23, 36, 31, .8); color: #e3be73;
+  background: rgba(23, 36, 31, .8); color: var(--color-gold-300);
 }
 
 .arrow, .recenter { display: none; }
@@ -679,7 +679,7 @@ onBeforeUnmount(() => {
     position: absolute; top: 50%; transform: translateY(-50%);
     width: 50px; height: 80px;
     font-size: 46px; line-height: 1;
-    color: #e3be73;
+    color: var(--color-gold-300);
     background: rgba(20, 14, 10, .45);
     border: none; outline: none;
     border-radius: 14px;
@@ -702,7 +702,7 @@ onBeforeUnmount(() => {
     right: max(10px, env(safe-area-inset-right));
     top: calc(max(14px, env(safe-area-inset-top)) + 56px);
     width: 36px; height: 36px; border-radius: 50%;
-    font-size: 18px; color: #e3be73;
+    font-size: 18px; color: var(--color-gold-300);
     background: rgba(20, 14, 10, .5);
     border: none;
     z-index: 5;

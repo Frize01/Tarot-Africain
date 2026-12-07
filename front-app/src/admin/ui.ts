@@ -1,8 +1,8 @@
 /** Classes partagées par les pages d'administration (sobre, lisible, sur fond nuit). */
 export const ui = {
   card: 'rounded-xl border border-white/10 bg-[#142131] p-4',
-  input: 'w-full rounded-lg border border-white/15 bg-black/25 px-3 py-2 text-sm text-white placeholder-white/35 outline-none transition focus:border-[#d9a441]',
-  label: 'mb-1 block text-xs font-bold uppercase tracking-wider text-[#d9a441]',
+  input: 'w-full rounded-lg border border-white/15 bg-black/25 px-3 py-2 text-sm text-white placeholder-white/35 outline-none transition focus:border-gold-500',
+  label: 'mb-1 block text-xs font-bold uppercase tracking-wider text-gold-500',
   muted: 'text-xs text-[#9fb1c2]',
   h2: 'font-bold text-[#f6e3bd]',
   tag: 'rounded px-1.5 py-0.5 text-[10px] font-bold uppercase',

@@ -64,11 +64,11 @@ const since = computed(() =>
   width: min(420px, 100%);
   padding: 22px 22px 18px; text-align: center;
   background: linear-gradient(180deg, rgba(90, 22, 22, 0.96), rgba(60, 14, 14, 0.96));
-  border: 1.5px solid #d4a94e; border-radius: 14px;
+  border: 1.5px solid var(--color-gold-500); border-radius: 14px;
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
 }
-.pause-icon { width: 44px; height: 44px; color: #f0cf7a; margin: 0 auto 6px; display: block; }
-.pause-title { font-size: 22px; font-weight: 800; letter-spacing: 0.04em; color: #f0cf7a; }
+.pause-icon { width: 44px; height: 44px; color: var(--color-gold-200); margin: 0 auto 6px; display: block; }
+.pause-title { font-size: 22px; font-weight: 800; letter-spacing: 0.04em; color: var(--color-gold-200); }
 .pause-sub { margin-top: 4px; font-size: 14px; }
 .pause-since { display: block; font-size: 12px; opacity: 0.7; }
 .pause-hint { margin-top: 12px; font-size: 12.5px; line-height: 1.45; opacity: 0.85; }
@@ -76,10 +76,10 @@ const since = computed(() =>
 .pause-btn {
   padding: 10px 14px; border-radius: 10px; cursor: pointer;
   font: inherit; font-size: 14px; font-weight: 600;
-  color: #fff4dc; background: rgba(0, 0, 0, 0.3); border: 1px solid rgba(212, 169, 78, 0.55);
+  color: #fff4dc; background: rgba(0, 0, 0, 0.3); border: 1px solid color-mix(in srgb, var(--color-gold-500) 55%, transparent);
 }
 .pause-btn:hover { background: rgba(0, 0, 0, 0.45); }
-.pause-btn.primary { background: #d4a94e; color: #2a0d0d; border-color: #f0cf7a; font-weight: 800; }
-.pause-btn.primary:hover { background: #e2bb62; }
+.pause-btn.primary { background: var(--color-gold-500); color: #2a0d0d; border-color: var(--color-gold-200); font-weight: 800; }
+.pause-btn.primary:hover { background: var(--color-gold-300); }
 .pause-btn:disabled { opacity: 0.6; cursor: wait; }
 </style>

@@ -262,7 +262,7 @@ onUnmounted(async () => {
             <button v-for="t in LEFT_TABS" :key="t.id" type="button" role="tab"
                     :aria-selected="leftTab === t.id"
                     class="rounded-md py-2 text-xs font-bold uppercase tracking-[0.15em] transition-colors"
-                    :class="leftTab === t.id ? 'bg-amber-500/20 text-amber-300 shadow-inner' : 'text-white/50 hover:text-white/80'"
+                    :class="leftTab === t.id ? 'bg-amber-500/20 text-gold-200 shadow-inner' : 'text-white/50 hover:text-white/80'"
                     @click="leftTab = t.id">{{ t.label }}</button>
           </div>
 
@@ -292,18 +292,18 @@ onUnmounted(async () => {
                 </span>
                 <div v-if="lobbyStore.isHost" class="flex items-center gap-2" role="group" :aria-label="rule.label">
                   <button type="button"
-                          class="h-8 w-8 rounded-md border border-amber-500/40 bg-amber-500/10 text-lg font-bold leading-none text-amber-300 transition-colors hover:bg-amber-500/25 disabled:cursor-not-allowed disabled:opacity-30"
+                          class="h-8 w-8 rounded-md border border-amber-500/40 bg-amber-500/10 text-lg font-bold leading-none text-gold-200 transition-colors hover:bg-amber-500/25 disabled:cursor-not-allowed disabled:opacity-30"
                           :disabled="(lobbyStore.settings[key] ?? rule.default) <= rule.min"
                           :aria-label="`${rule.label} : moins`" @click="stepSetting(key, -1)">−</button>
-                  <span class="w-8 text-center text-lg font-bold tabular-nums text-amber-400" aria-live="polite">
+                  <span class="w-8 text-center text-lg font-bold tabular-nums text-gold-300" aria-live="polite">
                     {{ lobbyStore.settings[key] ?? rule.default }}
                   </span>
                   <button type="button"
-                          class="h-8 w-8 rounded-md border border-amber-500/40 bg-amber-500/10 text-lg font-bold leading-none text-amber-300 transition-colors hover:bg-amber-500/25 disabled:cursor-not-allowed disabled:opacity-30"
+                          class="h-8 w-8 rounded-md border border-amber-500/40 bg-amber-500/10 text-lg font-bold leading-none text-gold-200 transition-colors hover:bg-amber-500/25 disabled:cursor-not-allowed disabled:opacity-30"
                           :disabled="(lobbyStore.settings[key] ?? rule.default) >= rule.max"
                           :aria-label="`${rule.label} : plus`" @click="stepSetting(key, 1)">+</button>
                 </div>
-                <span v-else class="rounded-full border border-amber-500/30 bg-amber-500/15 px-3 py-0.5 text-sm font-bold tabular-nums text-amber-400">
+                <span v-else class="rounded-full border border-amber-500/30 bg-amber-500/15 px-3 py-0.5 text-sm font-bold tabular-nums text-gold-300">
                   {{ lobbyStore.settings[key] ?? rule.default }}
                 </span>
               </div>
@@ -339,7 +339,7 @@ onUnmounted(async () => {
                 : 'bg-white/10 border border-white/20'">
               <div class="flex min-w-0 items-center gap-3">
                 <span class="min-w-0">
-                  <span class="block truncate font-semibold" :class="user?.id === player.id ? 'text-amber-400' : 'text-white'">
+                  <span class="block truncate font-semibold" :class="user?.id === player.id ? 'text-gold-300' : 'text-white'">
                     {{ player.firstname }}
                   </span>
                   <TitleBadge :title="player.title" subtle class="block truncate text-[11px] leading-tight text-white/45" />

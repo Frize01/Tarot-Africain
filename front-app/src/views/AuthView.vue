@@ -55,7 +55,7 @@ const heading = computed(() =>
         <!-- Emblème posé sur le coin de la table, comme un jeton -->
         <RouterLink
           to="/"
-          class="absolute -left-4 -top-9 z-20 rounded-full bg-gradient-to-br from-[#f8d594] via-[#c98a35] to-[#6e4219] p-[3px] shadow-xl shadow-black/60 transition hover:-rotate-6 hover:scale-105 sm:-left-8 sm:-top-12"
+          class="absolute -left-4 -top-9 z-20 rounded-full bg-gradient-to-br from-gold-100 via-gold-700 to-[#6e4219] p-[3px] shadow-xl shadow-black/60 transition hover:-rotate-6 hover:scale-105 sm:-left-8 sm:-top-12"
           aria-label="Retour à l'accueil"
         >
           <img :src="logoEmblem" alt="Cartes sur Table" class="h-[72px] w-[72px] rounded-full object-cover sm:h-24 sm:w-24" />
@@ -64,9 +64,9 @@ const heading = computed(() =>
         <div class="felt rounded-[20px] px-3 pb-5 pt-10 sm:px-7 sm:pb-7 sm:pt-12">
           <div class="mb-5 text-center">
             <h1 :class="display" class="flex items-center justify-center gap-3 text-3xl text-[#f6e3bd] [text-shadow:0_3px_0_rgba(0,0,0,0.4)] sm:text-4xl">
-              <VIcon name="suit-spade" class="text-base" color="#d9a441" />
+              <VIcon name="suit-spade" class="text-base" color="var(--color-gold-500)" />
               {{ heading.title }}
-              <VIcon name="suit-club" class="text-base" color="#d9a441" />
+              <VIcon name="suit-club" class="text-base" color="var(--color-gold-500)" />
             </h1>
             <p class="mt-1 text-sm text-[#9fb1c2]">{{ heading.desc }}</p>
           </div>
@@ -98,9 +98,9 @@ const heading = computed(() =>
 .wood {
   background:
     repeating-linear-gradient(92deg, rgba(0, 0, 0, 0.12) 0 2px, transparent 2px 9px),
-    repeating-linear-gradient(88deg, rgba(255, 210, 150, 0.06) 0 1px, transparent 1px 13px),
+    repeating-linear-gradient(88deg, color-mix(in srgb, var(--color-gold-100) 6%, transparent) 0 1px, transparent 1px 13px),
     linear-gradient(180deg, #7a4c27, #4a2c15);
-  box-shadow: inset 0 2px 0 rgba(255, 210, 150, 0.25), inset 0 -3px 0 rgba(0, 0, 0, 0.4);
+  box-shadow: inset 0 2px 0 color-mix(in srgb, var(--color-gold-100) 25%, transparent), inset 0 -3px 0 rgba(0, 0, 0, 0.4);
 }
 
 /* Tapis de jeu bleu nuit, avec le reflet orangé du ciel */

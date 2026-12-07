@@ -52,10 +52,10 @@ const NONE = { id: null, label: 'Sans titre', earned: true, hint: null }
     <Transition name="bubble">
       <div
         v-if="open" id="title-picker"
-        class="bubble absolute left-1/2 top-full z-30 mt-3 w-60 -translate-x-1/2 rounded-xl border-2 border-[#b5823f] bg-[#1a2433] p-1.5 text-left text-[#f6e3bd] shadow-[0_18px_30px_-10px_rgba(0,0,0,0.8)]"
+        class="bubble absolute left-1/2 top-full z-30 mt-3 w-60 -translate-x-1/2 rounded-xl border-2 border-gold-700 bg-[#1a2433] p-1.5 text-left text-[#f6e3bd] shadow-[0_18px_30px_-10px_rgba(0,0,0,0.8)]"
         role="radiogroup" aria-label="Mon titre"
       >
-        <p class="px-2 pb-1.5 pt-1 text-[10px] font-bold uppercase tracking-[0.16em] text-[#d9a441]">
+        <p class="px-2 pb-1.5 pt-1 text-[10px] font-bold uppercase tracking-[0.16em] text-gold-500">
           Mon titre <span class="tabular-nums">· {{ rewards.earnedTitlesCount }} / {{ rewards.titles.length }}</span>
         </p>
         <div class="max-h-60 overflow-y-auto">
@@ -86,7 +86,7 @@ const NONE = { id: null, label: 'Sans titre', earned: true, hint: null }
 .bubble::before {
   content: ''; position: absolute; left: 50%; top: -8px; width: 14px; height: 14px;
   transform: translateX(-50%) rotate(45deg);
-  background: #1a2433; border-left: 2px solid #b5823f; border-top: 2px solid #b5823f;
+  background: #1a2433; border-left: 2px solid var(--color-gold-700); border-top: 2px solid var(--color-gold-700);
 }
 .bubble-enter-active, .bubble-leave-active { transition: opacity 0.18s ease, transform 0.18s ease; }
 .bubble-enter-from, .bubble-leave-to { opacity: 0; transform: translate(-50%, -6px); }

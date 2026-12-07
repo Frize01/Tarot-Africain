@@ -57,7 +57,7 @@ onMounted(() => {
         <!-- Sablier + cartes -->
         <VIcon name="resume-game" class="h-11 w-11 shrink-0" />
         <span class="flex flex-col items-center leading-tight">
-          <span class="font-serif text-xl text-[#e0ac62]">{{ activeGame.current!.paused ? 'Partie en pause' : 'Partie en cours' }}</span>
+          <span class="font-serif text-xl text-gold-500">{{ activeGame.current!.paused ? 'Partie en pause' : 'Partie en cours' }}</span>
           <span class="mt-1 text-xs font-bold uppercase tracking-[0.15em] text-[#f1d9b0] group-hover:text-white">
             Reprendre
           </span>
@@ -65,7 +65,7 @@ onMounted(() => {
       </button>
       <button
         type="button"
-        class="absolute right-1.5 top-1 px-1 text-xs text-[#e0ac62]/40 transition-colors hover:text-[#e0ac62]"
+        class="absolute right-1.5 top-1 px-1 text-xs text-gold-500/40 transition-colors hover:text-gold-500"
         aria-label="Ignorer la partie en cours"
         @click="activeGame.clear()"
       ><VIcon name="close" /></button>
@@ -182,9 +182,9 @@ onMounted(() => {
   z-index: 50;
   padding: 0.85rem 1.6rem 0.85rem 1.1rem;
   border-radius: 1rem;
-  color: #e0ac62;
+  color: var(--color-gold-500);
   background: rgba(27, 19, 16, 0.92);
-  border: 1px solid rgba(224, 172, 98, 0.18);
+  border: 1px solid color-mix(in srgb, var(--color-gold-500) 18%, transparent);
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.04);
   backdrop-filter: blur(6px);
 }

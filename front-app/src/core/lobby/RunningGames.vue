@@ -60,7 +60,7 @@ const pausedSince = (iso: string) =>
               <template v-if="g.pausedAt"> · en pause depuis {{ pausedSince(g.pausedAt) }}</template>
             </span>
             <!-- Vies au départ (réglage de l'hôte), comme dans l'onglet Réglages du lobby -->
-            <span v-if="g.settings?.lives" class="inline-flex items-center gap-1 rounded-full border border-amber-500/30 bg-amber-500/15 px-2 py-px text-[11px] font-bold tabular-nums text-amber-400"
+            <span v-if="g.settings?.lives" class="inline-flex items-center gap-1 rounded-full border border-amber-500/30 bg-amber-500/15 px-2 py-px text-[11px] font-bold tabular-nums text-gold-300"
                   :title="`Vies au départ : ${g.settings.lives}`" :aria-label="`${g.settings.lives} vies au départ`">
               <VIcon name="heart" class="h-3 w-3" color="#ff4d5e" />{{ g.settings.lives }}
             </span>
@@ -69,7 +69,7 @@ const pausedSince = (iso: string) =>
         <span class="flex shrink-0 items-center gap-3">
           <span
             class="rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider"
-            :class="g.pausedAt ? 'bg-amber-500/15 text-amber-300' : 'bg-emerald-500/15 text-emerald-300'"
+            :class="g.pausedAt ? 'bg-amber-500/15 text-gold-200' : 'bg-emerald-500/15 text-emerald-300'"
           >{{ g.pausedAt ? 'En pause' : 'En cours' }}</span>
           <span class="text-[10px] font-bold uppercase tracking-wider text-orange-400">Reprendre <VIcon name="arrow-right" /></span>
         </span>

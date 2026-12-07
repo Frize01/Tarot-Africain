@@ -291,19 +291,19 @@ svg { display: block; width: 100%; height: auto; touch-action: pan-y; overflow: 
 .dots circle { stroke: #2e180b; stroke-width: 2; }
 
 .head circle { stroke: #2e180b; stroke-width: 2; }
-.head.hl circle { stroke: #f0cf7a; stroke-width: 2.5; }
+.head.hl circle { stroke: var(--color-gold-200); stroke-width: 2.5; }
 .head text { fill: #fff; font-size: 8.5px; font-weight: 800; letter-spacing: -0.02em; pointer-events: none; }
 .head.out { opacity: 0.45; }
 
 .lc-tip {
   position: absolute; top: 4px; transform: translateX(10px);
   min-width: 120px; padding: 6px 9px; border-radius: 8px; pointer-events: none;
-  background: rgba(20, 10, 4, 0.94); border: 1px solid rgba(212, 169, 78, 0.6);
+  background: rgba(20, 10, 4, 0.94); border: 1px solid color-mix(in srgb, var(--color-gold-500) 60%, transparent);
   font-size: 12px; text-align: left; white-space: nowrap; z-index: 1;
 }
 .lc-tip.flip { transform: translateX(calc(-100% - 10px)); }
 .lc-unit-icon { margin-left: 1px; color: #ff4d5e; }
-.lc-tip-title { font-size: 10.5px; letter-spacing: 0.06em; color: #d9b977; margin-bottom: 3px; }
+.lc-tip-title { font-size: 10.5px; letter-spacing: 0.06em; color: var(--color-gold-300); margin-bottom: 3px; }
 .lc-tip-row { display: flex; align-items: center; gap: 6px; line-height: 1.5; }
 .lc-tip-row b { min-width: 18px; text-align: right; font-variant-numeric: tabular-nums; color: #fff4dc; }
 .lc-tip-row span { color: rgba(255, 244, 220, 0.7); }
@@ -311,12 +311,12 @@ svg { display: block; width: 100%; height: auto; touch-action: pan-y; overflow: 
 .lc-replay {
   position: absolute; top: -2px; right: 0;
   padding: 2px 8px; border-radius: 999px; cursor: pointer;
-  background: rgba(0, 0, 0, 0.3); border: 1px solid rgba(212, 169, 78, 0.45);
-  color: #d9b977; font: inherit; font-size: 11px;
+  background: rgba(0, 0, 0, 0.3); border: 1px solid color-mix(in srgb, var(--color-gold-500) 45%, transparent);
+  color: var(--color-gold-300); font: inherit; font-size: 11px;
 }
-.lc-replay:hover { color: #f0cf7a; border-color: #d4a94e; }
+.lc-replay:hover { color: var(--color-gold-200); border-color: var(--color-gold-500); }
 
 .lc-legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 14px; margin-top: 4px; font-size: 12px; color: rgba(255, 244, 220, 0.8); }
 .lc-key { display: inline-flex; align-items: center; gap: 5px; }
-.lc-key.hl { color: #f0cf7a; font-weight: 700; }
+.lc-key.hl { color: var(--color-gold-200); font-weight: 700; }
 </style>

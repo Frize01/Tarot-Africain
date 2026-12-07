@@ -34,19 +34,19 @@ const items = computed(() => [
 
 <style scoped>
 .unlocked { margin-bottom: 12px; }
-.unlocked-h { margin: 0 0 6px; font-size: 11px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: #f0cf7a; }
+.unlocked-h { margin: 0 0 6px; font-size: 11px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--color-gold-200); }
 .unlocked ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
 .unlock {
   display: flex; gap: 10px; align-items: center; padding: 8px 10px; border-radius: 10px;
-  background: linear-gradient(90deg, rgba(240, 207, 122, 0.22), rgba(240, 207, 122, 0.05));
-  border: 1px solid rgba(240, 207, 122, 0.8);
+  background: linear-gradient(90deg, color-mix(in srgb, var(--color-gold-200) 22%, transparent), color-mix(in srgb, var(--color-gold-200) 5%, transparent));
+  border: 1px solid color-mix(in srgb, var(--color-gold-200) 80%, transparent);
   animation: unlock-in 0.5s cubic-bezier(0.2, 1.4, 0.4, 1) both; animation-delay: var(--d);
 }
 .unlock-icon { font-size: 24px; line-height: 1; }
 .unlock-body { display: flex; flex-direction: column; line-height: 1.25; min-width: 0; }
-.unlock-body b { font-size: 12px; color: #f0cf7a; }
+.unlock-body b { font-size: 12px; color: var(--color-gold-200); }
 .unlock-body small { font-size: 11px; color: rgba(255, 244, 220, 0.65); }
-.unlock-title { color: #f0cf7a !important; font-style: italic; }
+.unlock-title { color: var(--color-gold-200) !important; font-style: italic; }
 @keyframes unlock-in { from { opacity: 0; transform: scale(0.85) translateY(6px); } }
 @media (prefers-reduced-motion: reduce) { .unlock { animation: none; } }
 </style>

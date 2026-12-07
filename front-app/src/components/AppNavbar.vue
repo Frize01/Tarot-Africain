@@ -52,7 +52,7 @@ const is = {
         class="emblem group relative z-10 block aspect-square h-[76px] shrink-0 rounded-lg p-[3px] sm:h-[86px]"
         :aria-label="isMember ? 'Mon compte' : 'Se connecter'"
       >
-        <span v-if="isLoggedIn" class="block h-full w-full overflow-hidden rounded-[6px] border border-[#b5823f] bg-[radial-gradient(circle_at_50%_35%,#2b3a4f,#111924_75%)]">
+        <span v-if="isLoggedIn" class="block h-full w-full overflow-hidden rounded-[6px] border border-gold-700 bg-[radial-gradient(circle_at_50%_35%,#2b3a4f,#111924_75%)]">
           <img :src="avatar" alt="" class="h-full w-full object-cover" />
         </span>
         <!-- visiteur non connecté : « ? » blanc, typo du titre « Cartes sur Table », sur fond bleu nuit -->
@@ -118,11 +118,11 @@ const is = {
 }
 /* Liseré doré de l'emblème + ombre de carte posée */
 .emblem {
-  background: linear-gradient(145deg, #f8d594, #b5823f 45%, #6e4219);
+  background: linear-gradient(145deg, var(--color-gold-100), var(--color-gold-700) 45%, #6e4219);
   box-shadow: 0 10px 18px -8px rgba(0, 0, 0, 0.85), 0 0 0 1px rgba(0, 0, 0, 0.4);
 }
 .emblem:focus-visible {
-  outline: 2px solid #f2c879;
+  outline: 2px solid var(--color-gold-200);
   outline-offset: 2px;
 }
 

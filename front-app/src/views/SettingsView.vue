@@ -20,9 +20,9 @@ import VIcon from '@/components/VIcon.vue'
         <div class="acc-felt rounded-[20px] px-4 pb-6 pt-7 sm:px-7 sm:pb-8 sm:pt-9">
           <div class="mb-6 text-center">
             <h1 class="font-display flex items-center justify-center gap-3 text-3xl text-[#f6e3bd] [text-shadow:0_3px_0_rgba(0,0,0,0.4)] sm:text-4xl">
-              <VIcon name="suit-spade" class="text-base" color="#d9a441" />
+              <VIcon name="suit-spade" class="text-base" color="var(--color-gold-500)" />
               Paramètres
-              <VIcon name="suit-club" class="text-base" color="#d9a441" />
+              <VIcon name="suit-club" class="text-base" color="var(--color-gold-500)" />
             </h1>
             <p class="mt-1 text-sm text-[#9fb1c2]">Réglages de jeu, enregistrés sur cet appareil.</p>
           </div>

@@ -17,56 +17,74 @@ html.scroll-always {
   /* ═══════════════ Palette « Cartes sur Table » : LA source des couleurs de l'app ═══════════════
      Chaque variable génère ses utilitaires Tailwind (text-gold-500, bg-night-900/80, border-ink-500…)
      et s'utilise dans le CSS des composants avec var(--color-gold-500).
-     Pas de code hexa ailleurs (hors exceptions : dessin des cartes, scène 3D, logos, couleurs des joueurs).
-     Valeurs = teintes les plus utilisées dans le code ; à affiner famille par famille. */
+     Une teinte par famille, paliers de luminosité réguliers : 50/100 = clair → 950 = sombre.
+     Pas de code hexa ailleurs (hors exceptions : dessin des cartes, scène 3D, tuiles de la navbar,
+     couleurs des joueurs, effets de titre). Noir et blanc : black / white de Tailwind, avec opacité. */
 
   /* Or : accents, titres, liserés */
-  --color-gold-200: #f6c27f;
-  --color-gold-300: #f0cf7a;
-  --color-gold-400: #e3be73;
-  --color-gold-500: #d9a441;
-  --color-gold-600: #b5823f;
+  --color-gold-100: #f3d88a;
+  --color-gold-200: #f0cf7a;
+  --color-gold-300: #e3be73;
+  --color-gold-500: #d4a94e;
+  --color-gold-700: #b5823f;
 
-  /* Braise : boutons d'action, survols (orange chaud) */
-  --color-ember-400: #f2a65a;
+  /* Braise : boutons d'action, survols, mises en avant chaudes */
+  --color-ember-200: #f6c27f;
+  --color-ember-300: #f2a65a;
+  --color-ember-400: #ff8904;
+  --color-ember-500: #ff6900;
+  --color-ember-600: #f54900;
+  --color-ember-700: #ca3500;
 
   /* Parchemin : fonds clairs, texte clair sur fond sombre */
   --color-parchment-50: #fff4dc;
   --color-parchment-100: #f6e3bd;
-  --color-parchment-200: #ebdfbd;
+  --color-parchment-200: #e7d3a8;
   --color-parchment-300: #dcc290;
+  --color-parchment-400: #bfa986;
 
   /* Encre / bois : texte sur parchemin, cadres */
   --color-ink-400: #a37746;
   --color-ink-500: #8a5a2b;
-  --color-ink-600: #7a5530;
-  --color-ink-800: #3a0d02;
+  --color-ink-600: #6e4219;
+  --color-ink-700: #4a2c15;
   --color-ink-900: #2b1d0e;
+  --color-ink-950: #1b1310;
 
   /* Nuit : fonds sombres, tapis de jeu */
   --color-night-500: #24324a;
-  --color-night-600: oklch(25.33% 0.016 252.42); /* fond de page (ex-thème sombre daisyUI) */
-  --color-night-700: oklch(23.26% 0.014 253.1);  /* bouton par défaut (ex-daisyUI) */
-  --color-night-800: #1a2433;
+  --color-night-700: #1f2a3a;
   --color-night-900: #142131;
   --color-night-950: #0d1420;
 
-  /* Brume : texte sur fond sombre */
-  --color-mist-50: oklch(97.807% 0.029 256.847); /* texte par défaut (ex-daisyUI) */
+  /* Brume : texte et gris sur fond sombre */
+  --color-mist-50: #ecf9ff;
   --color-mist-300: #c9d6e3;
   --color-mist-400: #9fb1c2;
+  --color-mist-500: #7f8aa0;
+  --color-mist-600: #5d6f84;
+  --color-mist-700: #4a4a55;
 
-  /* États */
-  --color-heart: #ff4d5e;   /* vies, danger */
-  --color-blood: #8a2f22;   /* rouge sombre (sur parchemin) */
-  --color-success: #8fe0a0;
+  /* Rubis : vies, danger, refus */
+  --color-ruby-300: #ff8a7a;
+  --color-ruby-500: #ff4d5e;
+  --color-ruby-600: #c83c3c;
+  --color-ruby-800: #8a2f22;
+  --color-ruby-900: #5a1616;
+  --color-ruby-950: #3a0d02;
+
+  /* Jade : succès, validation, tapis vert 2D */
+  --color-jade-300: #8fe0a0;
+  --color-jade-500: #4fbf73;
+  --color-jade-800: #1f5c33;
+  --color-jade-950: #17241f;
 }
 
-/* Page : thème sombre (repris de daisyUI, retiré) */
+/* Page : thème sombre */
 @layer base {
   html {
     color-scheme: dark;
-    background-color: var(--color-night-600);
+    background-color: var(--color-night-900);
     color: var(--color-mist-50);
   }
 }
@@ -85,7 +103,7 @@ html.scroll-always {
     box-shadow: inset 0 .5px 0 .5px rgb(255 255 255 / .06), 0 3px 2px -2px rgb(0 0 0 / .3), 0 4px 3px -2px rgb(0 0 0 / .3);
     transition: color .2s, background-color .2s, border-color .2s, box-shadow .2s;
   }
-  .v-btn:hover { background-color: color-mix(in oklab, var(--color-night-700), #000 7%); }
+  .v-btn:hover { background-color: color-mix(in oklab, var(--color-night-700), #000 12%); }
   .v-btn:focus-visible { outline: 2px solid var(--color-gold-500); outline-offset: 2px; }
 
   .v-input {
@@ -116,20 +134,20 @@ html.scroll-always {
   }
   .cst-panel {
     background: linear-gradient(180deg, rgba(38, 14, 8, 0.94), rgba(24, 8, 4, 0.96));
-    border: 1.5px solid rgba(227, 178, 94, 0.75);
+    border: 1.5px solid color-mix(in srgb, var(--color-gold-300) 75%, transparent);
     border-radius: 0.75rem;
-    box-shadow: 0 18px 50px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 220, 160, 0.06);
+    box-shadow: 0 18px 50px rgba(0, 0, 0, 0.6), inset 0 1px 0 color-mix(in srgb, var(--color-gold-100) 6%, transparent);
     color: #f6ead6;
   }
   .cst-title {
-    color: #e8b863;
+    color: var(--color-gold-300);
     font-weight: 700;
   }
   .cst-muted { color: rgba(246, 234, 214, 0.75); }
   .cst-input {
     width: 100%;
     border-radius: 0.5rem;
-    border: 1.5px solid rgba(227, 178, 94, 0.6);
+    border: 1.5px solid color-mix(in srgb, var(--color-gold-300) 60%, transparent);
     background: rgba(0, 0, 0, 0.25);
     padding: 0.65rem 0.9rem;
     font-size: 0.875rem;
@@ -139,8 +157,8 @@ html.scroll-always {
   }
   .cst-input::placeholder { color: rgba(246, 234, 214, 0.45); }
   .cst-input:focus {
-    border-color: #e8b863;
-    box-shadow: 0 0 0 3px rgba(232, 184, 99, 0.18);
+    border-color: var(--color-gold-300);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-gold-300) 18%, transparent);
   }
   .cst-btn,
   .cst-btn-ghost {
@@ -156,20 +174,20 @@ html.scroll-always {
     transition: background-color 0.15s, filter 0.15s, opacity 0.15s;
   }
   .cst-btn {
-    background: linear-gradient(180deg, #edc074, #d9a04f);
+    background: linear-gradient(180deg, var(--color-gold-300), var(--color-gold-500));
     color: #2a1206;
-    border: 1.5px solid #edc074;
+    border: 1.5px solid var(--color-gold-300);
   }
   .cst-btn:hover { filter: brightness(1.06); }
   .cst-btn:disabled { opacity: 0.65; cursor: progress; }
   .cst-btn-ghost {
     background: transparent;
     color: #f6ead6;
-    border: 1.5px solid rgba(227, 178, 94, 0.6);
+    border: 1.5px solid color-mix(in srgb, var(--color-gold-300) 60%, transparent);
   }
-  .cst-btn-ghost:hover { background: rgba(227, 178, 94, 0.08); }
+  .cst-btn-ghost:hover { background: color-mix(in srgb, var(--color-gold-300) 8%, transparent); }
   .cst-link {
-    color: #e8b863;
+    color: var(--color-gold-300);
     text-decoration: underline;
     text-underline-offset: 2px;
   }
@@ -181,7 +199,7 @@ html.scroll-always {
 .Vue-Toastification__toast {
   background: linear-gradient(180deg, rgba(38, 14, 8, 0.96), rgba(24, 8, 4, 0.97));
   color: #f6ead6;
-  border: 1.5px solid rgba(227, 178, 94, 0.55);
+  border: 1.5px solid color-mix(in srgb, var(--color-gold-300) 55%, transparent);
   border-left-width: 5px;
   border-radius: 0.6rem;
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
@@ -190,15 +208,15 @@ html.scroll-always {
 }
 .Vue-Toastification__toast--success { border-left-color: #8fcf7e; }
 .Vue-Toastification__toast--error   { border-left-color: #e2604f; }
-.Vue-Toastification__toast--warning { border-left-color: #e8b863; }
+.Vue-Toastification__toast--warning { border-left-color: var(--color-gold-300); }
 .Vue-Toastification__toast--info    { border-left-color: #c9a27a; }
-.Vue-Toastification__toast--default { border-left-color: #e8b863; }
+.Vue-Toastification__toast--default { border-left-color: var(--color-gold-300); }
 .Vue-Toastification__toast--success .Vue-Toastification__icon { color: #8fcf7e; }
 .Vue-Toastification__toast--error   .Vue-Toastification__icon { color: #e2604f; }
-.Vue-Toastification__toast--warning .Vue-Toastification__icon { color: #e8b863; }
+.Vue-Toastification__toast--warning .Vue-Toastification__icon { color: var(--color-gold-300); }
 .Vue-Toastification__toast--info    .Vue-Toastification__icon { color: #c9a27a; }
-.Vue-Toastification__close-button { color: #e8b863; opacity: 0.7; }
-.Vue-Toastification__progress-bar { background-color: rgba(232, 184, 99, 0.55); }
+.Vue-Toastification__close-button { color: var(--color-gold-300); opacity: 0.7; }
+.Vue-Toastification__progress-bar { background-color: color-mix(in srgb, var(--color-gold-300) 55%, transparent); }
 
 /* Préférence « Animations » coupée (core/settings/usePlayerSettings) : tout s'affiche directement */
 :root[data-reduced-motion] *, :root[data-reduced-motion] *::before, :root[data-reduced-motion] *::after {

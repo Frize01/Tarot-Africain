@@ -51,7 +51,7 @@ const previewList = computed(() => {
     <AccountDialog :open="showAll" @close="showAll = false">
       <template #title>
         Mes blasons
-        <span class="ml-1 align-middle font-sans text-sm font-bold tabular-nums text-[#d9a441]">{{ rewards.unlockedCount }} / {{ rewards.achievements.length }}</span>
+        <span class="ml-1 align-middle font-sans text-sm font-bold tabular-nums text-gold-500">{{ rewards.unlockedCount }} / {{ rewards.achievements.length }}</span>
       </template>
 
       <AchievementGrid v-model:selected="selected" :achievements="rewards.achievements" />

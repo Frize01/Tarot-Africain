@@ -134,7 +134,7 @@ function propose(type: 'stop' | 'ai', target?: string) {
               <p class="gs-section">Joueurs <span>{{ alive }} en jeu</span></p>
               <ul class="gs-players">
                 <li v-for="p in players" :key="p.id" :class="{ out: p.eliminated }">
-                  <span class="gs-dot" :style="{ background: p.away ? '#4a4a55' : (p.color ?? '#d4a94e') }">
+                  <span class="gs-dot" :style="{ background: p.away ? '#4a4a55' : (p.color ?? 'var(--color-gold-500)') }">
                     <VIcon v-if="p.away" name="robot" />
                   </span>
                   <span class="gs-name">{{ p.name }}</span>
@@ -279,8 +279,8 @@ function propose(type: 'stop' | 'ai', target?: string) {
 .gs-title { font-size: 17px; line-height: 1; font-weight: 800; letter-spacing: .02em; color: var(--gs-gold-soft); }
 .gs-tabs {
   position: relative; display: grid; grid-template-columns: 1fr 1fr; flex-shrink: 0;
-  border-top: 1px solid rgba(212, 169, 78, .2);
-  border-bottom: 1px solid rgba(212, 169, 78, .2);
+  border-top: 1px solid color-mix(in srgb, var(--color-gold-500) 20%, transparent);
+  border-bottom: 1px solid color-mix(in srgb, var(--color-gold-500) 20%, transparent);
 }
 .gs-tab {
   padding: 11px 8px; border: none; background: transparent;
@@ -302,12 +302,12 @@ function propose(type: 'stop' | 'ai', target?: string) {
 /* boutons */
 .gs-btn {
   padding: 8px 14px; border-radius: 10px; flex-shrink: 0;
-  border: 1px solid rgba(212, 169, 78, .5); background: rgba(0, 0, 0, .25);
+  border: 1px solid color-mix(in srgb, var(--color-gold-500) 50%, transparent); background: rgba(0, 0, 0, .25);
   color: var(--gs-text); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer;
 }
-.gs-btn:hover { background: rgba(212, 169, 78, .15); }
+.gs-btn:hover { background: color-mix(in srgb, var(--color-gold-500) 15%, transparent); }
 .gs-btn.wide { width: 100%; padding: 10px; }
-.gs-btn.primary { background: linear-gradient(180deg, #f3d88a, #c9a24a); color: #3a1c0c; border-color: transparent; }
+.gs-btn.primary { background: linear-gradient(180deg, var(--color-gold-100), var(--color-gold-500)); color: #3a1c0c; border-color: transparent; }
 .gs-btn.danger { background: #a8382c; color: #fff; border-color: transparent; }
 .gs-btn.danger-ghost { border-color: rgba(220, 110, 95, .55); color: #f0a898; }
 .gs-btn.danger-ghost:hover { background: rgba(200, 60, 60, .15); }
@@ -317,7 +317,7 @@ function propose(type: 'stop' | 'ai', target?: string) {
 .gs-btn.danger-ghost small { color: rgba(240, 168, 152, .75); }
 .gs-mini {
   flex-shrink: 0; padding: 3px 8px; border-radius: 8px;
-  border: 1px solid rgba(212, 169, 78, .5); background: rgba(0, 0, 0, .25);
+  border: 1px solid color-mix(in srgb, var(--color-gold-500) 50%, transparent); background: rgba(0, 0, 0, .25);
   color: var(--gs-gold-soft); font: inherit; font-size: 11px; font-weight: 700; cursor: pointer;
 }
 .gs-mini:disabled { opacity: .5; cursor: not-allowed; }
@@ -326,7 +326,7 @@ function propose(type: 'stop' | 'ai', target?: string) {
 /* onglet Partie */
 .gs-code { margin-top: 2px; font-size: 20px; font-weight: 800; letter-spacing: .18em; color: var(--gs-gold-soft); }
 .gs-facts { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
-.gs-facts div { padding: 8px 12px; border-radius: 12px; background: rgba(0, 0, 0, .22); border: 1px solid rgba(212, 169, 78, .15); }
+.gs-facts div { padding: 8px 12px; border-radius: 12px; background: rgba(0, 0, 0, .22); border: 1px solid color-mix(in srgb, var(--color-gold-500) 15%, transparent); }
 .gs-facts dt { font-size: 11px; color: var(--gs-muted); }
 .gs-facts dd { font-size: 16px; font-weight: 800; }
 .gs-section { display: flex; justify-content: space-between; margin: 4px 2px 6px; font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--gs-gold-soft); }
@@ -340,15 +340,15 @@ function propose(type: 'stop' | 'ai', target?: string) {
 .gs-dot { display: grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; font-size: 11px; flex-shrink: 0; }
 .gs-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; font-weight: 600; }
 .gs-tag { flex-shrink: 0; padding: 1px 6px; border-radius: 4px; font-size: 10px; font-weight: 700; text-transform: uppercase; background: rgba(255, 255, 255, .15); }
-.gs-tag.gold { background: rgba(212, 169, 78, .3); color: var(--gs-gold-soft); }
+.gs-tag.gold { background: color-mix(in srgb, var(--color-gold-500) 30%, transparent); color: var(--gs-gold-soft); }
 .gs-tag.grey { background: rgba(74, 74, 85, .8); }
 .gs-tag.red { background: rgba(200, 60, 60, .35); color: #ffb3a8; }
 .gs-detail { margin-left: auto; flex-shrink: 0; display: inline-flex; align-items: center; gap: 3px; font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .gs-detail-icon { width: .9em; height: .9em; color: #ff4d5e; }
 
-.gs-danger { display: flex; flex-direction: column; gap: 8px; margin-top: 4px; padding-top: 12px; border-top: 1px solid rgba(212, 169, 78, .2); }
+.gs-danger { display: flex; flex-direction: column; gap: 8px; margin-top: 4px; padding-top: 12px; border-top: 1px solid color-mix(in srgb, var(--color-gold-500) 20%, transparent); }
 .gs-confirm.danger { border-color: rgba(220, 110, 95, .6); }
-.gs-confirm { padding: 12px; border-radius: 12px; background: rgba(0, 0, 0, .3); border: 1px solid rgba(212, 169, 78, .35); }
+.gs-confirm { padding: 12px; border-radius: 12px; background: rgba(0, 0, 0, .3); border: 1px solid color-mix(in srgb, var(--color-gold-500) 35%, transparent); }
 .gs-confirm p { font-size: 13px; line-height: 1.4; }
 .gs-confirm-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 10px; }
 

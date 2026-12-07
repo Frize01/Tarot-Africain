@@ -33,7 +33,7 @@ const open = (u: AdminUser) => router.push({ name: 'admin-player', params: { id:
           <RouterLink :to="{ name: 'admin-player', params: { id: u.id } }" class="flex items-center gap-2 py-2 hover:text-[#f6c27f]">
             <span class="min-w-0 flex-1">
               <span class="block truncate text-sm">
-                {{ fullName(u) }}<span v-if="u.isAdmin" :class="ui.tag" class="ml-2 bg-[#d9a441]/20 text-[#f6c27f]">Admin</span>
+                {{ fullName(u) }}<span v-if="u.isAdmin" :class="ui.tag" class="ml-2 bg-gold-500/20 text-[#f6c27f]">Admin</span>
               </span>
               <span class="block truncate text-[11px] text-[#9fb1c2]">{{ u.email }}</span>
             </span>

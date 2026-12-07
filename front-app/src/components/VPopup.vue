@@ -12,7 +12,7 @@
         <v-button
           aria-label="Fermer le popup"
           size="btn-sm"
-          class="!p-1 w-16 rounded-full bg-transparent text-[#e8b863]/60 hover:text-[#e8b863] transition-colors absolute top-4 right-4"
+          class="!p-1 w-16 rounded-full bg-transparent text-gold-300/60 hover:text-gold-300 transition-colors absolute top-4 right-4"
           @click="close"
         >
           <VIcon name="close" class="h-4 w-4" />

@@ -69,7 +69,7 @@ const earnedCount = computed(() => shields.value.filter((a) => a.earnedAt).lengt
       <div class="min-w-0 flex-1">
         <p class="flex flex-wrap items-center gap-2">
           <span class="text-xl font-bold text-[#f6e3bd]">{{ fullName(data.player) }}</span>
-          <span v-if="data.player.isAdmin" :class="ui.tag" class="bg-[#d9a441]/20 text-[#f6c27f]">Admin</span>
+          <span v-if="data.player.isAdmin" :class="ui.tag" class="bg-gold-500/20 text-[#f6c27f]">Admin</span>
         </p>
         <p :class="ui.muted">
           {{ data.player.email }}<template v-if="data.player.createdAt"> · inscrit le {{ dateFmt.format(new Date(data.player.createdAt)) }}</template>
