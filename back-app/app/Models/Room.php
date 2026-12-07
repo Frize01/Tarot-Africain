@@ -16,7 +16,7 @@ class Room extends Model
 {
     use HasUuids, SoftDeletes;
 
-    protected $fillable = ['code', 'status', 'game_id', 'is_public', 'paused_at'];
+    protected $fillable = ['code', 'status', 'game_id', 'is_public', 'paused_at', 'settings'];
 
     public $incrementing = false;
     protected $keyType = 'string';
@@ -25,7 +25,26 @@ class Room extends Model
         'status' => RoomStatus::class, // enum PHP
         'is_public' => 'boolean',
         'paused_at' => 'datetime', // pause décidée par l'hôte (null = la partie tourne)
+        'settings'  => 'array',    // réglages choisis par l'hôte (cf. gameSettings)
     ];
+
+    /** Réglages possibles pour le jeu de la room : clé => { label, min, max, default }. */
+    public function settingsSchema(): array
+    {
+        $this->loadMissing('game');
+
+        return config("{$this->game->slug}.settings", []);
+    }
+
+    /** Réglages en vigueur : ceux de l'hôte, complétés par les valeurs par défaut du jeu. */
+    public function gameSettings(): array
+    {
+        $chosen = $this->settings ?? [];
+
+        return collect($this->settingsSchema())
+            ->map(fn (array $rule, string $key) => (int) ($chosen[$key] ?? $rule['default']))
+            ->all();
+    }
 
     // public function getRouteKeyName(): string
     // {

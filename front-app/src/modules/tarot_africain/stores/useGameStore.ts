@@ -78,6 +78,8 @@ export const useGameStore = defineStore('game', {
     turnEndsAt: 0,
     // partie mise en pause par l'hôte (horloge client, ms) ; 0 = elle tourne
     pausedAt: 0,
+    // vies au départ (réglage de l'hôte dans le lobby, 10 par défaut)
+    startLives: 10,
     // room dont les données sont actuellement chargées (pour distinguer reprise vs nouvelle partie)
     loadedRoomId: '',
     loadedRoomCode: '',
@@ -437,6 +439,7 @@ export const useGameStore = defineStore('game', {
         this.gameOverReason = go.reason ?? null
       }
       lobby.isHost = room.players?.find((p: any) => sameId(p.id, myId))?.pivot?.is_host ?? false
+      if (state?.startLives) this.startLives = state.startLives
       this.loadedRoomId = String(room.id)
       this.loadedRoomCode = String(room.code)
 
@@ -446,7 +449,7 @@ export const useGameStore = defineStore('game', {
       const orderedPlayers: any[] = room.players ?? []
       this.players = orderedPlayers.map((p, i) => {
         const pid = String(p.id)
-        const lives = state?.lives?.[pid] ?? 10
+        const lives = state?.lives?.[pid] ?? this.startLives
         const mine = sameId(pid, myId)
         let hand: any[] = []
         if (state) {

@@ -38,6 +38,7 @@ Route::middleware('auth:sanctum')->group(function () {
 
     Route::post('/rooms/{room:code}/join', [RoomController::class, 'join']);
     Route::post('/rooms/{room}/start', [RoomController::class, 'start']);
+    Route::put('/rooms/{room}/settings', [RoomController::class, 'updateSettings']);
 
     // Présence (tous les jeux) : away / retour
     Route::get('/rooms/{room}/presence', [RoomController::class, 'getPresence']);

@@ -225,6 +225,7 @@ class TarotAfricainEngine implements GameEngine
             'cardsPerPlayer'     => $state['cardsPerPlayer'],
             'playerIds'          => array_column($players, 'id'),
             'lives'              => $state['lives'],
+            'startLives'         => $state['startLives'] ?? null,
             'announcements'      => (object) ($state['announcements'] ?? []),
             'tricksWon'          => $state['tricksWon'] ?? [],
             'trick'              => $state['trick'] ?? [],
@@ -268,13 +269,15 @@ class TarotAfricainEngine implements GameEngine
             abort(422, "Nombre de joueurs non supporté ({$n}). Il faut entre 3 et 5 joueurs.");
         }
 
+        // vies au départ : réglage de l'hôte dans le lobby, sinon valeur par défaut du jeu
+        $lives            = $room->gameSettings()['lives'] ?? $config['lives'];
         $dealerIndex      = random_int(0, $n - 1);
         $nextPlayerIndex  = ($dealerIndex + 1) % $n;
 
         $state = [
             'phase'               => 'dealing',
             'round'               => 1,
-            'lives'               => collect($players)->mapWithKeys(fn($p) => [$p['id'] => $config['lives']])->all(),
+            'lives'               => collect($players)->mapWithKeys(fn($p) => [$p['id'] => $lives])->all(),
             'deck'                => $this->deck->fresh(),
             'hands'               => [],
             'trick'               => [],
@@ -283,7 +286,7 @@ class TarotAfricainEngine implements GameEngine
             'dealerIndex'         => $dealerIndex,
             'currentPlayerIndex'  => $nextPlayerIndex,
             'cardsPerPlayer'      => $config['startCards'],
-            'startLives'          => $config['lives'],
+            'startLives'          => $lives,
             'startedAt'           => now()->getTimestampMs(),
             // échéance du filet de distribution (cf. autoDeal)
             'dealAt'              => now()->getTimestampMs() + self::DEAL_TIMEOUT_SECONDS * 1000,

@@ -10,6 +10,12 @@ return [
         5 => ['startCards' => 4, 'lives' => 10],
     ],
 
+    // Réglages de la partie modifiables par l'hôte dans le lobby (entiers bornés) — cf. Room::gameSettings.
+    // Sans réglage, la valeur par défaut s'applique.
+    'settings' => [
+        'lives' => ['label' => 'Vies au départ', 'min' => 1, 'max' => 20, 'default' => 10],
+    ],
+
     // Écran de fin de manche : l'host lance la suivante ; sans clic, elle démarre seule après ce délai.
     'round_end_auto_seconds' => 20,
     // Pause d'affichage du pli terminé côté front avant que le gagnant ne rejoue.

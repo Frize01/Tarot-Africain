@@ -10,6 +10,9 @@ use App\Rewards\{Achievement, Condition, FinishedGame, RewardSet, Title};
  */
 class TarotRewards implements RewardSet
 {
+    /** « Intouchable » : vies minimum au départ (l'hôte peut en mettre moins dans le lobby). */
+    private const UNTOUCHABLE_MIN_LIVES = 5;
+
     private const GAME = 'tarot_africain';
 
     public function achievements(): array
@@ -49,7 +52,9 @@ class TarotRewards implements RewardSet
 
             Achievement::make('ta_untouchable', 'Intouchable')->icon('🛡️')->hidden()
                 ->description('Gagner une partie sans perdre une seule vie')
-                ->when(Condition::onGame(fn (FinishedGame $g) => $g->isWinner && $g->stat('roundsPlayed') >= 3 && $g->stat('livesLost') === 0))
+                // au moins 5 vies au départ : avec moins (réglage de l'hôte), ce serait trop facile
+                ->when(Condition::onGame(fn (FinishedGame $g) => $g->isWinner && $g->stat('roundsPlayed') >= 3 && $g->stat('livesLost') === 0
+                    && ($g->summary['startLives'] ?? 10) >= self::UNTOUCHABLE_MIN_LIVES))
                 ->unlocks(Title::make('ta_untouchable', "L'Intouchable")),
         ];
     }

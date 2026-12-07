@@ -60,6 +60,40 @@ const makeRoomPublic = async () => {
   }
 }
 
+/* ───────── Réglages de la partie (déclarés par le jeu, ex. nombre de vies) ─────────
+   L'hôte ajuste avec − / + ; la valeur s'affiche aussitôt et part au serveur après une courte pause
+   (plusieurs clics = un seul envoi). Les autres joueurs la reçoivent en direct (RoomSettingsUpdated). */
+const settingEntries = computed(() => Object.entries(lobbyStore.settingsSchema))
+// panneau de gauche : invitation ou réglages
+const LEFT_TABS = [{ id: 'invite', label: 'Inviter' }, { id: 'settings', label: 'Réglages' }] as const
+const leftTab = ref<'invite' | 'settings'>('invite')
+let settingsTimer: ReturnType<typeof setTimeout> | undefined
+let settingsBeforeEdit: Record<string, number> | null = null
+
+function stepSetting(key: string, delta: number) {
+  const rule = lobbyStore.settingsSchema[key]
+  if (!rule || !lobbyStore.isHost) return
+  const current = lobbyStore.settings[key] ?? rule.default
+  const next = Math.min(rule.max, Math.max(rule.min, current + delta))
+  if (next === current) return
+  settingsBeforeEdit ??= { ...lobbyStore.settings }
+  lobbyStore.settings = { ...lobbyStore.settings, [key]: next }
+  clearTimeout(settingsTimer)
+  settingsTimer = setTimeout(saveSettings, 350)
+}
+
+async function saveSettings() {
+  const before = settingsBeforeEdit
+  settingsBeforeEdit = null
+  const res = await roomsApi.updateSettings(lobbyStore.roomId, lobbyStore.settings)
+  if (res.success) {
+    lobbyStore.settings = { ...res.data.settings }
+  } else {
+    if (before) lobbyStore.settings = before
+    toast.error(res.message || 'Impossible de changer le réglage.')
+  }
+}
+
 let navigated = false
 const goToGame = () => {
   if (navigated) return
@@ -137,6 +171,8 @@ function stopStartedWatch() {
 const handleStartGame = async () => {
   if (!lobbyStore.roomId || startingGame.value) return
   startingGame.value = true
+  // un réglage encore en attente d'envoi part avant le lancement
+  if (settingsTimer && settingsBeforeEdit) { clearTimeout(settingsTimer); await saveSettings() }
   const response = await roomsApi.startGame(lobbyStore.roomId)
   if (response.success) {
     // évite que onUnmounted (host) ne détruise la room qu'on vient de lancer
@@ -219,16 +255,59 @@ onUnmounted(async () => {
     <div class="flex items-center justify-center px-4 mt-32">
       <div class="grid md:grid-cols-2 gap-8 max-w-4xl w-full items-stretch">
 
-        <div class="bg-black/50 p-8 rounded-xl backdrop-blur-sm flex flex-col items-center justify-center text-center gap-6 border border-white/10 relative">
-          <h2 class="text-2xl font-bold tracking-wider uppercase mt-8">
-            Code : {{ roomCodeUrl }}
-          </h2>
-          <div class="p-3 bg-white rounded-lg shadow-xl">
-            <QrcodeVue :value="qrUrl" :size="200" />
+        <div class="bg-black/50 p-8 rounded-xl backdrop-blur-sm flex flex-col items-center text-center gap-6 border border-white/10 relative">
+          <!-- Onglets : invitation (code + QR) / réglages de la partie (s'il y en a) -->
+          <div v-if="settingEntries.length" class="mt-12 grid w-full grid-cols-2 rounded-lg border border-white/10 bg-black/40 p-1" role="tablist">
+            <button v-for="t in LEFT_TABS" :key="t.id" type="button" role="tab"
+                    :aria-selected="leftTab === t.id"
+                    class="rounded-md py-2 text-xs font-bold uppercase tracking-[0.15em] transition-colors"
+                    :class="leftTab === t.id ? 'bg-amber-500/20 text-amber-300 shadow-inner' : 'text-white/50 hover:text-white/80'"
+                    @click="leftTab = t.id">{{ t.label }}</button>
           </div>
-          <p class="text-base font-medium text-gray-200 balance">
-            Partagez ce QR code pour inviter vos amis !
-          </p>
+
+          <div v-if="leftTab === 'invite' || !settingEntries.length" role="tabpanel"
+               class="flex flex-1 flex-col items-center justify-center gap-6" :class="{ 'mt-8': !settingEntries.length }">
+            <h2 class="text-2xl font-bold tracking-wider uppercase">
+              Code : {{ roomCodeUrl }}
+            </h2>
+            <div class="p-3 bg-white rounded-lg shadow-xl">
+              <QrcodeVue :value="qrUrl" :size="200" />
+            </div>
+            <p class="text-base font-medium text-gray-200 balance">
+              Partagez ce QR code pour inviter vos amis !
+            </p>
+          </div>
+
+          <div v-else role="tabpanel" class="flex w-full flex-1 flex-col gap-4">
+            <p class="text-sm text-white/60">
+              {{ lobbyStore.isHost ? 'Règle la partie avant de la lancer.' : "Réglages choisis par l'hôte." }}
+            </p>
+            <!-- Réglages de la partie : modifiables par l'hôte, visibles par tous -->
+            <div class="w-full space-y-2 text-left">
+              <div v-for="[key, rule] in settingEntries" :key="key"
+                   class="flex items-center justify-between gap-4 rounded-lg border border-white/10 bg-white/5 px-4 py-3">
+                <span class="text-sm font-semibold text-white/85">
+                  {{ key === 'lives' ? '♥ ' : '' }}{{ rule.label }}
+                </span>
+                <div v-if="lobbyStore.isHost" class="flex items-center gap-2" role="group" :aria-label="rule.label">
+                  <button type="button"
+                          class="h-8 w-8 rounded-md border border-amber-500/40 bg-amber-500/10 text-lg font-bold leading-none text-amber-300 transition-colors hover:bg-amber-500/25 disabled:cursor-not-allowed disabled:opacity-30"
+                          :disabled="(lobbyStore.settings[key] ?? rule.default) <= rule.min"
+                          :aria-label="`${rule.label} : moins`" @click="stepSetting(key, -1)">−</button>
+                  <span class="w-8 text-center text-lg font-bold tabular-nums text-amber-400" aria-live="polite">
+                    {{ lobbyStore.settings[key] ?? rule.default }}
+                  </span>
+                  <button type="button"
+                          class="h-8 w-8 rounded-md border border-amber-500/40 bg-amber-500/10 text-lg font-bold leading-none text-amber-300 transition-colors hover:bg-amber-500/25 disabled:cursor-not-allowed disabled:opacity-30"
+                          :disabled="(lobbyStore.settings[key] ?? rule.default) >= rule.max"
+                          :aria-label="`${rule.label} : plus`" @click="stepSetting(key, 1)">+</button>
+                </div>
+                <span v-else class="rounded-full border border-amber-500/30 bg-amber-500/15 px-3 py-0.5 text-sm font-bold tabular-nums text-amber-400">
+                  {{ lobbyStore.settings[key] ?? rule.default }}
+                </span>
+              </div>
+            </div>
+          </div>
 
           <ReturnBtn :to="gamePath(slug)" class="absolute left-4 top-4 "/>
 

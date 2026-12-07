@@ -87,6 +87,7 @@ export function useTarotStoreGame() {
     // Phase locale « excuse » : le joueur local a posé l'Excuse et doit choisir 0/22.
     state.phase = pendingExcuse.value ? 'excuse' : (PHASE_MAP[store.phase] ?? 'idle')
     state.turnEndsAt = store.turnEndsAt
+    state.maxLives = store.startLives
     // manche à 1 carte : on voit les cartes des autres, pas la sienne
     state.blind = store.cardsPerPlayer === 1
     state.players = players.map((p, i) => ({
