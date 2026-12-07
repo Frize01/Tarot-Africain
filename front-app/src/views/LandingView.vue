@@ -67,7 +67,7 @@ onMounted(() => {
           </g>
         </svg>
         <span class="flex flex-col items-center leading-tight">
-          <span class="font-serif text-xl text-[#e0ac62]">Partie en cours</span>
+          <span class="font-serif text-xl text-[#e0ac62]">{{ activeGame.current!.paused ? 'Partie en pause' : 'Partie en cours' }}</span>
           <span class="mt-1 text-xs font-bold uppercase tracking-[0.15em] text-[#f1d9b0] group-hover:text-white">
             Reprendre
           </span>
