@@ -105,6 +105,11 @@ const WRIST = [0, -.004, -.312] as const
 const LIFT = { y: .02, z: .01 } as const
 const HAND_TILT = 2.74
 const HAND_YAW = -.13
+/**
+ * 1-card round: the opponent raises their card to face height, towards the table centre,
+ * and it is shown bigger — held at table level it was small and hard to read from across the table.
+ */
+const BLIND_SHOW = { y: .24, z: -.09, scale: 1.7 } as const
 const gripFor = (n: number): GripName => (n >= 3 ? 'holdFan3' : n === 2 ? 'holdFan2' : 'holdFan1')
 
 /**
@@ -154,19 +159,22 @@ export class OpponentHand {
       card.position.x += (slot.position[0] - card.position.x) * k
       card.position.y += (slot.position[1] - card.position.y) * k
       card.position.z += (slot.position[2] - card.position.z) * k
-      card.scale.lerp(ONE, k)
+      card.scale.lerp(blind ? BLIND_SCALE : ONE, k)
       // packet +Y faces the table centre: flip so the owner sees the faces (and the others the backs);
       // in the blind round the card is held the other way round.
       lerpRot(card, slot.rotation[0], slot.rotation[1], blind ? 0 : Math.PI, k)
     })
     // small idle motion; lifts a little while it's this player's turn
     const lift = active ? .03 : 0
-    this.root.position.y += ((.035 + lift + Math.sin(t * 1.3 + this.phase) * .004) - this.root.position.y) * k
-    this.root.rotation.x += ((active ? .1 : 0) - this.root.rotation.x) * k
+    const baseY = blind ? BLIND_SHOW.y : .035
+    this.root.position.y += ((baseY + lift + Math.sin(t * 1.3 + this.phase) * .004) - this.root.position.y) * k
+    this.root.position.z += ((blind ? -.015 + BLIND_SHOW.z : -.015) - this.root.position.z) * k
+    this.root.rotation.x += ((active && !blind ? .1 : 0) - this.root.rotation.x) * k
   }
 }
 
 const ONE = new Vector3(1, 1, 1)
+const BLIND_SCALE = new Vector3(BLIND_SHOW.scale, BLIND_SHOW.scale, BLIND_SHOW.scale)
 function lerpRot(o: Group | Mesh, x: number, y: number, z: number, k: number) {
   o.rotation.x += (x - o.rotation.x) * k
   o.rotation.y += (y - o.rotation.y) * k
