@@ -87,7 +87,7 @@ const getHostName = (room: Room) => {
 </script>
 
 <template>
-  <div class="rounded-xl overflow-hidden bg-black/90 border-2 border-orange-700/50 backdrop-blur-md">
+  <div class="rounded-xl overflow-hidden bg-black/90 border border-orange-700/50 backdrop-blur-md">
     <div class="px-5 py-3 border-b border-white/5 flex flex-wrap justify-between items-center gap-4 bg-white/[0.02]">
       <h3 class="font-luckiest text-orange-700/60 text-[16px] tracking-[0.3em] uppercase">Salons</h3>
 

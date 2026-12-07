@@ -4,14 +4,14 @@ const year = new Date().getFullYear()
 </script>
 
 <template>
-  <footer class="footer footer-center bg-black/90 p-6 text-base-content">
+  <footer class="grid w-full place-items-center gap-y-10 bg-black/90 p-6 text-center text-sm">
     <nav class="grid grid-flow-col gap-4">
-      <!-- <RouterLink to="/" class="link link-hover">Accueil</RouterLink> -->
-      <!-- <RouterLink to="/rules" class="link link-hover">Information</RouterLink> -->
-      <!-- <RouterLink to="/contact" class="link link-hover" aria-disabled="true">Contact</RouterLink> -->
-      <span class="link link-hover" aria-disabled="true">Accueil</span>
-      <span class="link link-hover" aria-disabled="true">Information</span>
-      <span class="link link-hover" aria-disabled="true">Contact</span>
+      <!-- <RouterLink to="/" class="cursor-pointer hover:underline">Accueil</RouterLink> -->
+      <!-- <RouterLink to="/rules" class="cursor-pointer hover:underline">Information</RouterLink> -->
+      <!-- <RouterLink to="/contact" class="cursor-pointer hover:underline" aria-disabled="true">Contact</RouterLink> -->
+      <span class="cursor-pointer hover:underline" aria-disabled="true">Accueil</span>
+      <span class="cursor-pointer hover:underline" aria-disabled="true">Information</span>
+      <span class="cursor-pointer hover:underline" aria-disabled="true">Contact</span>
     </nav>
 
     <aside class="opacity-70">

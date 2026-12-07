@@ -29,7 +29,7 @@ withDefaults(
     :lazy="lazy">
 
     <!-- Shadow-->
-    <div v-if="topFade" class="pointer-events-none absolute inset-x-0 top-0 h-16 bg-gradient-to-b from-black to-transparent" />
+    <!-- <div v-if="topFade" class="pointer-events-none absolute inset-x-0 top-0 h-16 bg-gradient-to-b from-black to-transparent" /> -->
     <div v-if="bottomFade" class="pointer-events-none absolute inset-x-0 bottom-0 h-96 bg-gradient-to-t from-black to-transparent" />
 
     <div

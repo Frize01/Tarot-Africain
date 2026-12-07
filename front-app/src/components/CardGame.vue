@@ -77,7 +77,7 @@
           />
         </div>
 
-        <div class="card-body gap-2 pt-3">
+        <div class="flex flex-auto flex-col gap-2 p-6 pt-3 text-sm">
           <h3 class="card-name font-luckiest text-xl tracking-widesttext-orange-50">
             {{ name }}
           </h3>
@@ -97,7 +97,7 @@
             <span
               v-for="tag in tags"
               :key="tag.id"
-              class="badge badge-sm border text-[10px] font-bold tracking-wider uppercase backdrop-blur-sm"
+              class="inline-flex h-5 items-center rounded-lg border px-2 text-[10px] font-bold tracking-wider uppercase backdrop-blur-sm"
               :style="{
                 color: tag.color,
                 borderColor: tag.color,
