@@ -1,0 +1,40 @@
+<script setup lang="ts">
+/**
+ * DEV UNIQUEMENT (route /dev/partie) : ouvre une vraie partie « moi + bots » et y entre.
+ * Les bots sont joués par l'IA du serveur. Sans session, une session invitée est créée.
+ *   ?bots=3   nombre de bots (1 à 4 ; il faut au moins 3 joueurs au total)
+ *   ?vue=2d   force la vue 2D (sinon : préférence enregistrée)
+ */
+import { onMounted, ref } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import { apiHandler } from '@/api/utils'
+import appApi from '@/api/appApi'
+import { useAuth } from '@/composables/useAuth'
+import { getGameModule } from '@/core/games/registry'
+import { useViewPreference } from '@/composables/useViewPreference'
+
+const route = useRoute()
+const router = useRouter()
+const { isLoggedIn, loginUser } = useAuth()
+const error = ref('')
+
+onMounted(async () => {
+  if (route.query.vue === '2d' || route.query.vue === '3d') useViewPreference().mode.value = route.query.vue
+  if (!isLoggedIn.value) {
+    const guest = await appApi.guestLogin('Testeur')
+    if (!guest.success) { error.value = guest.message; return }
+    loginUser(guest.data.user)
+  }
+  const bots = Math.min(4, Math.max(2, Number(route.query.bots ?? 3)))
+  const res = await apiHandler('post', '/api/dev/bot-game', { bots })
+  if (!res.success) { error.value = res.message; return }
+  router.replace(getGameModule(res.data.game)!.playPath(res.data.code))
+})
+</script>
+
+<template>
+  <div class="grid min-h-screen place-items-center bg-ink-975 text-parchment-100">
+    <p v-if="error" class="text-ruby-300">Impossible de lancer la partie de test : {{ error }}</p>
+    <p v-else>Préparation de la partie avec les bots…</p>
+  </div>
+</template>

@@ -1,8 +1,7 @@
 <script setup lang="ts">
 /**
- * Scène 3D du Tarot Africain — rendu repris et adapté de Secret Table
- * (https://github.com/mertertek/secret-table-game, CC BY-NC-SA 4.0) :
- * salle, table, chaises, personnages paramétriques, mains SDF, vue à la 1re personne.
+ * Scène 3D du Tarot Africain : salle, table, chaises, personnages, mains et vue à la 1re personne
+ * (modules maison de src/core/three).
  *
  * La scène lit l'état de jeu (props.game) à chaque frame et place chaque carte
  * (main, pli en cours, plis gagnés). Elle n'émet qu'un événement : `play`.
@@ -11,13 +10,11 @@ import { ref, reactive, onMounted, onBeforeUnmount } from 'vue'
 import * as THREE from 'three'
 import type { GameState } from '../game/types'
 import type { LookSync } from '@/core/three/useLookSync'
-import { SPEC, avatarForSeat, labelHeight } from '@/core/three/vendor/secret-table/characters/spec'
-import type { SkinId } from '@/core/three/vendor/secret-table/characters/spec'
-import { clamp } from '@/core/three/vendor/secret-table/prototype/model'
+import { avatarForSeat } from '@/core/three/characters'
+import { clamp } from '@/core/three/math'
 import { buildRoom, roomFog, ROOM_LIGHTS } from '@/core/three/room'
-import { buildTable, buildChair } from '@/core/three/table'
-import { Avatar } from '@/core/three/avatar'
-import { OpponentHand, restingHands } from '@/core/three/hands'
+import { buildTable, buildChair, FLOOR_Y } from '@/core/three/table'
+import { Avatar, HEAD_LIMITS } from '@/core/three/avatar'
 import { FirstPersonRig } from '@/core/three/firstPerson'
 import { cardFactory, setGlow, type CardObject } from '@/core/three/cards'
 import { cardTexture } from '../three/textures'
@@ -37,7 +34,7 @@ const props = defineProps<{
 }>()
 const emit = defineEmits<{ play: [id: string] }>()
 
-/* Bornes de regard (Secret Table `prototype/model.ts` lookLimits).
+/* Bornes du regard du joueur local.
  * yaw volontairement réduit en vue assise : au-delà on verrait notre corps vide derrière. */
 const LOOK = { yaw: 0.62, pitchMin: -32 * Math.PI / 180, pitchMax: 12 * Math.PI / 180 }
 const CENTER_LOOK = { yaw: 0, pitch: -.26 }
@@ -66,7 +63,7 @@ const TRICK_DESKTOP_DIST = TRICK_POS.distanceTo(TRICK_TARGET)
 const trickPos = TRICK_POS.clone()
 let trickFov = TRICK_FOV
 
-/* Points de vue (Secret Table `CameraMode`) : 'seat' = 1re personne, 'overview' = vue haute de la table.
+/* Points de vue : 'seat' = 1re personne, 'overview' = vue haute de la table.
  * La bascule est automatique : vue d'ensemble quand ce n'est pas notre tour, vue assise sinon. */
 type CamMode = 'seat' | 'overview'
 const camMode = ref<CamMode>('seat')
@@ -99,7 +96,7 @@ let raf = 0
 let unmounted = false
 let fp: FirstPersonRig
 
-type Seat = { angle: number; chair: THREE.Vector3; group: THREE.Group; avatar?: Avatar; hand?: OpponentHand; character: string; label: number }
+type Seat = { angle: number; chair: THREE.Vector3; group: THREE.Group; avatar?: Avatar; label: number }
 const seats: Seat[] = []
 const cards = new Map<string, CardObject>()
 
@@ -137,7 +134,7 @@ function init() {
   scene.background = new THREE.Color(scene.fog.color)
   camera = new THREE.PerspectiveCamera(64, 1, .025, 100)
 
-  // Lumières (Secret Table `ROOM_LIGHTS`, assombries pour l'ambiance bar)
+  // Lumières d'ambiance de la salle (tamisées : ambiance de salon de jeu le soir)
   const L = ROOM_LIGHTS
   scene.add(new THREE.HemisphereLight(L.hemisphere.sky, L.hemisphere.ground, L.hemisphere.intensity * .35))
   const key = new THREE.DirectionalLight(L.key.color, L.key.intensity * .35)
@@ -155,39 +152,38 @@ function init() {
   pool.shadow.bias = -.0003
   scene.add(pool, pool.target)
 
-  const { group: roomGroup } = buildRoom('standard')
+  const { group: roomGroup } = buildRoom(quality === 'low' ? 'low' : 'standard')
   scene.add(roomGroup, buildTable())
 
   props.game.players.forEach((p, i) => {
     const a = seatAngle(i)
     const sx = Math.sin(a), sz = Math.cos(a)
-    const chair = new THREE.Vector3(sx * 2.64, -.74, sz * 2.0)
-    const avatarSel = avatarForSeat(i + 1)
-    const character = avatarSel.character
-    const skin = (['acik', 'orta', 'koyu'] as SkinId[])[i % 3]
+    const chair = new THREE.Vector3(sx * 2.64, FLOOR_Y, sz * 2.0)
+    const { character, skin } = avatarForSeat(i)
     const group = new THREE.Group()
     group.position.set(chair.x, 0, chair.z)
     group.rotation.y = a
     scene.add(group)
-    const seat: Seat = { angle: a, chair, group, character, label: labelHeight(character) }
+    const seat: Seat = { angle: a, chair, group, label: .7 }
     if (i !== props.game.me) {
       const chairMesh = buildChair()
       chairMesh.position.copy(chair)
       chairMesh.rotation.y = a
       scene.add(chairMesh)
-      const avatar = new Avatar(character, skin, renderer.capabilities.getMaxAnisotropy(), quality === 'low' ? 'low' : 'standard')
-      const hand = new OpponentHand(avatar.shoulders, skin)
-      group.add(avatar.root, restingHands(avatar.shoulders, skin, [-1]), hand.root)
+      const avatar = new Avatar(character, skin)
+      group.add(avatar.root)
       seat.avatar = avatar
-      seat.hand = hand
+      seat.label = avatar.labelHeight
     }
     seats.push(seat)
   })
 
-  fp = new FirstPersonRig('orta', '#3b2a22')
+  fp = new FirstPersonRig('mat', '#3b2a22')
   scene.add(fp.root)
 
   clock = new THREE.Clock()
+  // dev : pilotage de la caméra depuis la console / les captures automatiques (banc /dev/3d)
+  if (import.meta.env.DEV) (window as unknown as { __ta3d: unknown }).__ta3d = { look: lookTarget, camera, scene, seats }
   onResize()
   precompileThenLoop()
 }
@@ -218,7 +214,7 @@ function onResize() {
   if (!el || !renderer) return
   const w = el.clientWidth, h = el.clientHeight
   const aspect = w / Math.max(1, h)
-  // Secret Table `SeatCamera` : fov vertical tel que ~52° restent visibles à l'horizontale
+  // fov vertical tel qu'environ 52° restent visibles à l'horizontale, quel que soit le format
   seatFov = Math.min(100, Math.max(64, THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(26)) / aspect))))
   camera.aspect = aspect
   camera.updateProjectionMatrix()
@@ -314,7 +310,7 @@ function syncCards(dt: number, t: number) {
   const active = ['betting', 'playing', 'excuse'].includes(g.phase)
   seats.forEach((seat, i) => {
     if (i === g.me) return
-    seat.hand!.layout(handCards[i]!, g.blind, dt, active && g.current === i, t)
+    seat.avatar!.holdCards(handCards[i]!, g.blind, dt, active && g.current === i, t)
   })
   if (hovered && !handCards[g.me]!.includes(hovered)) hovered = null
   const myTurn = g.current === g.me && ['betting', 'playing', 'excuse'].includes(g.phase)
@@ -328,14 +324,13 @@ const ONE = new THREE.Vector3(1, 1, 1)
 /*  Personnages : regard + expressions                                */
 /* ------------------------------------------------------------------ */
 const headTarget = new THREE.Vector3()
-/* Tête au repos (regard droit devant) et limites de rotation de la tête (Secret Table `headChannel`) */
+/* Tête au repos (regard droit devant) */
 const HEAD_NEUTRAL_PITCH = -.05
-const HEAD_LIMITS = SPEC.skin.headChannel
 /* Regard d'un vrai joueur, vu par les autres : amplifié pour qu'un hochement ou un signe de tête
    se voie de l'autre côté de la table (à l'échelle 1, un petit mouvement de souris passait inaperçu),
    avec des limites un peu plus larges et un suivi plus vif (le lissage gommait les allers-retours). */
 const REMOTE_GAIN = { yaw: 1.3, pitch: 1.8 }
-const REMOTE_LIMITS = { yawMax: HEAD_LIMITS.yawMax * 1.25, pitchMax: .45 }
+const REMOTE_LIMITS = { yawMax: HEAD_LIMITS.yaw, pitchMax: HEAD_LIMITS.pitchUp }
 const REMOTE_LOOK_SPEED = 14
 const AUTO_LOOK_SPEED = 6
 function updateAvatars(dt: number) {
@@ -349,7 +344,7 @@ function updateAvatars(dt: number) {
       const r = g.results.find((x) => x.player === i)
       av.setExpression(r ? (r.lost ? (r.lost > 1 ? 'surprised' : 'grumpy') : 'smile') : 'neutral')
     } else if (g.phase === 'trickEnd' && g.lastTrickWinner === i) av.setExpression('smile')
-    else if (!g.players[i]!.eliminated) av.setExpression('neutral')
+    else if (!g.players[i]!.eliminated) av.setExpression(av.defaultExpression)
 
     // Regard réel du joueur (souris / doigt), reçu en temps réel. Prioritaire sur le comportement
     // automatique, sauf pour un joueur absent (son siège est tenu par l'IA).
@@ -404,7 +399,7 @@ function loop() {
   const yawLimit = camMode.value === 'overview' ? Math.PI : LOOK.yaw * (1 - peek)
   lookTarget.yaw = clamp(lookTarget.yaw + yawInput * YAW_SPEED * dt, -yawLimit, yawLimit)
 
-  // Fondu doux entre vue assise et vue d'ensemble (Secret Table `CameraMode`)
+  // Fondu doux entre vue assise et vue d'ensemble
   viewBlend += (viewTarget - viewBlend) * (1 - Math.exp(-dt * 5))
   const b = smoothstep(THREE.MathUtils.clamp(viewBlend, 0, 1))
 
@@ -421,6 +416,9 @@ function loop() {
   camera.position.lerpVectors(seatPos, ovPos, b)
   lookAt.lerpVectors(seatLookAt, OVERVIEW_TARGET, b)
   camera.lookAt(lookAt)
+  // dev : caméra libre posée depuis la console (window.__ta3d.cam = { pos: [x, y, z], at: [x, y, z] })
+  const devCam = import.meta.env.DEV ? (window as unknown as { __ta3d?: { cam?: { pos: number[]; at: number[] } } }).__ta3d?.cam : undefined
+  if (devCam) { camera.position.fromArray(devCam.pos); camera.lookAt(new THREE.Vector3().fromArray(devCam.at)) }
   const fov = seatFovNow + (OVERVIEW.fov - seatFovNow) * b
   if (Math.abs(camera.fov - fov) > 1e-3) { camera.fov = fov; camera.updateProjectionMatrix() }
 
@@ -475,7 +473,7 @@ function onPointerMove(e: PointerEvent) {
   const dx = e.clientX - drag.x, dy = e.clientY - drag.y
   if (dx * dx + dy * dy >= 36) drag.moved = true
   if (drag.moved) {
-    // Secret Table `draggedLook` (orbite complète en vue d'ensemble)
+    // (orbite complète en vue d'ensemble)
     const yawLimit = camMode.value === 'overview' ? Math.PI : LOOK.yaw
     lookTarget.yaw = clamp(drag.yaw - dx * .0034, -yawLimit, yawLimit)
     lookTarget.pitch = clamp(drag.pitch + dy * .0028, LOOK.pitchMin, LOOK.pitchMax)
@@ -632,7 +630,7 @@ onBeforeUnmount(() => {
   background: radial-gradient(ellipse at 50% 55%, transparent 45%, color-mix(in srgb, var(--color-black) 70%, transparent) 100%);
 }
 
-/* Plaque nominative inspirée du D6 nameplate de Secret Table */
+/* Plaque nominative au-dessus de chaque joueur */
 .seat {
   position: absolute; left: 0; top: 0;
   display: flex; flex-direction: column; align-items: center; gap: 3px;
