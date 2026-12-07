@@ -6,11 +6,11 @@ import apiMethods from '@/api/appApi'
 import { markSessionFresh } from '@/api/session'
 import VIcon from '@/components/VIcon.vue'
 
-/* Styles (univers « Cartes sur Table ») */
-const inkLabel = 'mb-1 block text-[11px] font-bold uppercase tracking-[0.18em] text-ink-500'
-const inkInput = 'w-full border-0 border-b-2 border-dashed border-gold-700 bg-transparent px-1 py-2 text-base font-semibold text-ink-900 placeholder-gold-700 outline-none transition focus:border-solid focus:border-ink-600'
-const btnGold = 'rounded-xl border-b-4 border-ink-500 bg-ember-300 px-6 py-3 text-sm font-black uppercase tracking-wider text-ink-900 shadow-[0_6px_14px_-4px_color-mix(in_srgb,_var(--color-black)_60%,_transparent)] transition hover:brightness-110 active:translate-y-[3px] active:border-b disabled:pointer-events-none disabled:opacity-40'
-const inkError = 'flex items-center gap-2.5 rounded-md border border-ruby-800/25 bg-ruby-800/10 px-3 py-2 text-sm font-semibold text-ruby-800'
+/* Styles (panneaux dorés, cf. .cst-panel et Mon compte) */
+const inkLabel = 'mb-1.5 block text-[10px] font-bold uppercase tracking-[0.2em] text-gold-300/70'
+const inkInput = 'h-11 w-full rounded-md border border-gold-300/30 bg-ink-975/50 px-3 text-base text-parchment-50 placeholder-parchment-50/30 outline-none transition-colors focus:border-gold-300'
+const btnGold = 'h-11 rounded-md border border-gold-300 bg-gold-300 px-6 text-sm font-bold uppercase tracking-wider text-ink-900 transition hover:bg-gold-200 disabled:pointer-events-none disabled:opacity-40'
+const inkError = 'flex items-center gap-2.5 rounded-md border border-ruby-500/40 bg-ruby-900/30 px-3 py-2 text-sm font-semibold text-ruby-300'
 
 const { loginUser } = useAuth()
 
@@ -61,17 +61,17 @@ async function handleLogin() {
     </div>
 
     <div class="flex flex-wrap items-center justify-between gap-2 text-sm">
-      <label class="flex cursor-pointer items-center gap-2 font-semibold text-ink-900">
+      <label class="flex cursor-pointer items-center gap-2 font-semibold text-parchment-50/80">
         <input v-model="rememberMe" type="checkbox" class="ink-check" />
         Se souvenir de moi
       </label>
-      <a class="cursor-pointer font-semibold text-ink-500 underline-offset-4 hover:text-ruby-800 hover:underline">
+      <a class="cursor-pointer font-semibold text-gold-200 underline-offset-4 hover:text-gold-100 hover:underline">
         Mot de passe oublié ?
       </a>
     </div>
 
     <p v-if="errorMessage" :class="inkError" role="alert">
-      <span class="seal seal-red h-4 w-4 shrink-0" aria-hidden="true" />
+      <VIcon name="close" class="h-4 w-4 shrink-0" aria-hidden="true" />
       {{ errorMessage }}
     </p>
 
@@ -81,9 +81,9 @@ async function handleLogin() {
     </button>
 
       <!-- Séparateur façon carte : ── ♦ ou … ♦ ── -->
-      <div class="flex items-center gap-2 text-gold-700" aria-hidden="true">
+      <div class="flex items-center gap-2 text-gold-300/20" aria-hidden="true">
         <span class="h-px flex-1 bg-current" />
-        <span class="text-[11px] font-bold uppercase tracking-[0.18em] text-ink-500"><VIcon name="suit-diamond" /> ou se connecter avec <VIcon name="suit-diamond" /></span>
+        <span class="text-[10px] font-bold uppercase tracking-[0.2em] text-gold-300/70"><VIcon name="suit-diamond" /> ou se connecter avec <VIcon name="suit-diamond" /></span>
         <span class="h-px flex-1 bg-current" />
       </div>
 
@@ -104,49 +104,44 @@ async function handleLogin() {
 </template>
 
 <style scoped>
-/* Boutons réseaux sociaux : bleu nuit, épais, s'enfoncent au clic */
+/* Boutons réseaux sociaux : contour doré discret */
 .btn-social {
   display: grid;
   place-items: center;
   height: 2.75rem;
-  border-radius: 0.75rem;
-  border-bottom: 4px solid color-mix(in srgb, var(--color-black) 70%, transparent);
-  background: var(--color-night-700);
-  color: var(--color-white);
-  box-shadow: 0 6px 14px -4px color-mix(in srgb, var(--color-black) 50%, transparent);
-  transition: background-color 0.15s, transform 0.1s;
+  border-radius: 0.375rem;
+  border: 1px solid color-mix(in srgb, var(--color-gold-300) 30%, transparent);
+  background: color-mix(in srgb, var(--color-ink-975) 50%, transparent);
+  color: var(--color-parchment-50);
+  transition: background-color 0.15s, border-color 0.15s;
 }
-.btn-social:hover { background: var(--color-night-500); }
-.btn-social:active { transform: translateY(3px); border-bottom-width: 1px; }
-
-/* Petit sceau de cire rouge devant les erreurs */
-.seal-red {
-  border-radius: 46% 54% 50% 50% / 52% 48% 52% 48%;
-  background: radial-gradient(circle at 35% 30%, var(--color-ruby-600), var(--color-ruby-800) 70%);
-  box-shadow: inset 0 -2px 0 color-mix(in srgb, var(--color-black) 25%, transparent), inset 0 1px 0 color-mix(in srgb, var(--color-white) 25%, transparent);
+.btn-social:hover {
+  background: color-mix(in srgb, var(--color-gold-300) 10%, transparent);
+  border-color: color-mix(in srgb, var(--color-gold-300) 60%, transparent);
 }
 
-/* Case à cocher à l'encre */
+
+/* Case à cocher dorée */
 .ink-check {
   appearance: none;
   width: 1.1rem;
   height: 1.1rem;
   flex-shrink: 0;
-  border: 2px solid var(--color-ink-500);
+  border: 1.5px solid color-mix(in srgb, var(--color-gold-300) 60%, transparent);
   border-radius: 0.3rem;
   display: grid;
   place-items: center;
   cursor: pointer;
   transition: background-color 0.15s;
 }
-.ink-check:checked { background: var(--color-ink-500); }
+.ink-check:checked { background: var(--color-gold-300); border-color: var(--color-gold-300); }
 .ink-check:checked::after {
   content: '';
   width: 0.35rem;
   height: 0.6rem;
-  border: solid var(--color-parchment-100);
+  border: solid var(--color-ink-900);
   border-width: 0 2px 2px 0;
   transform: translateY(-1px) rotate(45deg);
 }
-.ink-check:focus-visible { outline: 2px solid var(--color-ember-300); outline-offset: 2px; }
+.ink-check:focus-visible { outline: 2px solid var(--color-gold-300); outline-offset: 2px; }
 </style>
