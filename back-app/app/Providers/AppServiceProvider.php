@@ -7,7 +7,8 @@ use App\Game\Support\{GameLock, GameResults, GameStateStore, Presence, TurnTimer
 use App\Rewards\RewardCatalog;
 use App\Models\User;
 use Illuminate\Http\Resources\Json\JsonResource;
-use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\{Event, Gate, Log};
+use Laravel\Reverb\Events\ConnectionPruned;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -39,5 +40,15 @@ class AppServiceProvider extends ServiceProvider
 
         // Administration (/admin, routes /api/admin/* : middleware can:admin)
         Gate::define('admin', fn (User $user) => $user->is_admin);
+
+        // Reverb : une connexion websocket qui ne répond plus aux pings est coupée (« pruned »).
+        // Reverb le journalise en info, filtré en prod (LOG_LEVEL=warning) : on le remonte en warning
+        // pour pouvoir relier un joueur « figé » à une coupure temps réel. Ne tourne que dans le
+        // process reverb:start (seul à émettre l'événement).
+        Event::listen(ConnectionPruned::class, function (ConnectionPruned $event) {
+            $c = $event->connection;
+            $user = $c->data('user_id') ?? '?'; // renseigné sur les canaux de présence
+            Log::warning("Reverb : connexion {$c->id()} coupée (pong non reçu), joueur {$user}, origine {$c->origin()}");
+        });
     }
 }
