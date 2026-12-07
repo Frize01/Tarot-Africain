@@ -8,7 +8,7 @@ import VIcon from '@/components/VIcon.vue'
 interface Player {
   id: number
   firstname: string
-  lastname: string
+  lastname: string | null
   email: string
   pivot: {
     room_id: string
@@ -82,7 +82,10 @@ const handleJoinByCode = () => {
 const getHostName = (room: Room) => {
   if (!room.players) return 'Inconnu'
   const hostPlayer = room.players.find(player => player.pivot?.is_host)
-  return hostPlayer ? `Room de "${hostPlayer.firstname} ${hostPlayer.lastname}"` : 'Salon Public'
+  if (!hostPlayer) return 'Salon Public'
+  // invité sans compte : pas de nom de famille (null), on n'affiche que ce qui existe
+  const name = [hostPlayer.firstname, hostPlayer.lastname].filter(Boolean).join(' ')
+  return name ? `Room de "${name}"` : 'Salon Public'
 }
 </script>
 
