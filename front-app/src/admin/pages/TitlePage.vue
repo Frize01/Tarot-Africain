@@ -12,6 +12,7 @@ import { type AdminTitle, type AdminUser, type TitleText, fullName } from '../ty
 import { sourceText } from '../labels'
 import { ui } from '../ui'
 import { useTitleEffects } from '../useTitleEffects'
+import VIcon from '@/components/VIcon.vue'
 
 const props = defineProps<{ id: number }>()
 const { labelOf } = useTitleEffects()
@@ -84,7 +85,7 @@ const hasTitle = (id: number) => holders.value.some((h) => h.id === id)
 </script>
 
 <template>
-  <RouterLink :to="{ name: 'admin-titles' }" class="mb-4 inline-block text-xs font-bold uppercase tracking-wider text-[#9fb1c2] hover:text-white">‹ Tous les titres</RouterLink>
+  <RouterLink :to="{ name: 'admin-titles' }" class="mb-4 inline-block text-xs font-bold uppercase tracking-wider text-[#9fb1c2] hover:text-white"><VIcon name="chevron-left" /> Tous les titres</RouterLink>
 
   <p v-if="failed" class="py-10 text-center" :class="ui.muted">Titre introuvable.</p>
   <p v-else-if="!title" class="py-10 text-center" :class="ui.muted">Chargement…</p>
@@ -115,7 +116,7 @@ const hasTitle = (id: number) => holders.value.some((h) => h.id === id)
     <aside :class="ui.card" class="flex flex-col gap-4" aria-label="Détenteurs">
       <PlayerSearch label="Attribuer à">
         <template #action="{ user }">
-          <span v-if="hasTitle(user.id)" class="text-[11px] text-[#8fe0a0]">✓ l’a déjà</span>
+          <span v-if="hasTitle(user.id)" class="text-[11px] text-[#8fe0a0]"><VIcon name="check" /> l’a déjà</span>
           <button v-else type="button" :class="ui.btnGold" :disabled="busyId === user.id" @click="grant(user)">Attribuer</button>
         </template>
       </PlayerSearch>

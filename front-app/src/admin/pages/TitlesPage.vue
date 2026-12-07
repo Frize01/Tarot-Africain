@@ -9,6 +9,7 @@ import type { AdminTitle, TitleText } from '../types'
 import { sourceText } from '../labels'
 import { ui } from '../ui'
 import { TitleBadge } from '@/rewards'
+import VIcon from '@/components/VIcon.vue'
 
 const toast = useToast()
 const router = useRouter()
@@ -65,7 +66,7 @@ async function create() {
               </span>
               <span class="mt-0.5 block truncate" :class="ui.muted">{{ sourceText(t) }}</span>
             </span>
-            <span class="shrink-0 tabular-nums" :class="ui.muted">{{ t.holders }} joueur{{ t.holders > 1 ? 's' : '' }} ›</span>
+            <span class="shrink-0 tabular-nums" :class="ui.muted">{{ t.holders }} joueur{{ t.holders > 1 ? 's' : '' }} <VIcon name="chevron-right" /></span>
           </RouterLink>
         </li>
       </ul>

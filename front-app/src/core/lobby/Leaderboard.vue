@@ -3,6 +3,7 @@ import { ref } from 'vue'
 
 import type { LeaderboardRow } from '@/types/game'
 import { TitleBadge } from '@/rewards'
+import VIcon from '@/components/VIcon.vue'
 
 defineProps<{
   data: LeaderboardRow[]
@@ -25,7 +26,7 @@ const isOpen = ref(true)
         class="text-orange-500/40 transition-transform duration-300"
         :class="{ 'rotate-180': !isOpen }"
       >
-        <span class="block transform scale-150 text-[10px]">▼</span>
+        <span class="block transform scale-150 text-[10px]"><VIcon name="chevron-down" /></span>
       </div>
     </div>
 

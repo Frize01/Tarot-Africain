@@ -5,6 +5,7 @@
  */
 import type { MyGame } from '@/types/game'
 import './theme.css'
+import VIcon from '@/components/VIcon.vue'
 
 withDefaults(defineProps<{ game: MyGame; compact?: boolean }>(), { compact: false })
 defineEmits<{ open: [game: MyGame] }>()
@@ -42,6 +43,6 @@ const ordinal = (n: number) => `${n}${n === 1 ? 'er' : 'e'}`
       </span>
     </span>
     <span class="font-display shrink-0 text-lg tabular-nums">{{ ordinal(game.rank) }} / {{ game.players }}</span>
-    <span v-if="game.hasSummary" class="shrink-0 text-xs font-bold uppercase tracking-wider text-[#8a5a2b]" aria-hidden="true">Bilan ›</span>
+    <span v-if="game.hasSummary" class="shrink-0 text-xs font-bold uppercase tracking-wider text-[#8a5a2b]" aria-hidden="true">Bilan <VIcon name="chevron-right" /></span>
   </button>
 </template>

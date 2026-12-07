@@ -2,6 +2,7 @@
 /** Détenteurs d'un titre : nom (lien vers la fiche), email, date d'obtention, titre affiché ; bouton « Retirer ». */
 import { type AdminUser, fullName } from '../types'
 import { dateFmt, ui } from '../ui'
+import VIcon from '@/components/VIcon.vue'
 
 defineProps<{ holders: AdminUser[]; busyId?: number | null }>()
 const emit = defineEmits<{ revoke: [user: AdminUser] }>()
@@ -13,7 +14,7 @@ const emit = defineEmits<{ revoke: [user: AdminUser] }>()
     <li v-for="h in holders" :key="h.id" class="flex items-center gap-2 border-b border-white/5 py-2 last:border-0">
       <span class="min-w-0 flex-1">
         <RouterLink :to="{ name: 'admin-player', params: { id: h.id } }" class="block truncate text-sm hover:text-[#f6c27f]">
-          {{ fullName(h) }}<span v-if="h.active" class="ml-1 text-[10px] text-[#f6c27f]" title="L’affiche sous son pseudo">★ affiché</span>
+          {{ fullName(h) }}<span v-if="h.active" class="ml-1 text-[10px] text-[#f6c27f]" title="L’affiche sous son pseudo"><VIcon name="star" /> affiché</span>
         </RouterLink>
         <span class="block truncate text-[11px] text-[#9fb1c2]">
           {{ h.email }}<template v-if="h.earnedAt"> · {{ dateFmt.format(new Date(h.earnedAt)) }}</template>

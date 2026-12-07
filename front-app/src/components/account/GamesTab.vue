@@ -13,6 +13,7 @@ import AllGamesDialog from './AllGamesDialog.vue'
 import GameRow from './GameRow.vue'
 import GameSummaryDialog, { type SummaryTarget } from './GameSummaryDialog.vue'
 import './theme.css'
+import VIcon from '@/components/VIcon.vue'
 
 const LATEST = 4
 
@@ -107,7 +108,7 @@ const ink = '!bg-[#8a5a2b]/15'
           class="shrink-0 rounded-md px-2 py-1 text-xs font-bold uppercase tracking-wider text-[#8a5a2b] transition hover:bg-[#8a5a2b]/10"
           :aria-label="`Voir toutes mes parties (${latest.total})`"
           @click="showAll = true"
-        >{{ latest.total }} partie{{ latest.total > 1 ? 's' : '' }} ›</button>
+        >{{ latest.total }} partie{{ latest.total > 1 ? 's' : '' }} <VIcon name="chevron-right" /></button>
         <VSkeleton v-else-if="!latest" :class="ink" class="h-4 w-20" />
       </div>
 

@@ -22,6 +22,7 @@ import { FirstPersonRig } from '@/core/three/firstPerson'
 import { cardFactory, setGlow, type CardObject } from '@/core/three/cards'
 import { cardTexture } from '../three/textures'
 import type { Quality3D } from '@/core/settings/usePlayerSettings'
+import VIcon from '@/components/VIcon.vue'
 
 // cartes 3D aux illustrations du Tarot (dessin commun avec la 2D : three/cardArt.ts)
 const { createCard, disposeCard } = cardFactory(cardTexture)
@@ -599,9 +600,9 @@ onBeforeUnmount(() => {
         }"
       >
         <div class="plate" :class="{ away: p.away }">
-          <span class="dot" :style="{ background: p.away ? '#4a4a55' : p.color }">{{ p.away ? '🤖' : initials(p.name) }}</span>
+          <span class="dot" :style="{ background: p.away ? '#4a4a55' : p.color }"><VIcon v-if="p.away" name="robot" /><template v-else>{{ initials(p.name) }}</template></span>
           <span class="name">{{ p.name }}<span v-if="p.away" class="ai-tag">IA</span></span>
-          <span class="lives">{{ p.lives }} ♥</span>
+          <span class="lives">{{ p.lives }} <VIcon name="heart" /></span>
           <span v-if="game.dealer === i" class="dealer">D</span>
         </div>
         <div v-if="p.bet !== null" class="bet">Pari {{ p.bet }} · Plis {{ p.tricks }}</div>
@@ -612,13 +613,13 @@ onBeforeUnmount(() => {
       class="arrow left" :class="{ faded: peeking }" aria-label="Tourner à gauche"
       @pointerdown.prevent="startTurnCam(-1)" @pointerup="stopTurnCam"
       @pointerleave="stopTurnCam" @pointercancel="stopTurnCam" @contextmenu.prevent
-    >‹</button>
+    ><VIcon name="chevron-left" /></button>
     <button
       class="arrow right" :class="{ faded: peeking }" aria-label="Tourner à droite"
       @pointerdown.prevent="startTurnCam(1)" @pointerup="stopTurnCam"
       @pointerleave="stopTurnCam" @pointercancel="stopTurnCam" @contextmenu.prevent
-    >›</button>
-    <button class="recenter" aria-label="Recentrer la caméra" @click="recenter">◎</button>
+    ><VIcon name="chevron-right" /></button>
+    <button class="recenter" aria-label="Recentrer la caméra" @click="recenter"><VIcon name="recenter" /></button>
   </div>
 </template>
 

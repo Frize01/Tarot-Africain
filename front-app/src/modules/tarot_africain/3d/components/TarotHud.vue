@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch, onMounted, onUnmounted } from 'vue'
 import type { GameState } from '../game/types'
+import VIcon from '@/components/VIcon.vue'
 
 const props = defineProps<{ game: GameState; forbiddenBet: number | null; nextLoading?: boolean }>()
 const emit = defineEmits<{ bet: [n: number]; excuse: [v: 0 | 22]; restart: []; next: []; quit: [] }>()
@@ -83,14 +84,14 @@ const totalBets = computed(() => props.game.players.reduce((s, p) => s + (p.bet 
       <div v-if="game.lastRound" class="last-round">Dernière manche · arrêt voté</div>
       <div class="hud-status">{{ status }}</div>
       <div v-if="secondsLeft !== null" class="timer" :class="{ urgent: secondsLeft <= 5, mine: myTurn }">
-        ⏱ {{ secondsLeft }}s<span v-if="myTurn && secondsLeft <= 5" class="timer-hint"> — sinon l’IA joue</span>
+        <VIcon name="timer" /> {{ secondsLeft }}s<span v-if="myTurn && secondsLeft <= 5" class="timer-hint"> — sinon l’IA joue</span>
       </div>
     </div>
 
     <transition name="fade">
       <div v-if="showBlindTip" class="blind-tip" role="status">
         <span>Manche à 1 carte : tu vois les cartes des autres… mais pas la tienne !</span>
-        <button type="button" class="blind-tip-close" aria-label="Fermer le message" @click="blindTipDismissed = true">×</button>
+        <button type="button" class="blind-tip-close" aria-label="Fermer le message" @click="blindTipDismissed = true"><VIcon name="close" /></button>
       </div>
     </transition>
 
@@ -113,7 +114,7 @@ const totalBets = computed(() => props.game.players.reduce((s, p) => s + (p.bet 
     <!-- Excuse -->
     <transition name="rise">
       <div v-if="game.phase === 'excuse' && myTurn" class="bet-panel">
-        <div class="bet-title">★ L’Excuse vaut…</div>
+        <div class="bet-title"><VIcon name="star" /> L’Excuse vaut…</div>
         <div class="bet-buttons">
           <button class="chip wide" @click="emit('excuse', 0)">0 <small>(perd)</small></button>
           <button class="chip wide" @click="emit('excuse', 22)">22 <small>(gagne)</small></button>
@@ -137,16 +138,15 @@ const totalBets = computed(() => props.game.players.reduce((s, p) => s + (p.bet 
               <span class="re-name">{{ game.players[r.player]?.name }}<small v-if="r.player === game.me"> (toi)</small></span>
               <span class="re-bet">pari {{ r.bet }} · plis {{ r.tricks }}</span>
               <span v-if="r.lives <= 0" class="re-tag out">Éliminé</span>
-              <span v-else-if="r.lost" class="re-tag lost">−{{ r.lost }} ♥</span>
+              <span v-else-if="r.lost" class="re-tag lost">−{{ r.lost }} <VIcon name="heart" /></span>
               <span v-else class="re-tag ok">Parfait</span>
             </div>
             <div class="re-hearts" :aria-label="`${r.lives} vie${r.lives > 1 ? 's' : ''} sur ${game.maxLives}`">
-              <span
-                v-for="i in game.maxLives" :key="i"
+              <VIcon
+                v-for="i in game.maxLives" :key="i" name="heart"
                 class="heart" :class="heartState(i, r.lives, r.lost)"
                 :style="{ '--hd': `${(i - r.lives) * 120 + k * 90 + 250}ms` }"
-                aria-hidden="true"
-              >♥</span>
+              />
             </div>
           </li>
         </ul>
@@ -154,7 +154,7 @@ const totalBets = computed(() => props.game.players.reduce((s, p) => s + (p.bet 
         <div class="re-footer">
           <button v-if="game.isHost" class="chip wide re-next" :disabled="nextLoading" @click="emit('next')">
             <span v-if="nextLoading" class="re-spin" aria-hidden="true" />
-            Manche suivante →
+            Manche suivante <VIcon name="arrow-right" />
           </button>
           <p v-else-if="game.hostName" class="re-wait">
             En attente de <b>{{ game.hostName }}</b> pour la manche suivante<span class="dots" aria-hidden="true"><i>.</i><i>.</i><i>.</i></span>
@@ -183,7 +183,7 @@ const totalBets = computed(() => props.game.players.reduce((s, p) => s + (p.bet 
         <div>
           <div class="me-name">{{ me.name }} <span v-if="game.dealer === game.me" class="dealer">Donneur</span></div>
           <div class="hearts">
-            <span v-for="i in game.maxLives" :key="i" :class="{ empty: i > me.lives }">♥</span>
+            <VIcon v-for="i in game.maxLives" :key="i" name="heart" :class="{ empty: i > me.lives }" />
           </div>
         </div>
       </div>
@@ -311,7 +311,7 @@ td:first-child { text-align: left; }
 }
 .me-name { font-weight: 700; font-size: 14px; }
 .dealer { font-size: 10px; background: #e9c46a; color: #3a1c0c; padding: 1px 6px; border-radius: 6px; margin-left: 4px; }
-.hearts { color: #ff4d5e; font-size: 14px; letter-spacing: 1px; }
+.hearts { display: flex; flex-wrap: wrap; gap: 1px; color: #ff4d5e; font-size: 14px; }
 .hearts .empty { color: rgba(255, 255, 255, 0.18); }
 .me-stats { display: flex; gap: 16px; }
 .me-stats div { display: flex; flex-direction: column; align-items: center; line-height: 1.1; }
@@ -342,7 +342,7 @@ td:first-child { text-align: left; }
 .re-tag.out { color: #fff4dc; background: rgba(255, 77, 94, 0.35); }
 .re-hearts { margin-top: 4px; display: flex; flex-wrap: wrap; gap: 1px; font-size: 17px; line-height: 1; letter-spacing: 0; }
 .heart { display: inline-block; }
-.heart.full { color: #ff4d5e; text-shadow: 0 0 6px rgba(255, 77, 94, 0.35); }
+.heart.full { color: #ff4d5e; filter: drop-shadow(0 0 3px rgba(255, 77, 94, 0.45)); }
 .heart.empty { color: rgba(255, 255, 255, 0.16); }
 /* cœur perdu à cette manche : il bat, se brise puis s'éteint */
 .heart.broken { color: rgba(255, 255, 255, 0.16); animation: heart-break 0.9s ease both; animation-delay: var(--hd); }

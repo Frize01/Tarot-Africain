@@ -8,6 +8,7 @@ import { useToast } from 'vue-toastification'
 import { useMyRewards } from '../useMyRewards'
 import TitleBadge from './TitleBadge.vue'
 import { titleEffectClass } from '../effects'
+import VIcon from '@/components/VIcon.vue'
 
 const rewards = useMyRewards()
 const toast = useToast()
@@ -45,7 +46,7 @@ const NONE = { id: null, label: 'Sans titre', earned: true, hint: null }
       @click="open = !open"
     >
       <TitleBadge :title="rewards.activeTitle" empty="Sans titre" />
-      <svg viewBox="0 0 24 24" class="h-3 w-3 transition" :class="open ? 'rotate-180' : ''" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+      <VIcon name="chevron-down" class="h-3 w-3 transition" :class="open ? 'rotate-180' : ''" stroke-width="2.5" />
     </button>
 
     <Transition name="bubble">
@@ -68,7 +69,7 @@ const NONE = { id: null, label: 'Sans titre', earned: true, hint: null }
               : t.earned ? 'hover:bg-white/10' : 'text-[#5d6f84]'"
             @click="pick(t.id)"
           >
-            <span class="w-4 shrink-0 text-center text-xs" aria-hidden="true">{{ rewards.activeTitleId === t.id ? '✓' : '' }}</span>
+            <span class="w-4 shrink-0 text-center text-xs" aria-hidden="true"><VIcon v-if="rewards.activeTitleId === t.id" name="check" /></span>
             <span class="min-w-0">
               <span class="block truncate" :class="[t.id === null ? 'italic' : '', t.earned && 'effect' in t ? titleEffectClass(t.effect) : '']">{{ t.label }}</span>
               <span v-if="!t.earned && t.hint" class="block truncate text-[11px]">{{ t.hint }}</span>

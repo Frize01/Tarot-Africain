@@ -12,6 +12,7 @@ import type { CardId, GameState } from '../3d/game/types'
 import { isHidden } from '../3d/game/types'
 import { TAROT_CARDS } from '../data/cards'
 import { BACK_IMAGE, faceUrl } from '../3d/three/cardArt'
+import VIcon from '@/components/VIcon.vue'
 
 const props = defineProps<{ game: GameState; canPlay: boolean }>()
 const emit = defineEmits<{ play: [id: string] }>()
@@ -107,12 +108,12 @@ const initials = (name: string) => name.slice(0, 2).toUpperCase()
           />
         </div>
         <div class="plate" :class="{ away: p.away }">
-          <span class="dot" :style="{ background: p.away ? '#4a4a55' : p.color }">{{ p.away ? '🤖' : initials(p.name) }}</span>
+          <span class="dot" :style="{ background: p.away ? '#4a4a55' : p.color }"><VIcon v-if="p.away" name="robot" /><template v-else>{{ initials(p.name) }}</template></span>
           <span class="name">{{ p.name }}<span v-if="p.away" class="ai-tag">IA</span></span>
           <span v-if="game.dealer === i" class="dealer" title="Donneur">D</span>
         </div>
         <div class="stats">
-          <span class="lives">{{ p.lives }} ♥</span>
+          <span class="lives">{{ p.lives }} <VIcon name="heart" /></span>
           <span v-if="p.bet !== null">Pari {{ p.bet }} · Plis {{ p.tricks }}</span>
         </div>
       </div>

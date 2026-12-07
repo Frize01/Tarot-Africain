@@ -16,6 +16,7 @@ import apiMethods from '@/api/appApi'
 import { gamePath } from '@/core/games/registry'
 import type { GameInfo } from '@/types/game'
 import { useActiveGame } from '@/stores/useActiveGame'
+import VIcon from '@/components/VIcon.vue'
 
 const activeGame = useActiveGame()
 
@@ -54,18 +55,7 @@ onMounted(() => {
         @click="router.push(activeGame.current!.resumePath)"
       >
         <!-- Sablier + cartes -->
-        <svg viewBox="0 0 48 48" class="h-11 w-11 shrink-0" fill="none" stroke="currentColor"
-             stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M20 5h22M20 43h22" />
-          <path d="M23 5c0 9 8 12 8 19s-8 10-8 19M39 5c0 9-8 12-8 19s8 10 8 19" />
-          <path d="M26.5 39.5c1.5-3 4.5-4.5 4.5-6.5 0 2 3 3.5 4.5 6.5z" fill="currentColor" stroke="none" />
-          <path d="M27 11h8c-1 2.5-2.5 4-4 5.5-1.5-1.5-3-3-4-5.5z" fill="currentColor" stroke="none" />
-          <g transform="rotate(-14 13 27)">
-            <rect x="4" y="16" width="15" height="21" rx="2" fill="#1b1310" />
-            <path d="M11.5 22.5c-2.5 2.2-4 3.6-4 5.2a2 2 0 0 0 3.4 1.4l-.6 2.4h2.4l-.6-2.4a2 2 0 0 0 3.4-1.4c0-1.6-1.5-3-4-5.2z"
-                  fill="currentColor" stroke="none" />
-          </g>
-        </svg>
+        <VIcon name="resume-game" class="h-11 w-11 shrink-0" />
         <span class="flex flex-col items-center leading-tight">
           <span class="font-serif text-xl text-[#e0ac62]">{{ activeGame.current!.paused ? 'Partie en pause' : 'Partie en cours' }}</span>
           <span class="mt-1 text-xs font-bold uppercase tracking-[0.15em] text-[#f1d9b0] group-hover:text-white">
@@ -78,7 +68,7 @@ onMounted(() => {
         class="absolute right-1.5 top-1 px-1 text-xs text-[#e0ac62]/40 transition-colors hover:text-[#e0ac62]"
         aria-label="Ignorer la partie en cours"
         @click="activeGame.clear()"
-      >✕</button>
+      ><VIcon name="close" /></button>
     </div>
   </Transition>
 

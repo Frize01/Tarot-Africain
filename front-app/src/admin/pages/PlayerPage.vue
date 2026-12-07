@@ -7,6 +7,7 @@ import { currentUser } from '@/composables/useAuth'
 import adminApi from '../adminApi'
 import { type AdminPlayer, type AdminTitle, fullName } from '../types'
 import { dateFmt, ui } from '../ui'
+import VIcon from '@/components/VIcon.vue'
 
 const props = defineProps<{ id: number }>()
 const toast = useToast()
@@ -57,7 +58,7 @@ const earnedCount = computed(() => shields.value.filter((a) => a.earnedAt).lengt
 </script>
 
 <template>
-  <RouterLink :to="{ name: 'admin-players' }" class="mb-4 inline-block text-xs font-bold uppercase tracking-wider text-[#9fb1c2] hover:text-white">‹ Joueurs</RouterLink>
+  <RouterLink :to="{ name: 'admin-players' }" class="mb-4 inline-block text-xs font-bold uppercase tracking-wider text-[#9fb1c2] hover:text-white"><VIcon name="chevron-left" /> Joueurs</RouterLink>
 
   <p v-if="failed" class="py-10 text-center" :class="ui.muted">Joueur introuvable.</p>
   <p v-else-if="!data" class="py-10 text-center" :class="ui.muted">Chargement…</p>
@@ -100,7 +101,7 @@ const earnedCount = computed(() => shields.value.filter((a) => a.earnedAt).lengt
           <li v-for="t in data.titles" :key="t.id" class="flex items-center gap-2 border-b border-white/5 py-2 last:border-0">
             <span class="min-w-0 flex-1">
               <RouterLink :to="{ name: 'admin-title', params: { id: t.id } }" class="block truncate text-sm hover:text-[#f6c27f]" :class="t.earnedAt ? '' : 'text-[#5d6f84]'">
-                {{ t.label }}<span v-if="data.activeTitleId === t.id" class="ml-1 text-[10px] text-[#f6c27f]">★ affiché</span>
+                {{ t.label }}<span v-if="data.activeTitleId === t.id" class="ml-1 text-[10px] text-[#f6c27f]"><VIcon name="star" /> affiché</span>
               </RouterLink>
               <span v-if="t.earnedAt" class="block text-[11px] text-[#9fb1c2]">Obtenu le {{ dateFmt.format(new Date(t.earnedAt)) }}</span>
             </span>

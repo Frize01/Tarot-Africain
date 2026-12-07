@@ -7,6 +7,7 @@
  */
 import { RouterLink, type RouteLocationRaw } from 'vue-router'
 import { navColors, navIcons, type NavIcon } from './navIcons'
+import VIcon from '@/components/VIcon.vue'
 
 withDefaults(defineProps<{
   icon: NavIcon
@@ -33,9 +34,7 @@ defineEmits<{ click: [] }>()
     :aria-label="label" :aria-current="active ? 'page' : undefined"
     @click="!to && $emit('click')"
   >
-    <svg viewBox="0 0 24 24" class="h-[18px] w-[18px] sm:h-5 sm:w-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-      <path v-for="(d, i) in navIcons[icon]" :key="i" :d="d" />
-    </svg>
+    <VIcon :name="navIcons[icon]" class="h-[18px] w-[18px] sm:h-5 sm:w-5" />
     <span class="nav-tip pointer-events-none absolute right-0 top-full z-10 mt-2 whitespace-nowrap rounded-md border border-[#b5823f] bg-[#1a2433] px-2 py-1 text-[11px] font-bold text-[#f6e3bd] opacity-0 shadow-lg transition group-hover:opacity-100 group-focus-visible:opacity-100" aria-hidden="true">
       {{ label }}
     </span>
@@ -49,9 +48,7 @@ defineEmits<{ click: [] }>()
     :aria-label="label" :aria-current="active ? 'page' : undefined"
     @click="!to && $emit('click')"
   >
-    <svg viewBox="0 0 24 24" class="nav-icon h-[21px] w-[21px] sm:h-6 sm:w-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-      <path v-for="(d, i) in navIcons[icon]" :key="i" :d="d" />
-    </svg>
+    <VIcon :name="navIcons[icon]" class="nav-icon h-[21px] w-[21px] sm:h-6 sm:w-6" />
     <span v-if="span > 1" class="nav-text">{{ label }}</span>
     <span v-else class="nav-tip pointer-events-none absolute right-0 top-full z-10 mt-2 whitespace-nowrap rounded-md border border-[#b5823f] bg-[#1a2433] px-2 py-1 text-[11px] font-bold text-[#f6e3bd] opacity-0 shadow-lg transition group-hover:opacity-100 group-focus-visible:opacity-100" aria-hidden="true">
       {{ label }}

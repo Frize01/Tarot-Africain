@@ -20,6 +20,7 @@ import GameSummaryDialog, { type SummaryTarget } from '@/components/account/Game
 import '@/components/account/theme.css'
 import VSkeleton from '@/components/VSkeleton.vue'
 import logoEmblem from '@/asset/logo_emblem.webp'
+import VIcon from '@/components/VIcon.vue'
 
 const { user, isLoggedIn, isGuest, loginUser } = useAuth()
 
@@ -164,10 +165,10 @@ const showAllBadges = computed({
   },
 })
 const nav = [
-  { key: 'dashboard', label: 'Aperçu', icon: ['M3 10.5 12 3l9 7.5', 'M5 9v11h5v-6h4v6h5V9'] },
-  { key: 'games', label: 'Parties', icon: ['M8 6h13', 'M8 12h13', 'M8 18h13', 'M3 6h.01', 'M3 12h.01', 'M3 18h.01'] },
-  { key: 'profile', label: 'Profil', icon: ['M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z', 'M4 21a8 8 0 0 1 16 0'] },
-  { key: 'security', label: 'Sécurité', icon: ['M6 11h12a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-8a1 1 0 0 1 1-1Z', 'M8 11V7a4 4 0 0 1 8 0v4'] },
+  { key: 'dashboard', label: 'Aperçu', icon: 'home' },
+  { key: 'games', label: 'Parties', icon: 'list' },
+  { key: 'profile', label: 'Profil', icon: 'user' },
+  { key: 'security', label: 'Sécurité', icon: 'lock' },
 ]
 const sections: Record<string, { title: string; desc: string }> = {
   dashboard: { title: 'Tableau de bord', desc: 'Ton activité et ta progression en un coup d’œil.' },
@@ -217,7 +218,7 @@ const btnNight = 'rounded-xl border-b-4 border-black/70 bg-[#1f2a3a] px-6 py-3 t
           <TitlePicker class="player-title" />
 
           <div class="my-4 flex w-full items-center gap-2" aria-hidden="true">
-            <span class="h-px flex-1 bg-[#ebdfbd]/40" /><span class="text-[10px] text-[#a37746]">◆</span><span class="h-px flex-1 bg-[#ebdfbd]/40" />
+            <span class="h-px flex-1 bg-[#ebdfbd]/40" /><VIcon name="suit-diamond" class="text-[10px]" color="#a37746" /><span class="h-px flex-1 bg-[#ebdfbd]/40" />
           </div>
 
           <dl class="grid w-full grid-cols-3 text-center">
@@ -250,13 +251,11 @@ const btnNight = 'rounded-xl border-b-4 border-black/70 bg-[#1f2a3a] px-6 py-3 t
             :aria-label="item.label"
             @click="selectNav(item.key)"
           >
-            <svg
-              viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+            <VIcon
+              :name="item.icon"
               class="size-9 transition-transform duration-300"
-              :class="activeNav === item.key ? '' : 'scale-[0.8]'" aria-hidden="true"
-            >
-              <path v-for="(d, j) in item.icon" :key="j" :d="d" />
-            </svg>
+              :class="activeNav === item.key ? '' : 'scale-[0.8]'"
+            />
             <span class="font-luckiest text-lg leading-none uppercase transition-opacity duration-300" :class="activeNav === item.key ? '' : 'opacity-0'">{{ item.label }}</span>
           </button>
         </nav>
@@ -322,7 +321,7 @@ const btnNight = 'rounded-xl border-b-4 border-black/70 bg-[#1f2a3a] px-6 py-3 t
                 </ul>
 
                 <div v-else class="flex flex-col items-center px-3 py-8 text-center">
-                  <span class="mb-2 text-4xl" aria-hidden="true">🂠</span>
+                  <span class="mb-2 text-4xl" aria-hidden="true"><VIcon name="card-back" /></span>
                   <p class="font-luckiest text-lg uppercase">La table est encore vide</p>
                   <p class="mt-1 text-sm font-light">Lance ta première partie pour écrire la première ligne du registre.</p>
                   <button :class="btnNight" class="mt-5" @click="router.push('/')">Commencer maintenant</button>

@@ -7,6 +7,7 @@
  */
 import PlayerPreferences from '@/core/settings/PlayerPreferences.vue'
 import '@/components/account/theme.css'
+import VIcon from '@/components/VIcon.vue'
 </script>
 
 <template>
@@ -19,9 +20,9 @@ import '@/components/account/theme.css'
         <div class="acc-felt rounded-[20px] px-4 pb-6 pt-7 sm:px-7 sm:pb-8 sm:pt-9">
           <div class="mb-6 text-center">
             <h1 class="font-display flex items-center justify-center gap-3 text-3xl text-[#f6e3bd] [text-shadow:0_3px_0_rgba(0,0,0,0.4)] sm:text-4xl">
-              <span class="text-base text-[#d9a441]" aria-hidden="true">♠</span>
+              <VIcon name="suit-spade" class="text-base" color="#d9a441" />
               Paramètres
-              <span class="text-base text-[#d9a441]" aria-hidden="true">♣</span>
+              <VIcon name="suit-club" class="text-base" color="#d9a441" />
             </h1>
             <p class="mt-1 text-sm text-[#9fb1c2]">Réglages de jeu, enregistrés sur cet appareil.</p>
           </div>
