@@ -137,13 +137,13 @@ html.scroll-always {
     border: 1.5px solid color-mix(in srgb, var(--color-gold-300) 75%, transparent);
     border-radius: 0.75rem;
     box-shadow: 0 18px 50px rgba(0, 0, 0, 0.6), inset 0 1px 0 color-mix(in srgb, var(--color-gold-100) 6%, transparent);
-    color: #f6ead6;
+    color: var(--color-parchment-50);
   }
   .cst-title {
     color: var(--color-gold-300);
     font-weight: 700;
   }
-  .cst-muted { color: rgba(246, 234, 214, 0.75); }
+  .cst-muted { color: color-mix(in srgb, var(--color-parchment-50) 75%, transparent); }
   .cst-input {
     width: 100%;
     border-radius: 0.5rem;
@@ -151,11 +151,11 @@ html.scroll-always {
     background: rgba(0, 0, 0, 0.25);
     padding: 0.65rem 0.9rem;
     font-size: 0.875rem;
-    color: #f6ead6;
+    color: var(--color-parchment-50);
     outline: none;
     transition: border-color 0.15s, box-shadow 0.15s;
   }
-  .cst-input::placeholder { color: rgba(246, 234, 214, 0.45); }
+  .cst-input::placeholder { color: color-mix(in srgb, var(--color-parchment-50) 45%, transparent); }
   .cst-input:focus {
     border-color: var(--color-gold-300);
     box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-gold-300) 18%, transparent);
@@ -182,7 +182,7 @@ html.scroll-always {
   .cst-btn:disabled { opacity: 0.65; cursor: progress; }
   .cst-btn-ghost {
     background: transparent;
-    color: #f6ead6;
+    color: var(--color-parchment-50);
     border: 1.5px solid color-mix(in srgb, var(--color-gold-300) 60%, transparent);
   }
   .cst-btn-ghost:hover { background: color-mix(in srgb, var(--color-gold-300) 8%, transparent); }
@@ -198,7 +198,7 @@ html.scroll-always {
    même panneau sombre et doré, la couleur du type ne marque que le liseré gauche */
 .Vue-Toastification__toast {
   background: linear-gradient(180deg, rgba(38, 14, 8, 0.96), rgba(24, 8, 4, 0.97));
-  color: #f6ead6;
+  color: var(--color-parchment-50);
   border: 1.5px solid color-mix(in srgb, var(--color-gold-300) 55%, transparent);
   border-left-width: 5px;
   border-radius: 0.6rem;
@@ -209,12 +209,12 @@ html.scroll-always {
 .Vue-Toastification__toast--success { border-left-color: #8fcf7e; }
 .Vue-Toastification__toast--error   { border-left-color: var(--color-ember-600); }
 .Vue-Toastification__toast--warning { border-left-color: var(--color-gold-300); }
-.Vue-Toastification__toast--info    { border-left-color: #c9a27a; }
+.Vue-Toastification__toast--info    { border-left-color: var(--color-parchment-400); }
 .Vue-Toastification__toast--default { border-left-color: var(--color-gold-300); }
 .Vue-Toastification__toast--success .Vue-Toastification__icon { color: #8fcf7e; }
 .Vue-Toastification__toast--error   .Vue-Toastification__icon { color: var(--color-ember-600); }
 .Vue-Toastification__toast--warning .Vue-Toastification__icon { color: var(--color-gold-300); }
-.Vue-Toastification__toast--info    .Vue-Toastification__icon { color: #c9a27a; }
+.Vue-Toastification__toast--info    .Vue-Toastification__icon { color: var(--color-parchment-400); }
 .Vue-Toastification__close-button { color: var(--color-gold-300); opacity: 0.7; }
 .Vue-Toastification__progress-bar { background-color: color-mix(in srgb, var(--color-gold-300) 55%, transparent); }
 

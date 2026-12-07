@@ -94,7 +94,7 @@ const hasTitle = (id: number) => holders.value.some((h) => h.id === id)
     <section :class="ui.card" class="self-start" aria-label="Texte du titre">
       <template v-if="!editing">
         <p class="flex flex-wrap items-center gap-2">
-          <span class="text-xl font-bold text-[#f6e3bd]">{{ title.label }}</span>
+          <span class="text-xl font-bold text-parchment-100">{{ title.label }}</span>
           <span v-if="title.hidden" :class="ui.tag" class="bg-white/10 text-[#c9d6e3]">Secret</span>
           <span v-if="title.effect" :class="ui.tag" class="bg-gold-500/20 text-ember-200">Effet : {{ labelOf(title.effect) }}</span>
         </p>

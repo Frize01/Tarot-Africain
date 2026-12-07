@@ -113,14 +113,14 @@ const ink = '!bg-[#8a5a2b]/15'
       </div>
 
       <ul v-if="latest?.data.length">
-        <li v-for="g in latest.data" :key="g.roomId" class="border-b border-dashed border-[#c4a272] last:border-0">
+        <li v-for="g in latest.data" :key="g.roomId" class="border-b border-dashed border-parchment-400 last:border-0">
           <GameRow :game="g" compact @open="openSummary" />
         </li>
       </ul>
       <p v-else-if="failed" class="py-8 text-center text-sm text-[#8a2f22]">Impossible de charger l'historique.</p>
       <p v-else-if="latest" class="py-8 text-center text-sm text-[#7a5530]">Aucune partie terminée pour l’instant.</p>
       <ul v-else aria-busy="true" aria-label="Chargement des dernières parties">
-        <li v-for="i in LATEST" :key="i" class="flex items-center gap-3 border-b border-dashed border-[#c4a272] px-1 py-2 last:border-0">
+        <li v-for="i in LATEST" :key="i" class="flex items-center gap-3 border-b border-dashed border-parchment-400 px-1 py-2 last:border-0">
           <VSkeleton :class="ink" class="h-10 w-10 shrink-0 rounded-full" />
           <div class="flex min-w-0 flex-1 flex-col gap-1.5">
             <VSkeleton :class="ink" class="h-4 w-32 max-w-full" />

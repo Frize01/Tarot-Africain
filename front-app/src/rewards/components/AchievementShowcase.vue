@@ -29,7 +29,7 @@ const previewList = computed(() => {
 
 <template>
   <section>
-    <div class="mb-4 flex items-baseline justify-between px-1 text-[#ebdfbd]">
+    <div class="mb-4 flex items-baseline justify-between px-1 text-parchment-100">
       <h3 class="font-luckiest text-base uppercase">Blasons</h3>
       <!-- tous les blasons : fenêtre « Mes blasons » -->
       <button

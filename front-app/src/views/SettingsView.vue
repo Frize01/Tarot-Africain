@@ -19,7 +19,7 @@ import VIcon from '@/components/VIcon.vue'
       <div class="acc-wood rounded-[28px] p-2.5 shadow-[0_30px_60px_-20px_rgba(0,0,0,0.8)] sm:p-3">
         <div class="acc-felt rounded-[20px] px-4 pb-6 pt-7 sm:px-7 sm:pb-8 sm:pt-9">
           <div class="mb-6 text-center">
-            <h1 class="font-display flex items-center justify-center gap-3 text-3xl text-[#f6e3bd] [text-shadow:0_3px_0_rgba(0,0,0,0.4)] sm:text-4xl">
+            <h1 class="font-display flex items-center justify-center gap-3 text-3xl text-parchment-100 [text-shadow:0_3px_0_rgba(0,0,0,0.4)] sm:text-4xl">
               <VIcon name="suit-spade" class="text-base" color="var(--color-gold-500)" />
               Paramètres
               <VIcon name="suit-club" class="text-base" color="var(--color-gold-500)" />

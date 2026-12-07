@@ -643,7 +643,7 @@ onBeforeUnmount(() => {
   padding: 3px 9px 3px 3px; border-radius: 6px;
   background: rgba(23, 36, 31, .86);
   border: 1px solid #59625a;
-  color: #eee1c7; font-size: 12px; white-space: nowrap;
+  color: var(--color-parchment-100); font-size: 12px; white-space: nowrap;
   transition: border-color .3s, box-shadow .3s;
 }
 .seat.active .plate { border-color: var(--color-gold-300); box-shadow: 0 0 14px color-mix(in srgb, var(--color-gold-300) 55%, transparent); }

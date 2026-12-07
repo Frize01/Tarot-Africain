@@ -47,9 +47,9 @@ const stack: string[] = []
           class="acc-wood acc-dialog-panel flex max-h-[88vh] w-full max-w-2xl flex-col rounded-t-[24px] p-2 sm:rounded-[24px] sm:p-2.5"
           role="dialog" aria-modal="true" :aria-labelledby="titleId"
         >
-          <div class="acc-felt flex min-h-0 flex-1 flex-col rounded-[18px] text-[#f6e3bd] sm:rounded-[16px]">
+          <div class="acc-felt flex min-h-0 flex-1 flex-col rounded-[18px] text-parchment-100 sm:rounded-[16px]">
             <div class="flex items-center justify-between gap-3 px-4 pb-2 pt-4 sm:px-6">
-              <h2 :id="titleId" class="font-display min-w-0 text-2xl text-[#f6e3bd]">
+              <h2 :id="titleId" class="font-display min-w-0 text-2xl text-parchment-100">
                 <slot name="title" />
               </h2>
               <button

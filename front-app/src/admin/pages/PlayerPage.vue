@@ -68,7 +68,7 @@ const earnedCount = computed(() => shields.value.filter((a) => a.earnedAt).lengt
     <section :class="ui.card" class="flex flex-wrap items-center gap-4">
       <div class="min-w-0 flex-1">
         <p class="flex flex-wrap items-center gap-2">
-          <span class="text-xl font-bold text-[#f6e3bd]">{{ fullName(data.player) }}</span>
+          <span class="text-xl font-bold text-parchment-100">{{ fullName(data.player) }}</span>
           <span v-if="data.player.isAdmin" :class="ui.tag" class="bg-gold-500/20 text-ember-200">Admin</span>
         </p>
         <p :class="ui.muted">

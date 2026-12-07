@@ -199,7 +199,7 @@ const totalBets = computed(() => props.game.players.reduce((s, p) => s + (p.bet 
 .hud {
   position: absolute; inset: 0; pointer-events: none;
   font-family: 'Poppins', 'Segoe UI', system-ui, sans-serif;
-  color: #fff4dc;
+  color: var(--color-parchment-50);
 }
 .hud button { pointer-events: auto; font-family: inherit; }
 
@@ -224,7 +224,7 @@ const totalBets = computed(() => props.game.players.reduce((s, p) => s + (p.bet 
 
 .last-round {
   margin: 2px auto 0; padding: 1px 8px; width: fit-content; border-radius: 999px;
-  background: rgba(168, 56, 44, .85); color: #ffe3d8;
+  background: rgba(168, 56, 44, .85); color: var(--color-parchment-100);
   font-size: 10.5px; font-weight: 700; letter-spacing: .04em;
 }
 .blind-tip {
@@ -285,7 +285,7 @@ const totalBets = computed(() => props.game.players.reduce((s, p) => s + (p.bet 
 .go-actions { display: flex; justify-content: center; gap: 10px; }
 .game-over { width: min(94vw, 580px); max-height: 88vh; overflow-y: auto; top: 50%; padding: 16px 16px 14px; }
 .game-over .go-actions { position: sticky; bottom: -14px; padding: 10px 0 14px; margin-bottom: -14px; background: linear-gradient(180deg, rgba(46, 24, 11, 0), #2e180b 30%); }
-.go-quit { background: rgba(0, 0, 0, .3); color: #f6ead2; box-shadow: 0 3px 0 rgba(0, 0, 0, .45); border: 1px solid color-mix(in srgb, var(--color-gold-500) 60%, transparent); }
+.go-quit { background: rgba(0, 0, 0, .3); color: var(--color-parchment-100); box-shadow: 0 3px 0 rgba(0, 0, 0, .45); border: 1px solid color-mix(in srgb, var(--color-gold-500) 60%, transparent); }
 table { border-collapse: collapse; width: 100%; font-size: 13px; }
 th { font-size: 10px; letter-spacing: 1px; color: var(--color-gold-300); font-weight: 600; padding: 2px 8px; }
 td { padding: 4px 8px; text-align: center; }
@@ -339,7 +339,7 @@ td:first-child { text-align: left; }
 .re-tag { font-size: 11px; font-weight: 800; padding: 1px 7px; border-radius: 999px; white-space: nowrap; }
 .re-tag.ok { color: #8fe0a0; background: rgba(143, 224, 160, 0.12); }
 .re-tag.lost { color: #ff8a7a; background: rgba(255, 138, 122, 0.12); }
-.re-tag.out { color: #fff4dc; background: rgba(255, 77, 94, 0.35); }
+.re-tag.out { color: var(--color-parchment-50); background: rgba(255, 77, 94, 0.35); }
 .re-hearts { margin-top: 4px; display: flex; flex-wrap: wrap; gap: 1px; font-size: 17px; line-height: 1; letter-spacing: 0; }
 .heart { display: inline-block; }
 .heart.full { color: #ff4d5e; filter: drop-shadow(0 0 3px rgba(255, 77, 94, 0.45)); }

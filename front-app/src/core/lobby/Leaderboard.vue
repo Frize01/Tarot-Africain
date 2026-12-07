@@ -36,7 +36,7 @@ const isOpen = ref(true)
     >
       <table class="w-full text-left">
         <thead>
-          <tr class="text-[10px] font-semibold tracking-widest text-orange-200/60 uppercase border-b border-white/10">
+          <tr class="text-[10px] font-semibold tracking-widest text-parchment-100/60 uppercase border-b border-white/10">
             <th class="py-3 font-normal">Joueur</th>
             <th class="px-5 py-3 text-right font-normal">Parties Jouées</th>
             <th class="px-5 py-3 text-right font-normal">Winrate</th>

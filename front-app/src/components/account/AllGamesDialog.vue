@@ -69,7 +69,7 @@ const pager = 'rounded-md px-2 py-1 text-xs font-bold uppercase tracking-wider t
     <div class="mb-4 flex flex-wrap items-center justify-center gap-x-4 gap-y-2">
       <label v-if="games.length > 1" class="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#9fb1c2]">
         Jeu
-        <select v-model="game" class="rounded-lg border border-[#3a4a60] bg-[#1a2433] px-2 py-1.5 text-sm font-semibold normal-case tracking-normal text-[#f6e3bd]">
+        <select v-model="game" class="rounded-lg border border-[#3a4a60] bg-[#1a2433] px-2 py-1.5 text-sm font-semibold normal-case tracking-normal text-parchment-100">
           <option value="">Tous les jeux</option>
           <option v-for="g in games" :key="g.slug" :value="g.slug">{{ g.name }}</option>
         </select>
@@ -91,7 +91,7 @@ const pager = 'rounded-md px-2 py-1 text-xs font-bold uppercase tracking-wider t
     <!-- liste -->
     <div class="acc-parchment rounded-lg px-3 py-1 text-[#2b1d0e]">
       <ul v-if="history?.data.length" :class="{ 'opacity-60': loading }" class="transition" :aria-busy="loading">
-        <li v-for="g in history.data" :key="g.roomId" class="border-b border-dashed border-[#c4a272] last:border-0">
+        <li v-for="g in history.data" :key="g.roomId" class="border-b border-dashed border-parchment-400 last:border-0">
           <GameRow :game="g" @open="emit('open-summary', $event)" />
         </li>
       </ul>
@@ -100,7 +100,7 @@ const pager = 'rounded-md px-2 py-1 text-xs font-bold uppercase tracking-wider t
         {{ noFilter ? 'Aucune partie terminée pour l’instant.' : 'Aucune partie ne correspond à ces filtres.' }}
       </p>
       <ul v-else aria-busy="true" aria-label="Chargement de l'historique">
-        <li v-for="i in 6" :key="i" class="flex items-center gap-3 border-b border-dashed border-[#c4a272] px-1 py-2.5 last:border-0">
+        <li v-for="i in 6" :key="i" class="flex items-center gap-3 border-b border-dashed border-parchment-400 px-1 py-2.5 last:border-0">
           <VSkeleton class="h-10 w-10 shrink-0 rounded-full !bg-[#8a5a2b]/15" />
           <div class="flex min-w-0 flex-1 flex-col gap-1.5">
             <VSkeleton class="h-4 w-32 max-w-full !bg-[#8a5a2b]/15" />

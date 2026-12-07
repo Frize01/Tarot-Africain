@@ -5,8 +5,8 @@
 .gs, .prefs {
   --gs-gold: var(--color-gold-500);
   --gs-gold-soft: var(--color-gold-200);
-  --gs-text: #f6ead2;
-  --gs-muted: #bfa986;
+  --gs-text: var(--color-parchment-100);
+  --gs-muted: var(--color-parchment-400);
   color: var(--gs-text);
 }
 

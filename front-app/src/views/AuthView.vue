@@ -63,7 +63,7 @@ const heading = computed(() =>
 
         <div class="felt rounded-[20px] px-3 pb-5 pt-10 sm:px-7 sm:pb-7 sm:pt-12">
           <div class="mb-5 text-center">
-            <h1 :class="display" class="flex items-center justify-center gap-3 text-3xl text-[#f6e3bd] [text-shadow:0_3px_0_rgba(0,0,0,0.4)] sm:text-4xl">
+            <h1 :class="display" class="flex items-center justify-center gap-3 text-3xl text-parchment-100 [text-shadow:0_3px_0_rgba(0,0,0,0.4)] sm:text-4xl">
               <VIcon name="suit-spade" class="text-base" color="var(--color-gold-500)" />
               {{ heading.title }}
               <VIcon name="suit-club" class="text-base" color="var(--color-gold-500)" />
@@ -88,9 +88,9 @@ const heading = computed(() =>
 /* Papier vieilli : dégradé chaud + vignette intérieure */
 .parchment {
   background:
-    radial-gradient(circle at 18% 12%, rgba(255, 250, 235, 0.7), transparent 45%),
+    radial-gradient(circle at 18% 12%, color-mix(in srgb, var(--color-parchment-50) 70%, transparent), transparent 45%),
     radial-gradient(circle at 85% 90%, rgba(170, 120, 60, 0.18), transparent 50%),
-    linear-gradient(160deg, #f4e7c9, #e7d3a8 60%, #dcc290);
+    linear-gradient(160deg, var(--color-parchment-100), var(--color-parchment-200) 60%, var(--color-parchment-300));
   box-shadow: inset 0 0 36px rgba(120, 80, 30, 0.28);
 }
 
@@ -137,8 +137,8 @@ const heading = computed(() =>
 .bookmark.is-active {
   transform: translateY(-4px);
   background:
-    radial-gradient(circle at 30% 20%, rgba(255, 250, 235, 0.7), transparent 55%),
-    linear-gradient(180deg, #f4e7c9, #dcc290);
+    radial-gradient(circle at 30% 20%, color-mix(in srgb, var(--color-parchment-50) 70%, transparent), transparent 55%),
+    linear-gradient(180deg, var(--color-parchment-100), var(--color-parchment-300));
   color: #2b1d0e;
 }
 .bookmark.is-active::after { border-color: rgba(138, 90, 43, 0.45); }

@@ -206,7 +206,7 @@ const btnNight = 'rounded-xl border-b-4 border-black/70 bg-[#1f2a3a] px-6 py-3 t
       <!-- z-20 : la bulle du titre passe par-dessus les onglets (en dessous sur mobile) ;
            lg:mt : la carte s'aligne sur le haut du panneau, sous les onglets -->
       <aside class="relative z-20 pt-[62px] lg:sticky lg:top-28 lg:mt-[16px]">
-        <div class="wood-panel relative mx-auto flex min-h-[320px] w-full max-w-[300px] flex-col items-center px-8 pb-8 pt-[74px] text-[#ebdfbd]">
+        <div class="wood-panel relative mx-auto flex min-h-[320px] w-full max-w-[300px] flex-col items-center px-8 pb-8 pt-[74px] text-parchment-100">
           <!-- Emblème, à cheval sur le haut de la carte -->
           <img
             :src="logoEmblem" alt=""
@@ -218,7 +218,7 @@ const btnNight = 'rounded-xl border-b-4 border-black/70 bg-[#1f2a3a] px-6 py-3 t
           <TitlePicker class="player-title" />
 
           <div class="my-4 flex w-full items-center gap-2" aria-hidden="true">
-            <span class="h-px flex-1 bg-[#ebdfbd]/40" /><VIcon name="suit-diamond" class="text-[10px]" color="#a37746" /><span class="h-px flex-1 bg-[#ebdfbd]/40" />
+            <span class="h-px flex-1 bg-parchment-100/40" /><VIcon name="suit-diamond" class="text-[10px]" color="#a37746" /><span class="h-px flex-1 bg-parchment-100/40" />
           </div>
 
           <dl class="grid w-full grid-cols-3 text-center">
@@ -261,7 +261,7 @@ const btnNight = 'rounded-xl border-b-4 border-black/70 bg-[#1f2a3a] px-6 py-3 t
         </nav>
 
         <!-- ═════════ Le panneau ═════════ -->
-        <div class="wood-panel relative z-10 min-h-[510px] px-8 pb-12 pt-[60px] text-[#ebdfbd] sm:px-[50px]">
+        <div class="wood-panel relative z-10 min-h-[510px] px-8 pb-12 pt-[60px] text-parchment-100 sm:px-[50px]">
 
             <div class="mb-10 text-center">
               <h2 class="font-luckiest text-3xl uppercase sm:text-[42px]">{{ section.title }}</h2>
@@ -289,7 +289,7 @@ const btnNight = 'rounded-xl border-b-4 border-black/70 bg-[#1f2a3a] px-6 py-3 t
                     class="flex items-center gap-3 border-b border-dashed border-[#a37746]/70 px-1 py-2 last:border-0"
                   >
                     <span
-                      class="seal grid size-7 shrink-0 place-items-center rounded-full border border-[#a37746] pt-0.5 font-luckiest text-base text-[#ebdfbd]"
+                      class="seal grid size-7 shrink-0 place-items-center rounded-full border border-[#a37746] pt-0.5 font-luckiest text-base text-parchment-100"
                       :class="g.win ? 'bg-[#2fb231]' : 'bg-[#c13737]'"
                       :title="g.win ? 'Victoire' : 'Défaite'"
                     >{{ g.win ? 'V' : 'D' }}</span>
@@ -436,7 +436,7 @@ const btnNight = 'rounded-xl border-b-4 border-black/70 bg-[#1f2a3a] px-6 py-3 t
 }
 /* Titre sous le pseudo, en clair sur la carte sombre */
 .player-title :deep(> button) {
-  color: rgba(235, 223, 189, 0.85);
+  color: color-mix(in srgb, var(--color-parchment-100) 85%, transparent);
 }
 .player-title :deep(> button:hover) {
   color: var(--color-ember-200);

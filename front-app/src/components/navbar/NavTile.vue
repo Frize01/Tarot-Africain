@@ -28,14 +28,14 @@ defineEmits<{ click: [] }>()
     :is="to ? RouterLink : 'button'" :to="to" :type="to ? undefined : 'button'" :disabled="disabled"
     class="nav-tile group relative grid h-8 w-8 place-items-center rounded-md border transition sm:h-9 sm:w-9"
     :class="[
-      active ? 'is-active border-gold-200 text-[#2a1606]' : 'border-gold-700/70 text-[#f6e3bd] hover:border-gold-200 hover:text-white',
+      active ? 'is-active border-gold-200 text-[#2a1606]' : 'border-gold-700/70 text-parchment-100 hover:border-gold-200 hover:text-white',
       danger ? 'hover:!text-rose-200' : '',
     ]"
     :aria-label="label" :aria-current="active ? 'page' : undefined"
     @click="!to && $emit('click')"
   >
     <VIcon :name="navIcons[icon]" class="h-[18px] w-[18px] sm:h-5 sm:w-5" />
-    <span class="nav-tip pointer-events-none absolute right-0 top-full z-10 mt-2 whitespace-nowrap rounded-md border border-gold-700 bg-[#1a2433] px-2 py-1 text-[11px] font-bold text-[#f6e3bd] opacity-0 shadow-lg transition group-hover:opacity-100 group-focus-visible:opacity-100" aria-hidden="true">
+    <span class="nav-tip pointer-events-none absolute right-0 top-full z-10 mt-2 whitespace-nowrap rounded-md border border-gold-700 bg-[#1a2433] px-2 py-1 text-[11px] font-bold text-parchment-100 opacity-0 shadow-lg transition group-hover:opacity-100 group-focus-visible:opacity-100" aria-hidden="true">
       {{ label }}
     </span>
   </component> -->
@@ -50,7 +50,7 @@ defineEmits<{ click: [] }>()
   >
     <VIcon :name="navIcons[icon]" class="nav-icon h-[21px] w-[21px] sm:h-6 sm:w-6" />
     <span v-if="span > 1" class="nav-text">{{ label }}</span>
-    <span v-else class="nav-tip pointer-events-none absolute right-0 top-full z-10 mt-2 whitespace-nowrap rounded-md border border-gold-700 bg-[#1a2433] px-2 py-1 text-[11px] font-bold text-[#f6e3bd] opacity-0 shadow-lg transition group-hover:opacity-100 group-focus-visible:opacity-100" aria-hidden="true">
+    <span v-else class="nav-tip pointer-events-none absolute right-0 top-full z-10 mt-2 whitespace-nowrap rounded-md border border-gold-700 bg-[#1a2433] px-2 py-1 text-[11px] font-bold text-parchment-100 opacity-0 shadow-lg transition group-hover:opacity-100 group-focus-visible:opacity-100" aria-hidden="true">
       {{ label }}
     </span>
   </component>
@@ -67,7 +67,7 @@ defineEmits<{ click: [] }>()
   height: var(--size);
   position: relative;
   border: none;
-  color: #f6e3bd;
+  color: var(--color-parchment-100);
   transition: transform .25s, color .25s;
 }
 .nav-tile::before {

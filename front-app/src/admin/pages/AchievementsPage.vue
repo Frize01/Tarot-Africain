@@ -48,7 +48,7 @@ const asShield = (a: AdminAchievement): Achievement => ({
           <AchievementShield :achievement="asShield(a)" class="!mx-0 !w-12 shrink-0" tabindex="-1" />
           <div class="min-w-0 flex-1">
             <p class="flex flex-wrap items-center gap-2">
-              <span class="font-bold text-[#f6e3bd]">{{ a.label }}</span>
+              <span class="font-bold text-parchment-100">{{ a.label }}</span>
               <span v-if="a.hidden" :class="ui.tag" class="bg-white/10 text-[#c9d6e3]">Secret</span>
             </p>
             <p class="mt-0.5 text-sm text-[#c9d6e3]">{{ a.description }}</p>

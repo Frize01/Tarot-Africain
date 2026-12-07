@@ -157,7 +157,7 @@ const initials = (name: string) => name.slice(0, 2).toUpperCase()
   user-select: none; -webkit-user-select: none;
   -webkit-tap-highlight-color: transparent;
   font-family: 'Poppins', 'Segoe UI', system-ui, sans-serif;
-  color: #fff4dc;
+  color: var(--color-parchment-50);
 }
 .felt {
   position: absolute; inset: 0;

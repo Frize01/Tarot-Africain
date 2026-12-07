@@ -280,11 +280,11 @@ const tooltip = computed(() => {
 .lc-plot { position: relative; }
 svg { display: block; width: 100%; height: auto; touch-action: pan-y; overflow: visible; }
 
-.grid line { stroke: rgba(255, 244, 220, 0.1); stroke-width: 1; }
-.grid text, .axis-x text { fill: rgba(255, 244, 220, 0.55); font-size: 11px; font-variant-numeric: tabular-nums; }
-.axis-x text { fill: rgba(255, 244, 220, 0.25); transition: fill 0.3s; }
-.axis-x text.on { fill: rgba(255, 244, 220, 0.6); }
-.crosshair { stroke: rgba(255, 244, 220, 0.45); stroke-width: 1; }
+.grid line { stroke: color-mix(in srgb, var(--color-parchment-50) 10%, transparent); stroke-width: 1; }
+.grid text, .axis-x text { fill: color-mix(in srgb, var(--color-parchment-50) 55%, transparent); font-size: 11px; font-variant-numeric: tabular-nums; }
+.axis-x text { fill: color-mix(in srgb, var(--color-parchment-50) 25%, transparent); transition: fill 0.3s; }
+.axis-x text.on { fill: color-mix(in srgb, var(--color-parchment-50) 60%, transparent); }
+.crosshair { stroke: color-mix(in srgb, var(--color-parchment-50) 45%, transparent); stroke-width: 1; }
 
 .lines path { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; opacity: 0.85; }
 .lines path.hl { stroke-width: 3; opacity: 1; }
@@ -305,8 +305,8 @@ svg { display: block; width: 100%; height: auto; touch-action: pan-y; overflow: 
 .lc-unit-icon { margin-left: 1px; color: #ff4d5e; }
 .lc-tip-title { font-size: 10.5px; letter-spacing: 0.06em; color: var(--color-gold-300); margin-bottom: 3px; }
 .lc-tip-row { display: flex; align-items: center; gap: 6px; line-height: 1.5; }
-.lc-tip-row b { min-width: 18px; text-align: right; font-variant-numeric: tabular-nums; color: #fff4dc; }
-.lc-tip-row span { color: rgba(255, 244, 220, 0.7); }
+.lc-tip-row b { min-width: 18px; text-align: right; font-variant-numeric: tabular-nums; color: var(--color-parchment-50); }
+.lc-tip-row span { color: color-mix(in srgb, var(--color-parchment-50) 70%, transparent); }
 
 .lc-replay {
   position: absolute; top: -2px; right: 0;
@@ -316,7 +316,7 @@ svg { display: block; width: 100%; height: auto; touch-action: pan-y; overflow: 
 }
 .lc-replay:hover { color: var(--color-gold-200); border-color: var(--color-gold-500); }
 
-.lc-legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 14px; margin-top: 4px; font-size: 12px; color: rgba(255, 244, 220, 0.8); }
+.lc-legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 14px; margin-top: 4px; font-size: 12px; color: color-mix(in srgb, var(--color-parchment-50) 80%, transparent); }
 .lc-key { display: inline-flex; align-items: center; gap: 5px; }
 .lc-key.hl { color: var(--color-gold-200); font-weight: 700; }
 </style>

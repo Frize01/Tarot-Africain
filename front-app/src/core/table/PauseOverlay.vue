@@ -58,7 +58,7 @@ const since = computed(() =>
   background: rgba(8, 4, 3, 0.72);
   backdrop-filter: blur(3px);
   font-family: 'Poppins', 'Segoe UI', system-ui, sans-serif;
-  color: #fff4dc;
+  color: var(--color-parchment-50);
 }
 .pause-card {
   width: min(420px, 100%);
@@ -76,7 +76,7 @@ const since = computed(() =>
 .pause-btn {
   padding: 10px 14px; border-radius: 10px; cursor: pointer;
   font: inherit; font-size: 14px; font-weight: 600;
-  color: #fff4dc; background: rgba(0, 0, 0, 0.3); border: 1px solid color-mix(in srgb, var(--color-gold-500) 55%, transparent);
+  color: var(--color-parchment-50); background: rgba(0, 0, 0, 0.3); border: 1px solid color-mix(in srgb, var(--color-gold-500) 55%, transparent);
 }
 .pause-btn:hover { background: rgba(0, 0, 0, 0.45); }
 .pause-btn.primary { background: var(--color-gold-500); color: #2a0d0d; border-color: var(--color-gold-200); font-weight: 800; }

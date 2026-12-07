@@ -144,7 +144,7 @@ async function handleLogin() {
   content: '';
   width: 0.35rem;
   height: 0.6rem;
-  border: solid #f4e7c9;
+  border: solid var(--color-parchment-100);
   border-width: 0 2px 2px 0;
   transform: translateY(-1px) rotate(45deg);
 }

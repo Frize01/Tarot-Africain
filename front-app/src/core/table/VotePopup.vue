@@ -209,7 +209,7 @@ const noThumbs = computed(() => placements('no', v.value?.no.length ?? 0))
   background: linear-gradient(180deg, #3a2112, #22130a);
   border: 1.5px solid var(--color-gold-500); border-radius: 16px;
   box-shadow: 0 14px 40px rgba(0, 0, 0, .55);
-  color: #f6ead2; font-family: 'Poppins', system-ui, sans-serif;
+  color: var(--color-parchment-100); font-family: 'Poppins', system-ui, sans-serif;
   overflow: hidden;
 }
 .vp.passed { border-color: #8fd3a5; }
@@ -223,7 +223,7 @@ const noThumbs = computed(() => placements('no', v.value?.no.length ?? 0))
   border-bottom: 1.5px solid color-mix(in srgb, var(--color-gold-500) 45%, transparent);
 }
 .vp-title { font-size: 18px; font-weight: 800; color: var(--color-gold-200); line-height: 1.2; }
-.vp-sub { margin-top: 2px; font-size: 11.5px; color: #bfa986; }
+.vp-sub { margin-top: 2px; font-size: 11.5px; color: var(--color-parchment-400); }
 .vp-min {
   flex-shrink: 0; display: grid; place-items: center; width: 30px; height: 30px;
   border: none; border-radius: 8px; background: rgba(0, 0, 0, .25); color: var(--color-gold-300); cursor: pointer;
@@ -247,7 +247,7 @@ const noThumbs = computed(() => placements('no', v.value?.no.length ?? 0))
 .vp-label { display: flex; flex-direction: column; align-items: center; font-size: 15px; font-weight: 800; }
 .vp-zone.yes .vp-label { color: #7fd69a; }
 .vp-zone.no .vp-label { color: #f08a7a; }
-.vp-label small { font-size: 11px; font-weight: 600; color: #bfa986; }
+.vp-label small { font-size: 11px; font-weight: 600; color: var(--color-parchment-400); }
 
 .vp-field { position: relative; width: 100%; height: 104px; }
 .vp-thumb {
@@ -265,11 +265,11 @@ const noThumbs = computed(() => placements('no', v.value?.no.length ?? 0))
 .vp-foot {
   display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px 14px;
   padding: 8px 14px 10px; border-top: 1px solid color-mix(in srgb, var(--color-gold-500) 20%, transparent);
-  font-size: 12.5px; color: #e6d3ae;
+  font-size: 12.5px; color: var(--color-parchment-200);
 }
 .vp-foot b { color: var(--color-gold-200); font-size: 14px; }
 .vp-time { font-variant-numeric: tabular-nums; }
-.vp-hint { color: #bfa986; }
+.vp-hint { color: var(--color-parchment-400); }
 .vp-result { font-size: 14px; font-weight: 800; }
 .vp.passed .vp-result { color: #a8e6bb; }
 .vp.failed .vp-result { color: #f0a898; }

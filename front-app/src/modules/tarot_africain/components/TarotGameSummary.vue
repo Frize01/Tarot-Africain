@@ -162,14 +162,14 @@ const duration = computed(() => {
 .award-body { display: flex; flex-direction: column; line-height: 1.25; min-width: 0; }
 .award-body b { font-size: 12px; color: var(--color-gold-200); }
 .award-who { font-size: 13px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.award-body small { font-size: 11px; color: rgba(255, 244, 220, 0.65); }
+.award-body small { font-size: 11px; color: color-mix(in srgb, var(--color-parchment-50) 65%, transparent); }
 
 .sum-table-wrap { overflow-x: auto; }
 .sum-table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
 .sum-table th { font-size: 10px; letter-spacing: 0.08em; color: var(--color-gold-300); font-weight: 600; padding: 3px 6px; text-align: center; white-space: nowrap; }
 .sum-table td { padding: 5px 6px; text-align: center; border-top: 1px solid color-mix(in srgb, var(--color-gold-500) 15%, transparent); white-space: nowrap; }
 .sum-table .l { text-align: left; }
-.sum-table td small { color: rgba(255, 244, 220, 0.55); font-size: 11px; }
+.sum-table td small { color: color-mix(in srgb, var(--color-parchment-50) 55%, transparent); font-size: 11px; }
 .sum-table tr.me td { color: var(--color-gold-200); font-weight: 700; }
 .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 5px; }
 .crown { font-size: 12px; }

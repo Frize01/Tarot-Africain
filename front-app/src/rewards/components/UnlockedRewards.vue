@@ -45,7 +45,7 @@ const items = computed(() => [
 .unlock-icon { font-size: 24px; line-height: 1; }
 .unlock-body { display: flex; flex-direction: column; line-height: 1.25; min-width: 0; }
 .unlock-body b { font-size: 12px; color: var(--color-gold-200); }
-.unlock-body small { font-size: 11px; color: rgba(255, 244, 220, 0.65); }
+.unlock-body small { font-size: 11px; color: color-mix(in srgb, var(--color-parchment-50) 65%, transparent); }
 .unlock-title { color: var(--color-gold-200) !important; font-style: italic; }
 @keyframes unlock-in { from { opacity: 0; transform: scale(0.85) translateY(6px); } }
 @media (prefers-reduced-motion: reduce) { .unlock { animation: none; } }

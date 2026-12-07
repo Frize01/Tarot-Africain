@@ -29,7 +29,7 @@ defineEmits<{ select: [] }>()
     <!-- progression vers l'objectif -->
     <span
       v-if="achievement.progress && achievement.progress.current > 0"
-      class="mx-auto mt-1 block h-1 w-3/4 overflow-hidden rounded-full bg-[#ebdfbd]/15"
+      class="mx-auto mt-1 block h-1 w-3/4 overflow-hidden rounded-full bg-parchment-100/15"
       aria-hidden="true"
     >
       <span

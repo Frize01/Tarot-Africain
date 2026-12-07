@@ -58,7 +58,7 @@ onMounted(() => {
         <VIcon name="resume-game" class="h-11 w-11 shrink-0" />
         <span class="flex flex-col items-center leading-tight">
           <span class="font-serif text-xl text-gold-500">{{ activeGame.current!.paused ? 'Partie en pause' : 'Partie en cours' }}</span>
-          <span class="mt-1 text-xs font-bold uppercase tracking-[0.15em] text-[#f1d9b0] group-hover:text-white">
+          <span class="mt-1 text-xs font-bold uppercase tracking-[0.15em] text-parchment-200 group-hover:text-white">
             Reprendre
           </span>
         </span>
