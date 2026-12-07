@@ -10,4 +10,8 @@ return [
     'autoplay_turn_seconds' => 1,
     // Durée d'un vote (arrêter la partie, passer un absent en IA) ; pas de réponse = « non ».
     'vote_seconds' => 30,
+    // Pause décidée par l'hôte : la partie est gardée tant de jours, même si tout le monde est parti.
+    'pause_max_days' => 7,
+    // À la reprise, le joueur dont c'est le tour a au moins ce temps (le temps restant du tour est rendu).
+    'resume_min_seconds' => 5,
 ];

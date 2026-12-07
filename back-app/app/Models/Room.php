@@ -16,14 +16,15 @@ class Room extends Model
 {
     use HasUuids, SoftDeletes;
 
-    protected $fillable = ['code', 'status', 'game_id','is_public'];
+    protected $fillable = ['code', 'status', 'game_id', 'is_public', 'paused_at'];
 
     public $incrementing = false;
     protected $keyType = 'string';
 
     protected $casts = [
         'status' => RoomStatus::class, // enum PHP
-        'is_public' => 'boolean'
+        'is_public' => 'boolean',
+        'paused_at' => 'datetime', // pause décidée par l'hôte (null = la partie tourne)
     ];
 
     // public function getRouteKeyName(): string

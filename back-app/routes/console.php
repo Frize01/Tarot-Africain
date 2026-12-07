@@ -57,6 +57,8 @@ Schedule::command('guests:prune')->daily();
  |  - salon d'attente : joueurs détachés puis room supprimée (comme quand l'hôte ferme) ;
  |  - partie en cours : suppression douce (SoftDeletes) → l'historique reste en base
  |    et l'IA s'arrête (les jobs ne trouvent plus la room).
+ |  - partie en pause (rooms.paused_at) : gardée vide pendant config('game.pause_max_days') jours,
+ |    puis supprimée comme une partie en cours.
  */
 Artisan::command('rooms:prune-empty {--grace=120} {--dry-run}', function () {
     if (config('broadcasting.default') !== 'reverb') {
@@ -94,7 +96,11 @@ Artisan::command('rooms:prune-empty {--grace=120} {--dry-run}', function () {
         ->each(function (Room $room) use ($busy, $grace, $dryRun, &$deleted) {
             $key = "room:{$room->id}:empty_since";
 
-            if (isset($busy[$room->id])) {
+            // partie mise en pause par l'hôte : gardée même vide, jusqu'à pause_max_days
+            $pausedFresh = $room->paused_at !== null
+                && $room->paused_at->gt(now()->subDays(config('game.pause_max_days', 7)));
+
+            if (isset($busy[$room->id]) || $pausedFresh) {
                 Cache::forget($key);
                 return;
             }
