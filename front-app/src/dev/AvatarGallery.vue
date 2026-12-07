@@ -3,12 +3,14 @@
  * Banc d'essai (dev, /dev/3d?mode=persos) : les personnages côte à côte, de face.
  *   &perso=baron  un seul personnage, en gros plan
  *   &humeur=smile expression affichée
+ *   &varier=hair  toutes les variantes d'un élément (id de lookSlots), côte à côte
  */
 import { onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import * as THREE from 'three'
 import { Avatar } from '@/core/three/avatar'
-import { CHARACTERS, SKIN_IDS, type Expression } from '@/core/three/characters'
+import { PRESETS, presetLook, type AvatarLook, type Expression } from '@/core/three/characters'
+import { LOOK_SLOTS } from '@/composables/lookSlots'
 import { buildChair, FLOOR_Y } from '@/core/three/table'
 import { cardFactory, type CardObject } from '@/core/three/cards'
 import { cardTexture } from '@/modules/tarot_africain/3d/three/textures'
@@ -41,10 +43,22 @@ onMounted(() => {
   scene.add(fill)
 
   const only = route.query.perso as string | undefined
-  const list = only ? CHARACTERS.filter((c) => c.id === only) : CHARACTERS
   const mood = route.query.humeur as Expression | undefined
-  const avatars = list.map((c, i) => {
-    const a = new Avatar(c.id, SKIN_IDS[i % 3]!)
+  const slot = LOOK_SLOTS.find((s) => s.id === route.query.varier)
+  let looks: AvatarLook[]
+  if (slot) {
+    // les autres paramètres d'URL qui portent le nom d'un champ du look le fixent (ex. &hat=aucun)
+    const base: AvatarLook = { ...presetLook(only ?? 'baron') }
+    for (const [k, v] of Object.entries(route.query)) {
+      if (k in base && typeof v === 'string') (base as Record<string, unknown>)[k] = v === 'true' ? true : v === 'false' ? false : v
+    }
+    looks = slot.options.map((o) => slot.apply(base, o.value))
+  } else {
+    looks = (only ? PRESETS.filter((c) => c.id === only) : PRESETS).map((c) => presetLook(c.id))
+  }
+  const list = looks
+  const avatars = looks.map((look, i) => {
+    const a = new Avatar(look)
     const x = (i - (list.length - 1) / 2) * .62
     a.root.position.x = x
     const chair = buildChair()
@@ -61,11 +75,19 @@ onMounted(() => {
     scene.add(c)
     return c
   }))
-  const camera = new THREE.PerspectiveCamera(only ? 22 : 30, el.clientWidth / el.clientHeight, .05, 50)
+  const single = list.length === 1
+  const camera = new THREE.PerspectiveCamera(single ? 22 : 30, el.clientWidth / el.clientHeight, .05, 50)
   // caméra face aux personnages (ils regardent vers −Z) ; ?dos=1 pour les voir de dos
   const back = route.query.dos === '1' ? -1 : 1
-  camera.position.set(0, .45, -(only ? 1.6 : 6.2) * back)
-  camera.lookAt(0, only ? .38 : .1, 0)
+  if (slot) {
+    // gros plan sur les têtes et les bustes : la distance suit la largeur de la rangée
+    const width = list.length * .62 / camera.aspect
+    camera.position.set(0, .45, -Math.max(1.6, width * 1.9) * back)
+    camera.lookAt(0, .3, 0)
+  } else {
+    camera.position.set(0, .45, -(single ? 1.6 : 6.2) * back)
+    camera.lookAt(0, single ? .38 : .1, 0)
+  }
   const clock = new THREE.Clock()
   const loop = () => {
     raf = requestAnimationFrame(loop)
