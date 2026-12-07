@@ -88,6 +88,9 @@ html.scroll-always {
 
 /* Page : thème sombre */
 @layer base {
+  /* largeur de la zone latérale (Paramètres / Blasons) sur ordinateur, cf. SidePanel / AppNavbar */
+  :root { --side-panel-w: 24rem; }
+
   html {
     color-scheme: dark;
     background-color: var(--color-night-900);

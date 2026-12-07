@@ -156,14 +156,6 @@ const keyFromQuery = () => Object.keys(SLUGS).find((k) => SLUGS[k] && SLUGS[k] =
 const activeNav = ref(keyFromQuery())
 watch(() => route.query.onglet, () => { activeNav.value = keyFromQuery() })
 
-// « Voir tous les blasons » : /account?blasons
-const showAllBadges = computed({
-  get: () => route.query.blasons !== undefined,
-  set: (open: boolean) => {
-    const query = Object.fromEntries(Object.entries(route.query).filter(([k]) => k !== 'blasons'))
-    router.replace({ query: open ? { ...query, blasons: null } : query })
-  },
-})
 const nav = [
   { key: 'dashboard', label: 'Aperçu', icon: 'home' },
   { key: 'games', label: 'Parties', icon: 'list' },
@@ -324,7 +316,7 @@ const btnGhost = 'inline-flex h-11 items-center justify-center gap-2 rounded-md 
             </section>
 
             <!-- Blasons -->
-            <AchievementShowcase v-model:show-all="showAllBadges" :preview="8" :class="card" />
+            <AchievementShowcase :preview="8" :class="card" />
           </div>
 
           <!-- ───── Parties ───── -->
