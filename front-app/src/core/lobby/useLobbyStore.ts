@@ -6,6 +6,14 @@ import { gamePath } from '@/core/games/registry'
 
 const toast = useToast()
 
+/** Réglage de partie déclaré par le jeu (back-app config('<slug>.settings')) : entier borné. */
+export interface SettingRule {
+  label: string
+  min: number
+  max: number
+  default: number
+}
+
 /**
  * Salon d'attente (lobby), commun à tous les jeux, et identité du joueur dans la room
  * (roomId, myId, isHost) — réutilisée par les tables de jeu une fois la partie lancée.
@@ -23,6 +31,9 @@ export const useLobbyStore = defineStore('lobby', {
     isPublic: false,
     isInLobby: false,
     status: 'waiting' as 'waiting' | 'ready' | 'starting',
+    // réglages de la partie choisis par l'hôte (ex. { lives: 10 }) et réglages possibles du jeu
+    settings: {} as Record<string, number>,
+    settingsSchema: {} as Record<string, SettingRule>,
   }),
 
   actions: {
@@ -85,6 +96,10 @@ export const useLobbyStore = defineStore('lobby', {
           this.checkStatus()
         })
 
+        .listen('.RoomSettingsUpdated', (data: { settings: Record<string, number> }) => {
+          this.settings = { ...data.settings }
+        })
+
         .listen('.GameStarted', () => {
           this.status = 'starting'
           toast.warning("La partie commence, préparez-vous !")
@@ -104,6 +119,8 @@ export const useLobbyStore = defineStore('lobby', {
       this.roomCode = roomData.code
       this.myId = currentUserId
       this.isPublic = roomData.is_public || false
+      this.settings = { ...(roomData.settings ?? {}) }
+      this.settingsSchema = roomData.settingsSchema ?? {}
       this.isInLobby = true
 
       const me = roomData.players?.find((p: any) => p.id === currentUserId)

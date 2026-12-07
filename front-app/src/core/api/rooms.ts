@@ -39,6 +39,11 @@ export default {
     return apiHandler('delete', `/api/rooms/${roomId}`)
   },
 
+  /** (hôte, lobby) change les réglages de la partie (ex. { lives: 5 }) ; renvoie { settings } */
+  updateSettings(roomId: string, settings: Record<string, number>) {
+    return apiHandler('put', `/api/rooms/${roomId}/settings`, settings)
+  },
+
   /** (host) lance la partie : tout le monde part vers la table */
   startGame(roomId: string) {
     return apiHandler('post', `/api/rooms/${roomId}/start`)
