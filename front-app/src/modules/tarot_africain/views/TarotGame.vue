@@ -179,7 +179,7 @@ onUnmounted(() => {
   position: fixed;
   inset: 0;
   overflow: hidden;
-  background: #0d0705;
+  background: var(--color-ink-975);
   /* Écran de jeu : pas de sélection de texte ni de bulle « copier » au clic maintenu
      (flèches pour tourner, cartes, HUD), ni de flash gris au toucher sur mobile */
   -webkit-user-select: none;
@@ -199,7 +199,7 @@ onUnmounted(() => {
   position: absolute;
   inset: 0;
   z-index: 40;
-  background: #0d0705;
+  background: var(--color-ink-975);
 }
 .loader-fade-leave-active { transition: opacity 0.4s ease; }
 .loader-fade-leave-to { opacity: 0; }

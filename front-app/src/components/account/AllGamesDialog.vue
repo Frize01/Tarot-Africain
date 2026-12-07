@@ -53,23 +53,23 @@ watch([game, result, period], () => { page.value = 1; load() })
 watch(page, load)
 
 const chip = 'rounded-full px-3 py-1.5 text-xs font-bold uppercase tracking-wider transition'
-const chipOn = 'bg-[#f2a65a] text-[#2a1606] shadow-[0_3px_0_#9a5a1c]'
-const chipOff = 'bg-[#1a2433] text-[#9fb1c2] hover:text-white'
-const pager = 'rounded-md px-2 py-1 text-xs font-bold uppercase tracking-wider text-[#d9a441] transition hover:bg-white/10 disabled:opacity-30'
+const chipOn = 'border border-gold-300/60 bg-gold-300/15 text-gold-200'
+const chipOff = 'border border-gold-300/20 text-parchment-50/55 hover:text-parchment-50/85'
+const pager = 'rounded-md px-2 py-1 text-xs font-bold uppercase tracking-wider text-gold-200 transition hover:bg-gold-300/10 disabled:opacity-30'
 </script>
 
 <template>
   <AccountDialog :open="open" @close="emit('close')">
     <template #title>
       Toutes mes parties
-      <span v-if="history" class="ml-1 align-middle font-sans text-sm font-bold tabular-nums text-[#d9a441]">{{ history.total }}</span>
+      <span v-if="history" class="ml-1 align-middle font-sans text-sm font-bold tabular-nums tracking-normal text-gold-200">{{ history.total }}</span>
     </template>
 
     <!-- filtres -->
     <div class="mb-4 flex flex-wrap items-center justify-center gap-x-4 gap-y-2">
-      <label v-if="games.length > 1" class="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#9fb1c2]">
+      <label v-if="games.length > 1" class="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.2em] text-gold-300/70">
         Jeu
-        <select v-model="game" class="rounded-lg border border-[#3a4a60] bg-[#1a2433] px-2 py-1.5 text-sm font-semibold normal-case tracking-normal text-[#f6e3bd]">
+        <select v-model="game" class="rounded-md border border-gold-300/30 bg-ink-975/80 px-2 py-1.5 text-sm font-semibold normal-case tracking-normal text-parchment-50 outline-none focus:border-gold-300">
           <option value="">Tous les jeux</option>
           <option v-for="g in games" :key="g.slug" :value="g.slug">{{ g.name }}</option>
         </select>
@@ -89,33 +89,33 @@ const pager = 'rounded-md px-2 py-1 text-xs font-bold uppercase tracking-wider t
     </div>
 
     <!-- liste -->
-    <div class="acc-parchment rounded-lg px-3 py-1 text-[#2b1d0e]">
+    <div class="rounded-lg border border-gold-300/10 bg-gold-300/[0.03] px-3 py-1">
       <ul v-if="history?.data.length" :class="{ 'opacity-60': loading }" class="transition" :aria-busy="loading">
-        <li v-for="g in history.data" :key="g.roomId" class="border-b border-dashed border-[#c4a272] last:border-0">
+        <li v-for="g in history.data" :key="g.roomId" class="border-b border-gold-300/10 last:border-0">
           <GameRow :game="g" @open="emit('open-summary', $event)" />
         </li>
       </ul>
-      <p v-else-if="failed" class="py-8 text-center text-sm text-[#8a2f22]">Impossible de charger l'historique.</p>
-      <p v-else-if="history" class="py-8 text-center text-sm text-[#7a5530]">
+      <p v-else-if="failed" class="py-8 text-center text-sm text-ruby-300">Impossible de charger l'historique.</p>
+      <p v-else-if="history" class="py-8 text-center text-sm text-parchment-50/55">
         {{ noFilter ? 'Aucune partie terminée pour l’instant.' : 'Aucune partie ne correspond à ces filtres.' }}
       </p>
       <ul v-else aria-busy="true" aria-label="Chargement de l'historique">
-        <li v-for="i in 6" :key="i" class="flex items-center gap-3 border-b border-dashed border-[#c4a272] px-1 py-2.5 last:border-0">
-          <VSkeleton class="h-10 w-10 shrink-0 rounded-full !bg-[#8a5a2b]/15" />
+        <li v-for="i in 6" :key="i" class="flex items-center gap-3 border-b border-gold-300/10 px-1 py-2.5 last:border-0">
+          <VSkeleton class="h-10 w-10 shrink-0 rounded-full" />
           <div class="flex min-w-0 flex-1 flex-col gap-1.5">
-            <VSkeleton class="h-4 w-32 max-w-full !bg-[#8a5a2b]/15" />
-            <VSkeleton class="h-3 w-48 max-w-full !bg-[#8a5a2b]/15" />
+            <VSkeleton class="h-4 w-32 max-w-full" />
+            <VSkeleton class="h-3 w-48 max-w-full" />
           </div>
-          <VSkeleton class="h-5 w-12 shrink-0 !bg-[#8a5a2b]/15" />
+          <VSkeleton class="h-5 w-12 shrink-0" />
         </li>
       </ul>
     </div>
 
     <!-- pagination, toujours en bas -->
     <template #footer>
-      <nav v-if="history && history.lastPage > 1" class="flex items-center justify-between gap-2 border-t border-white/10 px-4 py-3 sm:px-6" aria-label="Pages de l'historique">
+      <nav v-if="history && history.lastPage > 1" class="flex items-center justify-between gap-2 border-t border-gold-300/15 px-4 py-3 sm:px-6" aria-label="Pages de l'historique">
         <button type="button" :class="pager" :disabled="page <= 1 || loading" @click="page--"><VIcon name="chevron-left" /> Plus récentes</button>
-        <span class="text-xs font-bold tabular-nums text-[#9fb1c2]">Page {{ history.page }} / {{ history.lastPage }}</span>
+        <span class="text-xs font-bold tabular-nums text-parchment-50/55">Page {{ history.page }} / {{ history.lastPage }}</span>
         <button type="button" :class="pager" :disabled="page >= history.lastPage || loading" @click="page++">Plus anciennes <VIcon name="chevron-right" /></button>
       </nav>
     </template>

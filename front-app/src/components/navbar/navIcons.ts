@@ -16,11 +16,11 @@ export type NavIcon = keyof typeof navIcons
 
 /** Couleur propre à chaque tuile (fond de la tuile sélectionnée, teinte au survol) */
 export const navColors: Record<NavIcon, string> = {
-  home: '#d9a441',    // or
-  account: '#3f8fd8', // bleu
-  badges: '#9a6ad6',  // violet
-  admin: '#2fa38c',   // vert d'eau
-  prefs: '#e07a3c',   // orange
-  logout: '#d9485a',  // rouge
-  login: '#f2a65a',   // or des boutons d'action (« Créer mon compte »)
+  home: 'var(--color-gold-500)',    // or
+  account: 'var(--color-sapphire-500)', // bleu
+  badges: 'var(--color-amethyst-500)',  // violet
+  admin: 'var(--color-turquoise-500)',   // vert d'eau
+  prefs: 'var(--color-ember-500)',   // orange
+  logout: 'var(--color-ruby-500)',  // rouge
+  login: 'var(--color-ember-300)',   // or des boutons d'action (« Créer mon compte »)
 }

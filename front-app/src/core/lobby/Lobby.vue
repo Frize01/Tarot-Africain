@@ -15,7 +15,6 @@ import { echo } from '@/api/echo'
 
 import QrcodeVue from 'qrcode.vue'
 import DungeonSection from '@/components/DungeonSection.vue'
-import ReturnBtn from '@/components/ReturnBtn.vue'
 import VButton from '@/components/VButton.vue'
 import VSkeleton from '@/components/VSkeleton.vue'
 import { TitleBadge } from '@/rewards'
@@ -252,109 +251,118 @@ onUnmounted(async () => {
 
 <template>
   <!-- <AppNavbar /> -->
-  <DungeonSection vignette>
-    <div class="flex items-center justify-center px-4 mt-32">
+  <DungeonSection>
+    <div class="flex items-center justify-center px-4 mt-32 mb-16">
       <div class="grid md:grid-cols-2 gap-8 max-w-4xl w-full items-stretch">
 
-        <div class="bg-black/50 p-8 rounded-xl backdrop-blur-sm flex flex-col items-center text-center gap-6 border border-white/10 relative">
-          <!-- Onglets : invitation (code + QR) / réglages de la partie (s'il y en a) -->
-          <div v-if="settingEntries.length" class="mt-12 grid w-full grid-cols-2 rounded-lg border border-white/10 bg-black/40 p-1" role="tablist">
-            <button v-for="t in LEFT_TABS" :key="t.id" type="button" role="tab"
-                    :aria-selected="leftTab === t.id"
-                    class="rounded-md py-2 text-xs font-bold uppercase tracking-[0.15em] transition-colors"
-                    :class="leftTab === t.id ? 'bg-amber-500/20 text-amber-300 shadow-inner' : 'text-white/50 hover:text-white/80'"
-                    @click="leftTab = t.id">{{ t.label }}</button>
+        <!-- Invitation / réglages -->
+        <div class="cst-panel overflow-hidden backdrop-blur-md flex flex-col">
+          <div class="px-5 py-3 border-b border-gold-300/15 flex items-center justify-between gap-3">
+            <RouterLink :to="gamePath(slug)" class="v-btn !h-9 !text-xs uppercase tracking-wider bg-transparent hover:bg-gold-300/10 border border-gold-300/40 text-gold-200">
+              <VIcon name="chevron-left" /> Retour
+            </RouterLink>
+            <VButton
+              v-if="lobbyStore.isHost"
+              @click="makeRoomPublic()"
+              :disabled="lobbyStore.isPublic"
+              :loading="makingPublic"
+              class="!h-9 !px-4 !text-xs uppercase tracking-wider bg-transparent hover:bg-gold-300/10 border border-gold-300/40 text-gold-200 disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              {{ lobbyStore.isPublic ? 'Déjà publique' : 'Rendre publique' }}
+            </VButton>
           </div>
 
-          <div v-if="leftTab === 'invite' || !settingEntries.length" role="tabpanel"
-               class="flex flex-1 flex-col items-center justify-center gap-6" :class="{ 'mt-8': !settingEntries.length }">
-            <h2 class="text-2xl font-bold tracking-wider uppercase">
-              Code : {{ roomCodeUrl }}
-            </h2>
-            <div class="p-3 bg-white rounded-lg shadow-xl">
-              <QrcodeVue :value="qrUrl" :size="200" />
+          <div class="flex flex-1 flex-col items-center gap-6 p-6 text-center">
+            <!-- Onglets : invitation (code + QR) / réglages de la partie (s'il y en a) -->
+            <div v-if="settingEntries.length" class="grid w-full grid-cols-2 rounded-lg border border-gold-300/20 bg-ink-975/50 p-1" role="tablist">
+              <button v-for="t in LEFT_TABS" :key="t.id" type="button" role="tab"
+                      :aria-selected="leftTab === t.id"
+                      class="rounded-md py-2 text-xs font-bold uppercase tracking-[0.15em] transition-colors"
+                      :class="leftTab === t.id ? 'bg-gold-300/15 text-gold-200 shadow-inner' : 'text-parchment-50/50 hover:text-parchment-50/80'"
+                      @click="leftTab = t.id">{{ t.label }}</button>
             </div>
-            <p class="text-base font-medium text-gray-200 balance">
-              Partagez ce QR code pour inviter vos amis !
-            </p>
-          </div>
 
-          <div v-else role="tabpanel" class="flex w-full flex-1 flex-col gap-4">
-            <p class="text-sm text-white/60">
-              {{ lobbyStore.isHost ? 'Règle la partie avant de la lancer.' : "Réglages choisis par l'hôte." }}
-            </p>
-            <!-- Réglages de la partie : modifiables par l'hôte, visibles par tous -->
-            <div class="w-full space-y-2 text-left">
-              <div v-for="[key, rule] in settingEntries" :key="key"
-                   class="flex items-center justify-between gap-4 rounded-lg border border-white/10 bg-white/5 px-4 py-3">
-                <span class="flex items-center gap-1.5 text-sm font-semibold text-white/85">
-                  <VIcon v-if="key === 'lives'" name="heart" class="h-4 w-4" />{{ rule.label }}
-                </span>
-                <div v-if="lobbyStore.isHost" class="flex items-center gap-2" role="group" :aria-label="rule.label">
-                  <button type="button"
-                          class="h-8 w-8 rounded-md border border-amber-500/40 bg-amber-500/10 text-lg font-bold leading-none text-amber-300 transition-colors hover:bg-amber-500/25 disabled:cursor-not-allowed disabled:opacity-30"
-                          :disabled="(lobbyStore.settings[key] ?? rule.default) <= rule.min"
-                          :aria-label="`${rule.label} : moins`" @click="stepSetting(key, -1)">−</button>
-                  <span class="w-8 text-center text-lg font-bold tabular-nums text-amber-400" aria-live="polite">
+            <div v-if="leftTab === 'invite' || !settingEntries.length" role="tabpanel"
+                 class="flex flex-1 flex-col items-center justify-center gap-5">
+              <div>
+                <p class="text-[10px] font-bold uppercase tracking-[0.3em] text-gold-300/70">Code du salon</p>
+                <p class="mt-1 font-luckiest text-4xl tracking-[0.2em] text-parchment-50 [text-shadow:0_3px_0_var(--color-ink-975)]">
+                  {{ roomCodeUrl }}
+                </p>
+              </div>
+              <div class="rounded-lg border-2 border-gold-300/60 bg-white p-3 shadow-xl">
+                <QrcodeVue :value="qrUrl" :size="200" />
+              </div>
+              <p class="text-sm italic text-parchment-50/75 balance">
+                Partagez ce QR code pour inviter vos amis !
+              </p>
+            </div>
+
+            <div v-else role="tabpanel" class="flex w-full flex-1 flex-col gap-4">
+              <p class="text-sm italic text-parchment-50/60">
+                {{ lobbyStore.isHost ? 'Règle la partie avant de la lancer.' : "Réglages choisis par l'hôte." }}
+              </p>
+              <!-- Réglages de la partie : modifiables par l'hôte, visibles par tous -->
+              <div class="w-full space-y-2 text-left">
+                <div v-for="[key, rule] in settingEntries" :key="key"
+                     class="flex items-center justify-between gap-4 rounded-lg border border-gold-300/10 bg-gold-300/[0.03] px-4 py-3">
+                  <span class="flex items-center gap-1.5 text-sm font-semibold text-parchment-50/85">
+                    <VIcon v-if="key === 'lives'" name="heart" class="h-4 w-4" />{{ rule.label }}
+                  </span>
+                  <div v-if="lobbyStore.isHost" class="flex items-center gap-2" role="group" :aria-label="rule.label">
+                    <button type="button"
+                            class="h-8 w-8 rounded-md border border-gold-300/40 bg-transparent text-lg font-bold leading-none text-gold-200 transition-colors hover:bg-gold-300/10 disabled:cursor-not-allowed disabled:opacity-30"
+                            :disabled="(lobbyStore.settings[key] ?? rule.default) <= rule.min"
+                            :aria-label="`${rule.label} : moins`" @click="stepSetting(key, -1)">−</button>
+                    <span class="w-8 text-center text-lg font-bold tabular-nums text-gold-200" aria-live="polite">
+                      {{ lobbyStore.settings[key] ?? rule.default }}
+                    </span>
+                    <button type="button"
+                            class="h-8 w-8 rounded-md border border-gold-300/40 bg-transparent text-lg font-bold leading-none text-gold-200 transition-colors hover:bg-gold-300/10 disabled:cursor-not-allowed disabled:opacity-30"
+                            :disabled="(lobbyStore.settings[key] ?? rule.default) >= rule.max"
+                            :aria-label="`${rule.label} : plus`" @click="stepSetting(key, 1)">+</button>
+                  </div>
+                  <span v-else class="rounded-full border border-gold-300/30 bg-gold-300/10 px-3 py-0.5 text-sm font-bold tabular-nums text-gold-200">
                     {{ lobbyStore.settings[key] ?? rule.default }}
                   </span>
-                  <button type="button"
-                          class="h-8 w-8 rounded-md border border-amber-500/40 bg-amber-500/10 text-lg font-bold leading-none text-amber-300 transition-colors hover:bg-amber-500/25 disabled:cursor-not-allowed disabled:opacity-30"
-                          :disabled="(lobbyStore.settings[key] ?? rule.default) >= rule.max"
-                          :aria-label="`${rule.label} : plus`" @click="stepSetting(key, 1)">+</button>
                 </div>
-                <span v-else class="rounded-full border border-amber-500/30 bg-amber-500/15 px-3 py-0.5 text-sm font-bold tabular-nums text-amber-400">
-                  {{ lobbyStore.settings[key] ?? rule.default }}
-                </span>
               </div>
             </div>
           </div>
-
-          <ReturnBtn :to="gamePath(slug)" class="absolute left-4 top-4 "/>
-
-          <VButton
-            v-if="lobbyStore.isHost"
-            @click="makeRoomPublic()"
-            :disabled="lobbyStore.isPublic"
-            :loading="makingPublic"
-            class="absolute right-4 top-4 disabled:opacity-50 disabled:cursor-not-allowed"
-          >
-            {{ lobbyStore.isPublic ? 'Déjà publique' : 'Rendre publique' }}
-          </VButton>
         </div>
 
-        <div class="bg-black/50 p-8 rounded-xl backdrop-blur-sm flex flex-col gap-4 border border-white/10">
-          <div class="flex justify-between items-center mb-2">
-            <h2 class="text-2xl font-bold tracking-wider uppercase">Joueurs</h2>
-            <span class="bg-amber-500/20 text-sm font-bold px-3 py-1 rounded-full border border-amber-500/30">
+        <!-- Joueurs -->
+        <div class="cst-panel overflow-hidden backdrop-blur-md flex flex-col">
+          <div class="px-5 py-3 border-b border-gold-300/15 flex justify-between items-center min-h-[3.75rem]">
+            <h3 class="font-luckiest text-gold-300 text-[16px] tracking-[0.3em] uppercase">Joueurs</h3>
+            <span class="rounded-full border border-gold-300/30 bg-gold-300/10 px-3 py-0.5 text-sm font-bold tabular-nums text-gold-200">
               {{ lobbyStore.players.length }} / {{ maxPlayers || '…' }}
             </span>
           </div>
 
-          <div class="space-y-3 flex-1 flex flex-col">
+          <div class="flex flex-1 flex-col gap-2 p-4">
             <div v-for="player in lobbyStore.players" :key="player.id"
-              class="flex items-center justify-between p-4 rounded-lg transition-all duration-200"
+              class="flex items-center justify-between px-4 py-3 rounded-lg border transition-all duration-200"
               :class="user?.id === player.id
-                ? 'bg-amber-500/20 border-2 border-amber-500'
-                : 'bg-white/10 border border-white/20'">
+                ? 'border-gold-300/60 bg-gold-300/10'
+                : 'border-gold-300/10 bg-gold-300/[0.03]'">
               <div class="flex min-w-0 items-center gap-3">
                 <span class="min-w-0">
-                  <span class="block truncate font-semibold" :class="user?.id === player.id ? 'text-amber-400' : 'text-white'">
+                  <span class="block truncate font-semibold" :class="user?.id === player.id ? 'text-gold-200' : 'text-parchment-50/90'">
                     {{ player.firstname }}
                   </span>
-                  <TitleBadge :title="player.title" subtle class="block truncate text-[11px] leading-tight text-white/45" />
-                </span>
-
-                <span v-if="player.pivot?.is_host" class="text-[10px] bg-white/20 text-white px-2 py-0.5 rounded uppercase font-medium">
-                  Host
+                  <TitleBadge :title="player.title" subtle class="block truncate text-[11px] leading-tight text-parchment-50/45" />
                 </span>
               </div>
+              <span v-if="player.pivot?.is_host" class="shrink-0 rounded-full border border-gold-300/40 bg-gold-300/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-gold-200">
+                Hôte
+              </span>
             </div>
 
             <!-- Connexion au salon en cours (on y est toujours une fois connecté) : squelettes -->
             <template v-if="lobbyStore.players.length === 0">
               <div v-for="i in 2" :key="'sk-' + i"
-                   class="flex items-center gap-3 p-4 rounded-lg bg-white/5 border border-white/10">
+                   class="flex items-center gap-3 px-4 py-3 rounded-lg border border-gold-300/10 bg-gold-300/[0.03]">
                 <VSkeleton class="h-5 w-32" />
                 <VSkeleton v-if="i === 1" class="h-4 w-10 rounded" />
               </div>
@@ -362,15 +370,16 @@ onUnmounted(async () => {
 
             <!-- (2 = nombre de squelettes affichés tant que la liste est vide) -->
             <div v-for="i in Math.max(0, maxPlayers - (lobbyStore.players.length || 2))" :key="'empty-' + i"
-                class="flex items-center justify-center p-4 rounded-lg bg-black/30 border border-dashed border-white/20 text-gray-500 italic text-sm">
+                class="flex items-center justify-center px-4 py-3 rounded-lg border border-dashed border-gold-300/20 text-parchment-50/35 italic text-sm">
               En attente de connexion...
             </div>
-          </div>
 
-          <div v-if="lobbyStore.isHost" class="mt-6">
-            <VButton @click="handleStartGame" :loading="startingGame" class="w-full">
-              Lancer la partie
-            </VButton>
+            <div v-if="lobbyStore.isHost" class="mt-auto pt-4">
+              <VButton @click="handleStartGame" :loading="startingGame"
+                       class="w-full !h-11 uppercase tracking-wider bg-gold-300 hover:bg-gold-200 border border-gold-300 text-ink-900">
+                Lancer la partie
+              </VButton>
+            </div>
           </div>
         </div>
 

@@ -18,22 +18,22 @@ defineEmits<{ select: [] }>()
     <span
       class="shield block p-[3px]"
       :class="[
-        achievement.earnedAt ? 'bg-[#a37746]' : 'bg-[#a37746]/60',
-        selected ? 'drop-shadow-[0_0_10px_rgba(242,166,90,0.8)]' : '',
+        achievement.earnedAt ? 'bg-gold-300' : 'bg-gold-300/30',
+        selected ? 'drop-shadow-[0_0_10px_color-mix(in_srgb,_var(--color-gold-300)_80%,_transparent)]' : '',
       ]"
     >
-      <span class="shield grid aspect-[54/67] place-items-center bg-[#191e24] pb-3.5 text-xl">
+      <span class="shield grid aspect-[54/67] place-items-center bg-ink-975 pb-3.5 text-xl">
         <span :class="achievement.earnedAt ? '' : 'opacity-35 grayscale'">{{ achievement.icon ?? '★' }}</span>
       </span>
     </span>
     <!-- progression vers l'objectif -->
     <span
       v-if="achievement.progress && achievement.progress.current > 0"
-      class="mx-auto mt-1 block h-1 w-3/4 overflow-hidden rounded-full bg-[#ebdfbd]/15"
+      class="mx-auto mt-1 block h-1 w-3/4 overflow-hidden rounded-full bg-parchment-100/15"
       aria-hidden="true"
     >
       <span
-        class="block h-full rounded-full bg-[#d9a441]"
+        class="block h-full rounded-full bg-gold-500"
         :style="{ width: `${(achievement.progress.current / achievement.progress.goal) * 100}%` }"
       />
     </span>

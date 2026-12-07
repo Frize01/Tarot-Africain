@@ -108,7 +108,7 @@ const initials = (name: string) => name.slice(0, 2).toUpperCase()
           />
         </div>
         <div class="plate" :class="{ away: p.away }">
-          <span class="dot" :style="{ background: p.away ? '#4a4a55' : p.color }"><VIcon v-if="p.away" name="robot" /><template v-else>{{ initials(p.name) }}</template></span>
+          <span class="dot" :style="{ background: p.away ? 'var(--color-mist-700)' : p.color }"><VIcon v-if="p.away" name="robot" /><template v-else>{{ initials(p.name) }}</template></span>
           <span class="name">{{ p.name }}<span v-if="p.away" class="ai-tag">IA</span></span>
           <span v-if="game.dealer === i" class="dealer" title="Donneur">D</span>
         </div>
@@ -157,17 +157,17 @@ const initials = (name: string) => name.slice(0, 2).toUpperCase()
   user-select: none; -webkit-user-select: none;
   -webkit-tap-highlight-color: transparent;
   font-family: 'Poppins', 'Segoe UI', system-ui, sans-serif;
-  color: #fff4dc;
+  color: var(--color-parchment-50);
 }
 .felt {
   position: absolute; inset: 0;
   background:
-    radial-gradient(ellipse at 50% 45%, rgba(255, 255, 255, .07), transparent 60%),
-    radial-gradient(ellipse at 50% 50%, #2f6b4b 0%, #214f37 55%, #12301f 100%);
+    radial-gradient(ellipse at 50% 45%, color-mix(in srgb, var(--color-white) 7%, transparent), transparent 60%),
+    radial-gradient(ellipse at 50% 50%, var(--color-jade-800) 0%, var(--color-jade-800) 55%, var(--color-jade-950) 100%);
 }
 .felt::after {
   content: ''; position: absolute; inset: 14px 10px calc(var(--bar-h) + 6px);
-  border: 2px solid rgba(232, 196, 106, .35); border-radius: 40% / 30%;
+  border: 2px solid color-mix(in srgb, var(--color-gold-300) 35%, transparent); border-radius: 40% / 30%;
   pointer-events: none;
 }
 
@@ -186,40 +186,40 @@ const initials = (name: string) => name.slice(0, 2).toUpperCase()
 }
 .backs { position: relative; height: calc(var(--card-w) * .62); width: calc(var(--card-w) * .4); margin-bottom: 2px; }
 .backs.blind { height: calc(var(--card-w) * .95); width: calc(var(--card-w) * .65); }
-.backs.blind img { width: calc(var(--card-w) * .65); box-shadow: 0 0 0 2px rgba(232, 196, 106, .7), 0 2px 6px rgba(0, 0, 0, .6); }
+.backs.blind img { width: calc(var(--card-w) * .65); box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-gold-300) 70%, transparent), 0 2px 6px color-mix(in srgb, var(--color-black) 60%, transparent); }
 .backs img {
   position: absolute; left: 0; bottom: 0; width: calc(var(--card-w) * .4);
-  border-radius: 3px; box-shadow: 0 1px 3px rgba(0, 0, 0, .5); transform-origin: 50% 100%;
+  border-radius: 3px; box-shadow: 0 1px 3px color-mix(in srgb, var(--color-black) 50%, transparent); transform-origin: 50% 100%;
 }
 .plate {
   display: flex; align-items: center; gap: 6px;
   padding: 3px 9px 3px 3px; border-radius: 6px;
-  background: rgba(23, 36, 31, .9); border: 1px solid #59625a;
+  background: color-mix(in srgb, var(--color-jade-950) 90%, transparent); border: 1px solid var(--color-mist-600);
   font-size: 12px; white-space: nowrap; max-width: 150px;
   transition: border-color .3s, box-shadow .3s;
 }
-.seat.active .plate { border-color: #e3be73; box-shadow: 0 0 14px rgba(227, 190, 115, .6); }
-.seat.won .plate { border-color: #8fd3a5; box-shadow: 0 0 14px rgba(143, 211, 165, .6); }
+.seat.active .plate { border-color: var(--color-gold-300); box-shadow: 0 0 14px color-mix(in srgb, var(--color-gold-300) 60%, transparent); }
+.seat.won .plate { border-color: var(--color-jade-300); box-shadow: 0 0 14px color-mix(in srgb, var(--color-jade-300) 60%, transparent); }
 .seat.out { opacity: .45; filter: grayscale(1); }
-.dot { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font-size: 10px; font-weight: 700; color: #fff; flex-shrink: 0; }
+.dot { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font-size: 10px; font-weight: 700; color: var(--color-white); flex-shrink: 0; }
 .name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; }
-.plate.away { border-color: #7f8aa0; border-style: dashed; }
-.ai-tag { margin-left: 5px; padding: 0 5px; border-radius: 4px; background: #4a4a55; color: #cfe0ff; font-size: 9px; font-weight: 800; }
-.dealer { width: 16px; height: 16px; border-radius: 50%; background: #e3be73; color: #1b1f1e; font-size: 10px; font-weight: 800; display: grid; place-items: center; }
-.stats { display: flex; gap: 6px; font-size: 11px; padding: 1px 8px; border-radius: 10px; background: rgba(23, 36, 31, .8); color: #e3be73; white-space: nowrap; }
-.lives { color: #ff8a8a; font-weight: 700; }
+.plate.away { border-color: var(--color-mist-500); border-style: dashed; }
+.ai-tag { margin-left: 5px; padding: 0 5px; border-radius: 4px; background: var(--color-mist-700); color: var(--color-mist-300); font-size: 9px; font-weight: 800; }
+.dealer { width: 16px; height: 16px; border-radius: 50%; background: var(--color-gold-300); color: var(--color-jade-950); font-size: 10px; font-weight: 800; display: grid; place-items: center; }
+.stats { display: flex; gap: 6px; font-size: 11px; padding: 1px 8px; border-radius: 10px; background: color-mix(in srgb, var(--color-jade-950) 80%, transparent); color: var(--color-gold-300); white-space: nowrap; }
+.lives { color: var(--color-ruby-300); font-weight: 700; }
 
 /* Pli */
 .trick-card {
   position: absolute; width: calc(var(--card-w) * .9);
   transform: translate(-50%, -50%);
   border-radius: 6px; outline: 2px solid var(--owner); outline-offset: 1px;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, .45);
+  box-shadow: 0 4px 12px color-mix(in srgb, var(--color-black) 45%, transparent);
   animation: drop .3s ease-out;
   transition: transform .25s, box-shadow .25s;
 }
 .trick-card img { display: block; width: 100%; border-radius: 6px; }
-.trick-card.winner { transform: translate(-50%, -50%) scale(1.08); box-shadow: 0 0 0 3px #8fe0a0, 0 0 22px rgba(143, 224, 160, .7); }
+.trick-card.winner { transform: translate(-50%, -50%) scale(1.08); box-shadow: 0 0 0 3px var(--color-jade-300), 0 0 22px color-mix(in srgb, var(--color-jade-300) 70%, transparent); }
 @keyframes drop { from { opacity: 0; transform: translate(-50%, -50%) scale(1.25); } }
 
 /* Main */
@@ -233,20 +233,20 @@ const initials = (name: string) => name.slice(0, 2).toUpperCase()
   padding: 0; border: none; background: none; border-radius: 7px;
   transform-origin: 50% 120%;
   transition: transform .18s ease, filter .2s, box-shadow .2s;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, .5);
+  box-shadow: 0 4px 12px color-mix(in srgb, var(--color-black) 50%, transparent);
   cursor: default;
 }
 .hand-card img { display: block; width: 100%; border-radius: 7px; pointer-events: none; }
 .hand-card:disabled { filter: brightness(.82); }
 .hand.playable .hand-card { cursor: pointer; filter: none; }
 .hand.playable .hand-card:hover, .hand.playable .hand-card:focus-visible {
-  translate: 0 -18px; box-shadow: 0 0 0 3px #efbf55, 0 10px 22px rgba(0, 0, 0, .55);
+  translate: 0 -18px; box-shadow: 0 0 0 3px var(--color-gold-300), 0 10px 22px color-mix(in srgb, var(--color-black) 55%, transparent);
   outline: none;
 }
 .hand.my-turn::before {
   content: ''; position: absolute; left: 50%; bottom: -6px; width: min(520px, 90%); height: 30px;
   transform: translateX(-50%); border-radius: 50%;
-  background: radial-gradient(ellipse, rgba(239, 191, 85, .35), transparent 70%);
+  background: radial-gradient(ellipse, color-mix(in srgb, var(--color-gold-300) 35%, transparent), transparent 70%);
   pointer-events: none;
 }
 

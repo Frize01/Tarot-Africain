@@ -41,37 +41,37 @@ const pausedSince = (iso: string) =>
 </script>
 
 <template>
-  <div v-if="games.length" class="rounded-xl overflow-hidden bg-black/90 border border-orange-700/12 backdrop-blur-md">
-    <div class="px-5 py-3 border-b border-white/5 bg-white/[0.02]">
-      <h3 class="font-luckiest text-orange-700/60 text-[16px] tracking-[0.3em] uppercase">Tes parties en cours</h3>
+  <div v-if="games.length" class="cst-panel overflow-hidden backdrop-blur-md">
+    <div class="px-5 py-3 border-b border-gold-300/15">
+      <h3 class="font-luckiest text-gold-300 text-[16px] tracking-[0.3em] uppercase">Tes parties en cours</h3>
     </div>
 
     <div class="p-4 flex flex-col gap-2">
       <button
         v-for="g in games" :key="g.id"
-        class="flex items-center justify-between gap-4 px-4 py-3 rounded-lg border border-white/5 bg-white/[0.03] text-left transition-colors hover:border-orange-500/30 hover:bg-white/[0.06]"
+        class="flex items-center justify-between gap-4 px-4 py-3 rounded-lg border border-gold-300/10 bg-gold-300/[0.03] text-left transition-colors hover:border-gold-300/40 hover:bg-gold-300/[0.07]"
         @click="resume(g.code)"
       >
         <div class="min-w-0">
-          <p class="text-sm font-bold text-white/90 truncate">{{ g.players.join(', ') }}</p>
+          <p class="text-sm font-bold text-parchment-50/90 truncate">{{ g.players.join(', ') }}</p>
           <p class="mt-1 flex flex-wrap items-center gap-2 text-[10px] font-mono">
             <span class="opacity-50">
               {{ g.code }}<span v-if="g.isHost"> · tu es l'hôte</span>
               <template v-if="g.pausedAt"> · en pause depuis {{ pausedSince(g.pausedAt) }}</template>
             </span>
             <!-- Vies au départ (réglage de l'hôte), comme dans l'onglet Réglages du lobby -->
-            <span v-if="g.settings?.lives" class="inline-flex items-center gap-1 rounded-full border border-amber-500/30 bg-amber-500/15 px-2 py-px text-[11px] font-bold tabular-nums text-amber-400"
+            <span v-if="g.settings?.lives" class="inline-flex items-center gap-1 rounded-full border border-gold-300/30 bg-gold-300/10 px-2 py-px text-[11px] font-bold tabular-nums text-gold-200"
                   :title="`Vies au départ : ${g.settings.lives}`" :aria-label="`${g.settings.lives} vies au départ`">
-              <VIcon name="heart" class="h-3 w-3" color="#ff4d5e" />{{ g.settings.lives }}
+              <VIcon name="heart" class="h-3 w-3" color="var(--color-ruby-500)" />{{ g.settings.lives }}
             </span>
           </p>
         </div>
         <span class="flex shrink-0 items-center gap-3">
           <span
             class="rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider"
-            :class="g.pausedAt ? 'bg-amber-500/15 text-amber-300' : 'bg-emerald-500/15 text-emerald-300'"
+            :class="g.pausedAt ? 'bg-ember-400/15 text-gold-200' : 'bg-jade-500/15 text-jade-300'"
           >{{ g.pausedAt ? 'En pause' : 'En cours' }}</span>
-          <span class="text-[10px] font-bold uppercase tracking-wider text-orange-400">Reprendre <VIcon name="arrow-right" /></span>
+          <span class="text-[10px] font-bold uppercase tracking-wider text-gold-300">Reprendre <VIcon name="arrow-right" /></span>
         </span>
       </button>
     </div>

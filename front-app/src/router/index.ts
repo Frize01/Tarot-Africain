@@ -27,11 +27,10 @@ const router = createRouter({
     },
     // Administration : /admin/titres, /admin/succes, /admin/joueurs…
     adminRoutes,
+    // ancienne page « Paramètres » : désormais une zone ouverte depuis la navbar
     {
       path: '/parametres',
-      name: 'settings',
-      component: () => import('@/views/SettingsView.vue'),
-      meta: { navbar: true, backdrop: 'castle' },
+      redirect: { path: '/', query: { parametres: null } }, // SidePanel ouvre la zone
     },
     {
       path:'/account',
@@ -48,7 +47,7 @@ const router = createRouter({
       props: true,
       beforeEnter: requireKnownGame,
       // transition spéciale : seulement en entrant dans un jeu (pas en revenant de son salon, cf. useRouteTransition)
-      meta: { navbar: true, transition: true, transitionType: 'split', transitionColor: '#130303' }
+      meta: { navbar: true, transition: true, transitionType: 'split', transitionColor: 'var(--color-ink-975)' }
     },
     {
       path: '/jeux/:slug/salon/:code',
@@ -69,7 +68,6 @@ const prefetch = () => {
   for (const load of [
     () => import('@/views/LandingView.vue'),
     () => import('@/views/AccountView.vue'),
-    () => import('@/views/SettingsView.vue'),
     () => import('@/views/AuthView.vue'),
     () => import('@/core/lobby/GameDetails.vue'),
     () => import('@/core/lobby/Lobby.vue'),

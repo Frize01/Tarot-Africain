@@ -15,7 +15,7 @@
   position: relative;
   overflow: hidden;
   border-radius: 0.375rem;
-  background: rgba(224, 172, 98, 0.07);
+  background: color-mix(in srgb, var(--color-gold-500) 7%, transparent);
 }
 /* Reflet chaud qui balaie le bloc */
 .v-skeleton::after {
@@ -23,7 +23,7 @@
   position: absolute;
   inset: 0;
   transform: translateX(-100%);
-  background: linear-gradient(90deg, transparent, rgba(224, 172, 98, 0.12), transparent);
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--color-gold-500) 12%, transparent), transparent);
   animation: v-skeleton-shimmer 1.4s ease-in-out infinite;
 }
 @keyframes v-skeleton-shimmer {

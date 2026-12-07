@@ -278,45 +278,46 @@ const tooltip = computed(() => {
 <style scoped>
 .lc { margin: 0; }
 .lc-plot { position: relative; }
-svg { display: block; width: 100%; height: auto; touch-action: pan-y; overflow: visible; }
+/* le graphique seulement (pas les icônes VIcon ni les échantillons de trait de la légende / bulle) */
+.lc-plot > svg { display: block; width: 100%; height: auto; touch-action: pan-y; overflow: visible; }
 
-.grid line { stroke: rgba(255, 244, 220, 0.1); stroke-width: 1; }
-.grid text, .axis-x text { fill: rgba(255, 244, 220, 0.55); font-size: 11px; font-variant-numeric: tabular-nums; }
-.axis-x text { fill: rgba(255, 244, 220, 0.25); transition: fill 0.3s; }
-.axis-x text.on { fill: rgba(255, 244, 220, 0.6); }
-.crosshair { stroke: rgba(255, 244, 220, 0.45); stroke-width: 1; }
+.grid line { stroke: color-mix(in srgb, var(--color-parchment-50) 10%, transparent); stroke-width: 1; }
+.grid text, .axis-x text { fill: color-mix(in srgb, var(--color-parchment-50) 55%, transparent); font-size: 11px; font-variant-numeric: tabular-nums; }
+.axis-x text { fill: color-mix(in srgb, var(--color-parchment-50) 25%, transparent); transition: fill 0.3s; }
+.axis-x text.on { fill: color-mix(in srgb, var(--color-parchment-50) 60%, transparent); }
+.crosshair { stroke: color-mix(in srgb, var(--color-parchment-50) 45%, transparent); stroke-width: 1; }
 
 .lines path { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; opacity: 0.85; }
 .lines path.hl { stroke-width: 3; opacity: 1; }
-.dots circle { stroke: #2e180b; stroke-width: 2; }
+.dots circle { stroke: var(--color-ink-900); stroke-width: 2; }
 
-.head circle { stroke: #2e180b; stroke-width: 2; }
-.head.hl circle { stroke: #f0cf7a; stroke-width: 2.5; }
-.head text { fill: #fff; font-size: 8.5px; font-weight: 800; letter-spacing: -0.02em; pointer-events: none; }
+.head circle { stroke: var(--color-ink-900); stroke-width: 2; }
+.head.hl circle { stroke: var(--color-gold-200); stroke-width: 2.5; }
+.head text { fill: var(--color-white); font-size: 8.5px; font-weight: 800; letter-spacing: -0.02em; pointer-events: none; }
 .head.out { opacity: 0.45; }
 
 .lc-tip {
   position: absolute; top: 4px; transform: translateX(10px);
   min-width: 120px; padding: 6px 9px; border-radius: 8px; pointer-events: none;
-  background: rgba(20, 10, 4, 0.94); border: 1px solid rgba(212, 169, 78, 0.6);
+  background: color-mix(in srgb, var(--color-ink-975) 94%, transparent); border: 1px solid color-mix(in srgb, var(--color-gold-500) 60%, transparent);
   font-size: 12px; text-align: left; white-space: nowrap; z-index: 1;
 }
 .lc-tip.flip { transform: translateX(calc(-100% - 10px)); }
-.lc-unit-icon { margin-left: 1px; color: #ff4d5e; }
-.lc-tip-title { font-size: 10.5px; letter-spacing: 0.06em; color: #d9b977; margin-bottom: 3px; }
+.lc-unit-icon { margin-left: 1px; color: var(--color-ruby-500); }
+.lc-tip-title { font-size: 10.5px; letter-spacing: 0.06em; color: var(--color-gold-300); margin-bottom: 3px; }
 .lc-tip-row { display: flex; align-items: center; gap: 6px; line-height: 1.5; }
-.lc-tip-row b { min-width: 18px; text-align: right; font-variant-numeric: tabular-nums; color: #fff4dc; }
-.lc-tip-row span { color: rgba(255, 244, 220, 0.7); }
+.lc-tip-row b { min-width: 18px; text-align: right; font-variant-numeric: tabular-nums; color: var(--color-parchment-50); }
+.lc-tip-row span { color: color-mix(in srgb, var(--color-parchment-50) 70%, transparent); }
 
 .lc-replay {
   position: absolute; top: -2px; right: 0;
   padding: 2px 8px; border-radius: 999px; cursor: pointer;
-  background: rgba(0, 0, 0, 0.3); border: 1px solid rgba(212, 169, 78, 0.45);
-  color: #d9b977; font: inherit; font-size: 11px;
+  background: color-mix(in srgb, var(--color-black) 30%, transparent); border: 1px solid color-mix(in srgb, var(--color-gold-500) 45%, transparent);
+  color: var(--color-gold-300); font: inherit; font-size: 11px;
 }
-.lc-replay:hover { color: #f0cf7a; border-color: #d4a94e; }
+.lc-replay:hover { color: var(--color-gold-200); border-color: var(--color-gold-500); }
 
-.lc-legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 14px; margin-top: 4px; font-size: 12px; color: rgba(255, 244, 220, 0.8); }
+.lc-legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 14px; margin-top: 4px; font-size: 12px; color: color-mix(in srgb, var(--color-parchment-50) 80%, transparent); }
 .lc-key { display: inline-flex; align-items: center; gap: 5px; }
-.lc-key.hl { color: #f0cf7a; font-weight: 700; }
+.lc-key.hl { color: var(--color-gold-200); font-weight: 700; }
 </style>

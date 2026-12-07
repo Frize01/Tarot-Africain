@@ -134,7 +134,7 @@ function propose(type: 'stop' | 'ai', target?: string) {
               <p class="gs-section">Joueurs <span>{{ alive }} en jeu</span></p>
               <ul class="gs-players">
                 <li v-for="p in players" :key="p.id" :class="{ out: p.eliminated }">
-                  <span class="gs-dot" :style="{ background: p.away ? '#4a4a55' : (p.color ?? '#d4a94e') }">
+                  <span class="gs-dot" :style="{ background: p.away ? 'var(--color-mist-700)' : (p.color ?? 'var(--color-gold-500)') }">
                     <VIcon v-if="p.away" name="robot" />
                   </span>
                   <span class="gs-name">{{ p.name }}</span>
@@ -229,12 +229,12 @@ function propose(type: 'stop' | 'ai', target?: string) {
   display: grid; place-items: center;
   width: 42px; height: 42px; padding: 0;
   border: none; border-radius: 999px;
-  background: rgba(13, 7, 5, 0.6);
-  color: #fff; cursor: pointer;
+  background: color-mix(in srgb, var(--color-ink-975) 60%, transparent);
+  color: var(--color-white); cursor: pointer;
   backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
   transition: background .2s, transform .35s ease;
 }
-.gs-gear:hover { background: rgba(13, 7, 5, 0.85); }
+.gs-gear:hover { background: color-mix(in srgb, var(--color-ink-975) 85%, transparent); }
 .gs-gear svg { width: 22px; height: 22px; transition: transform .35s ease; }
 /* ouvert : le rouage fait partie de l'en-tête du panneau (pas de pastille floutée), il tourne d'un quart de tour */
 .gs.open .gs-gear,
@@ -248,7 +248,7 @@ function propose(type: 'stop' | 'ai', target?: string) {
 /* ---------- panneau : grandit depuis le rouage ---------- */
 .gs-backdrop {
   position: fixed; inset: 0; z-index: 60;
-  background: rgba(0, 0, 0, .35);
+  background: color-mix(in srgb, var(--color-black) 35%, transparent);
 }
 .gs-panel {
   position: fixed; z-index: 61;
@@ -256,9 +256,9 @@ function propose(type: 'stop' | 'ai', target?: string) {
   width: min(380px, calc(100vw - 24px));
   max-height: calc(100dvh - 24px);
   display: flex; flex-direction: column;
-  background: linear-gradient(180deg, #3a2112, #22130a); /* opaque : la table ne transparaît pas */
+  background: linear-gradient(180deg, var(--color-ink-900), var(--color-ink-950)); /* opaque : la table ne transparaît pas */
   border: 1.5px solid var(--gs-gold); border-radius: 16px;
-  box-shadow: 0 14px 40px rgba(0, 0, 0, .55);
+  box-shadow: 0 14px 40px color-mix(in srgb, var(--color-black) 55%, transparent);
   transform-origin: 21px 21px; /* centre du rouage */
   overflow: hidden;
 }
@@ -279,8 +279,8 @@ function propose(type: 'stop' | 'ai', target?: string) {
 .gs-title { font-size: 17px; line-height: 1; font-weight: 800; letter-spacing: .02em; color: var(--gs-gold-soft); }
 .gs-tabs {
   position: relative; display: grid; grid-template-columns: 1fr 1fr; flex-shrink: 0;
-  border-top: 1px solid rgba(212, 169, 78, .2);
-  border-bottom: 1px solid rgba(212, 169, 78, .2);
+  border-top: 1px solid color-mix(in srgb, var(--color-gold-500) 20%, transparent);
+  border-bottom: 1px solid color-mix(in srgb, var(--color-gold-500) 20%, transparent);
 }
 .gs-tab {
   padding: 11px 8px; border: none; background: transparent;
@@ -302,22 +302,22 @@ function propose(type: 'stop' | 'ai', target?: string) {
 /* boutons */
 .gs-btn {
   padding: 8px 14px; border-radius: 10px; flex-shrink: 0;
-  border: 1px solid rgba(212, 169, 78, .5); background: rgba(0, 0, 0, .25);
+  border: 1px solid color-mix(in srgb, var(--color-gold-500) 50%, transparent); background: color-mix(in srgb, var(--color-black) 25%, transparent);
   color: var(--gs-text); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer;
 }
-.gs-btn:hover { background: rgba(212, 169, 78, .15); }
+.gs-btn:hover { background: color-mix(in srgb, var(--color-gold-500) 15%, transparent); }
 .gs-btn.wide { width: 100%; padding: 10px; }
-.gs-btn.primary { background: linear-gradient(180deg, #f3d88a, #c9a24a); color: #3a1c0c; border-color: transparent; }
-.gs-btn.danger { background: #a8382c; color: #fff; border-color: transparent; }
-.gs-btn.danger-ghost { border-color: rgba(220, 110, 95, .55); color: #f0a898; }
-.gs-btn.danger-ghost:hover { background: rgba(200, 60, 60, .15); }
+.gs-btn.primary { background: linear-gradient(180deg, var(--color-gold-100), var(--color-gold-500)); color: var(--color-ink-900); border-color: transparent; }
+.gs-btn.danger { background: var(--color-ruby-800); color: var(--color-white); border-color: transparent; }
+.gs-btn.danger-ghost { border-color: color-mix(in srgb, var(--color-ruby-500) 55%, transparent); color: var(--color-ruby-300); }
+.gs-btn.danger-ghost:hover { background: color-mix(in srgb, var(--color-ruby-600) 15%, transparent); }
 .gs-btn:disabled { opacity: .5; cursor: not-allowed; }
 .gs-btn.wide { display: flex; flex-direction: column; align-items: center; gap: 1px; }
 .gs-btn small { font-size: 11px; font-weight: 500; color: var(--gs-muted); }
-.gs-btn.danger-ghost small { color: rgba(240, 168, 152, .75); }
+.gs-btn.danger-ghost small { color: color-mix(in srgb, var(--color-ruby-300) 75%, transparent); }
 .gs-mini {
   flex-shrink: 0; padding: 3px 8px; border-radius: 8px;
-  border: 1px solid rgba(212, 169, 78, .5); background: rgba(0, 0, 0, .25);
+  border: 1px solid color-mix(in srgb, var(--color-gold-500) 50%, transparent); background: color-mix(in srgb, var(--color-black) 25%, transparent);
   color: var(--gs-gold-soft); font: inherit; font-size: 11px; font-weight: 700; cursor: pointer;
 }
 .gs-mini:disabled { opacity: .5; cursor: not-allowed; }
@@ -326,7 +326,7 @@ function propose(type: 'stop' | 'ai', target?: string) {
 /* onglet Partie */
 .gs-code { margin-top: 2px; font-size: 20px; font-weight: 800; letter-spacing: .18em; color: var(--gs-gold-soft); }
 .gs-facts { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
-.gs-facts div { padding: 8px 12px; border-radius: 12px; background: rgba(0, 0, 0, .22); border: 1px solid rgba(212, 169, 78, .15); }
+.gs-facts div { padding: 8px 12px; border-radius: 12px; background: color-mix(in srgb, var(--color-black) 22%, transparent); border: 1px solid color-mix(in srgb, var(--color-gold-500) 15%, transparent); }
 .gs-facts dt { font-size: 11px; color: var(--gs-muted); }
 .gs-facts dd { font-size: 16px; font-weight: 800; }
 .gs-section { display: flex; justify-content: space-between; margin: 4px 2px 6px; font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--gs-gold-soft); }
@@ -334,21 +334,21 @@ function propose(type: 'stop' | 'ai', target?: string) {
 .gs-players { display: flex; flex-direction: column; gap: 4px; }
 .gs-players li {
   display: flex; align-items: center; gap: 8px;
-  padding: 7px 10px; border-radius: 10px; background: rgba(0, 0, 0, .18);
+  padding: 7px 10px; border-radius: 10px; background: color-mix(in srgb, var(--color-black) 18%, transparent);
 }
 .gs-players li.out { opacity: .5; }
 .gs-dot { display: grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; font-size: 11px; flex-shrink: 0; }
 .gs-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; font-weight: 600; }
-.gs-tag { flex-shrink: 0; padding: 1px 6px; border-radius: 4px; font-size: 10px; font-weight: 700; text-transform: uppercase; background: rgba(255, 255, 255, .15); }
-.gs-tag.gold { background: rgba(212, 169, 78, .3); color: var(--gs-gold-soft); }
-.gs-tag.grey { background: rgba(74, 74, 85, .8); }
-.gs-tag.red { background: rgba(200, 60, 60, .35); color: #ffb3a8; }
+.gs-tag { flex-shrink: 0; padding: 1px 6px; border-radius: 4px; font-size: 10px; font-weight: 700; text-transform: uppercase; background: color-mix(in srgb, var(--color-white) 15%, transparent); }
+.gs-tag.gold { background: color-mix(in srgb, var(--color-gold-500) 30%, transparent); color: var(--gs-gold-soft); }
+.gs-tag.grey { background: color-mix(in srgb, var(--color-mist-700) 80%, transparent); }
+.gs-tag.red { background: color-mix(in srgb, var(--color-ruby-600) 35%, transparent); color: var(--color-ruby-300); }
 .gs-detail { margin-left: auto; flex-shrink: 0; display: inline-flex; align-items: center; gap: 3px; font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; }
-.gs-detail-icon { width: .9em; height: .9em; color: #ff4d5e; }
+.gs-detail-icon { width: .9em; height: .9em; color: var(--color-ruby-500); }
 
-.gs-danger { display: flex; flex-direction: column; gap: 8px; margin-top: 4px; padding-top: 12px; border-top: 1px solid rgba(212, 169, 78, .2); }
-.gs-confirm.danger { border-color: rgba(220, 110, 95, .6); }
-.gs-confirm { padding: 12px; border-radius: 12px; background: rgba(0, 0, 0, .3); border: 1px solid rgba(212, 169, 78, .35); }
+.gs-danger { display: flex; flex-direction: column; gap: 8px; margin-top: 4px; padding-top: 12px; border-top: 1px solid color-mix(in srgb, var(--color-gold-500) 20%, transparent); }
+.gs-confirm.danger { border-color: color-mix(in srgb, var(--color-ruby-500) 60%, transparent); }
+.gs-confirm { padding: 12px; border-radius: 12px; background: color-mix(in srgb, var(--color-black) 30%, transparent); border: 1px solid color-mix(in srgb, var(--color-gold-500) 35%, transparent); }
 .gs-confirm p { font-size: 13px; line-height: 1.4; }
 .gs-confirm-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 10px; }
 

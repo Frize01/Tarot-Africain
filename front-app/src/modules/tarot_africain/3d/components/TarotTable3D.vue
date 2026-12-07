@@ -600,7 +600,7 @@ onBeforeUnmount(() => {
         }"
       >
         <div class="plate" :class="{ away: p.away }">
-          <span class="dot" :style="{ background: p.away ? '#4a4a55' : p.color }"><VIcon v-if="p.away" name="robot" /><template v-else>{{ initials(p.name) }}</template></span>
+          <span class="dot" :style="{ background: p.away ? 'var(--color-mist-700)' : p.color }"><VIcon v-if="p.away" name="robot" /><template v-else>{{ initials(p.name) }}</template></span>
           <span class="name">{{ p.name }}<span v-if="p.away" class="ai-tag">IA</span></span>
           <span class="lives">{{ p.lives }} <VIcon name="heart" /></span>
           <span v-if="game.dealer === i" class="dealer">D</span>
@@ -629,7 +629,7 @@ onBeforeUnmount(() => {
 .canvas :deep(canvas) { display: block; width: 100%; height: 100%; }
 .vignette {
   position: absolute; inset: 0; pointer-events: none;
-  background: radial-gradient(ellipse at 50% 55%, transparent 45%, rgba(0, 0, 0, .7) 100%);
+  background: radial-gradient(ellipse at 50% 55%, transparent 45%, color-mix(in srgb, var(--color-black) 70%, transparent) 100%);
 }
 
 /* Plaque nominative inspirée du D6 nameplate de Secret Table */
@@ -641,35 +641,35 @@ onBeforeUnmount(() => {
 .plate {
   display: flex; align-items: center; gap: 6px;
   padding: 3px 9px 3px 3px; border-radius: 6px;
-  background: rgba(23, 36, 31, .86);
-  border: 1px solid #59625a;
-  color: #eee1c7; font-size: 12px; white-space: nowrap;
+  background: color-mix(in srgb, var(--color-jade-950) 86%, transparent);
+  border: 1px solid var(--color-mist-600);
+  color: var(--color-parchment-100); font-size: 12px; white-space: nowrap;
   transition: border-color .3s, box-shadow .3s;
 }
-.seat.active .plate { border-color: #e3be73; box-shadow: 0 0 14px rgba(227, 190, 115, .55); }
-.seat.won .plate { border-color: #8fd3a5; box-shadow: 0 0 14px rgba(143, 211, 165, .55); }
+.seat.active .plate { border-color: var(--color-gold-300); box-shadow: 0 0 14px color-mix(in srgb, var(--color-gold-300) 55%, transparent); }
+.seat.won .plate { border-color: var(--color-jade-300); box-shadow: 0 0 14px color-mix(in srgb, var(--color-jade-300) 55%, transparent); }
 .seat.out { opacity: .45; filter: grayscale(1); }
 .dot {
   width: 22px; height: 22px; border-radius: 50%;
-  display: grid; place-items: center; font-size: 10px; font-weight: 700; color: #fff;
+  display: grid; place-items: center; font-size: 10px; font-weight: 700; color: var(--color-white);
 }
 .name { font-weight: 600; }
-.plate.away { border-color: #7f8aa0; border-style: dashed; }
+.plate.away { border-color: var(--color-mist-500); border-style: dashed; }
 .plate.away .dot { font-size: 13px; }
 .ai-tag {
   margin-left: 5px; padding: 0 5px; border-radius: 4px;
-  background: #4a4a55; color: #cfe0ff; font-size: 9px; font-weight: 800; letter-spacing: .5px;
+  background: var(--color-mist-700); color: var(--color-mist-300); font-size: 9px; font-weight: 800; letter-spacing: .5px;
   vertical-align: middle;
 }
-.lives { color: #ff8a8a; font-weight: 700; }
+.lives { color: var(--color-ruby-300); font-weight: 700; }
 .dealer {
   width: 16px; height: 16px; border-radius: 50%;
-  background: #e3be73; color: #1b1f1e; font-size: 10px; font-weight: 800;
+  background: var(--color-gold-300); color: var(--color-jade-950); font-size: 10px; font-weight: 800;
   display: grid; place-items: center;
 }
 .bet {
   font-size: 11px; padding: 1px 8px; border-radius: 10px;
-  background: rgba(23, 36, 31, .8); color: #e3be73;
+  background: color-mix(in srgb, var(--color-jade-950) 80%, transparent); color: var(--color-gold-300);
 }
 
 .arrow, .recenter { display: none; }
@@ -679,8 +679,8 @@ onBeforeUnmount(() => {
     position: absolute; top: 50%; transform: translateY(-50%);
     width: 50px; height: 80px;
     font-size: 46px; line-height: 1;
-    color: #e3be73;
-    background: rgba(20, 14, 10, .45);
+    color: var(--color-gold-300);
+    background: color-mix(in srgb, var(--color-ink-950) 45%, transparent);
     border: none; outline: none;
     border-radius: 14px;
     touch-action: none;
@@ -691,7 +691,7 @@ onBeforeUnmount(() => {
     -webkit-touch-callout: none;
     -webkit-tap-highlight-color: transparent;
   }
-  .arrow:active { background: rgba(110, 80, 30, .6); }
+  .arrow:active { background: color-mix(in srgb, var(--color-ink-600) 60%, transparent); }
   .arrow { transition: opacity .25s; }
   .arrow.faded { opacity: 0; pointer-events: none; }
   .arrow.left { left: max(8px, env(safe-area-inset-left)); }
@@ -702,8 +702,8 @@ onBeforeUnmount(() => {
     right: max(10px, env(safe-area-inset-right));
     top: calc(max(14px, env(safe-area-inset-top)) + 56px);
     width: 36px; height: 36px; border-radius: 50%;
-    font-size: 18px; color: #e3be73;
-    background: rgba(20, 14, 10, .5);
+    font-size: 18px; color: var(--color-gold-300);
+    background: color-mix(in srgb, var(--color-ink-950) 50%, transparent);
     border: none;
     z-index: 5;
   }

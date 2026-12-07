@@ -29,25 +29,25 @@
   <div
     class="
       group relative overflow-hidden cursor-pointer border
-      border-orange-600/60
+      border-ember-600/60
       -translate-y-0.5
-      shadow-[0_8px_32px_rgba(0,0,0,.7),0_0_20px_rgba(200,60,10,.2)]
+      shadow-[0_8px_32px_color-mix(in_srgb,_var(--color-black)_70%,_transparent),0_0_20px_color-mix(in_srgb,_var(--color-ember-700)_20%,_transparent)]
       transition-all duration-300
-      hover:border-orange-500
-      hover:shadow-[0_10px_40px_rgba(0,0,0,.8),0_0_28px_rgba(220,80,20,.25)]"
+      hover:border-ember-500
+      hover:shadow-[0_10px_40px_color-mix(in_srgb,_var(--color-black)_80%,_transparent),0_0_28px_color-mix(in_srgb,_var(--color-ember-600)_25%,_transparent)]"
     style="
       background: linear-gradient(
         135deg,
-        rgba(20,8,4,.85),
-        rgba(35,12,5,.9),
-        rgba(20,8,4,.85)
+        color-mix(in srgb, var(--color-ink-975) 85%, transparent),
+        color-mix(in srgb, var(--color-ink-950) 90%, transparent),
+        color-mix(in srgb, var(--color-ink-975) 85%, transparent)
       );
       backdrop-filter: blur(8px);">
 
     <div class="
       absolute inset-0 pointer-events-none
       opacity-100
-      bg-[radial-gradient(ellipse_at_50%_0%,rgba(200,60,15,0.08),transparent_80%)]
+      bg-[radial-gradient(ellipse_at_50%_0%,color-mix(in_srgb,_var(--color-ember-700)_8%,_transparent),transparent_80%)]
       transition-opacity duration-300
       group-hover:opacity-100"/>
 
@@ -68,28 +68,28 @@
 
       <div class="flex flex-1 min-w-0 flex-col">
         <div class="flex items-center gap-2 px-4 pt-4">
-          <span class="font-serif text-sm tracking-widest text-orange-400/75">
+          <span class="font-serif text-sm tracking-widest text-ember-400/75">
             {{ randomRunes }}
           </span>
 
           <div
-            class="h-px flex-1 bg-gradient-to-r from-orange-700/40 to-transparent"
+            class="h-px flex-1 bg-gradient-to-r from-ember-700/40 to-transparent"
           />
         </div>
 
-        <div class="card-body gap-2 pt-3">
-          <h3 class="card-name font-luckiest text-xl tracking-widesttext-orange-50">
+        <div class="flex flex-auto flex-col gap-2 p-6 pt-3 text-sm">
+          <h3 class="card-name font-luckiest text-xl tracking-widest text-parchment-50">
             {{ name }}
           </h3>
 
           <div class="flex items-center gap-2 opacity-70">
-            <div class="h-px flex-1 bg-orange-800" />
-            <!-- <span class="text-xs text-orange-400">✦</span> -->
-             <span class="text-xs text-orange-400">ᛟ</span>
-            <div class="h-px flex-1 bg-orange-800" />
+            <div class="h-px flex-1 bg-ruby-800" />
+            <!-- <span class="text-xs text-ember-400">✦</span> -->
+             <span class="text-xs text-ember-400">ᛟ</span>
+            <div class="h-px flex-1 bg-ruby-800" />
           </div>
 
-          <p v-if="description" class="line-clamp-3 text-l italictext-orange-200">
+          <p v-if="description" class="line-clamp-3 text-l italic text-parchment-50">
             {{ description }}
           </p>
 
@@ -97,13 +97,8 @@
             <span
               v-for="tag in tags"
               :key="tag.id"
-              class="badge badge-sm border text-[10px] font-bold tracking-wider uppercase backdrop-blur-sm"
-              :style="{
-                color: tag.color,
-                borderColor: tag.color,
-                backgroundColor: `${tag.color}33`
-              }">
-              {{ tag.name }}
+              class="inline-flex items-center gap-1.5 rounded-full border border-gold-300/30 bg-ink-975/70 px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-parchment-50/85 backdrop-blur-sm">
+              <span class="h-1.5 w-1.5 rounded-full" :style="{ background: tag.color }" aria-hidden="true" />{{ tag.name }}
             </span>
           </div>
         </div>
@@ -115,7 +110,7 @@
         absolute bottom-0 right-3
         pointer-events-none select-none
         font-serif text-6xl leading-none
-        text-orange-700/13
+        text-ember-700/13
       "
     >
       ᚱ

@@ -1,21 +1,26 @@
-
 <script setup lang="ts">
 import HeroSection from '@/components/HeroSection.vue'
 import dungeon from '@/asset/dungeon.webp'
 import dungeon_large from '@/asset/dungeon_large.webp'
 import dungeon_small from '@/asset/dungeon_small.webp'
 
+/** Bords assombris : un dégradé depuis le noir sur chaque côté demandé. */
 withDefaults(
   defineProps<{
     topFade?: boolean
     bottomFade?: boolean
-    vignette?: boolean
+    leftFade?: boolean
+    rightFade?: boolean
+    /** profondeur des dégradés (toute longueur CSS) */
+    fadeSize?: string
     lazy?: boolean
   }>(),
   {
     topFade: false,
     bottomFade: false,
-    vignette: false,
+    leftFade: false,
+    rightFade: false,
+    fadeSize: '10rem',
     lazy: false,
   }
 )
@@ -28,15 +33,11 @@ withDefaults(
     :image-desktop="dungeon_large"
     :lazy="lazy">
 
-    <!-- Shadow-->
-    <div v-if="topFade" class="pointer-events-none absolute inset-x-0 top-0 h-16 bg-gradient-to-b from-black to-transparent" />
-    <div v-if="bottomFade" class="pointer-events-none absolute inset-x-0 bottom-0 h-96 bg-gradient-to-t from-black to-transparent" />
-
-    <div
-      v-if="vignette"
-      class="pointer-events-none absolute inset-0 shadow-[inset_0_0_150px_rgba(0,0,0,1)]"
-      style="z-index: 20"
-    />
+    <!-- Bords assombris (au-dessus de l'image, sous le contenu) -->
+    <div v-if="topFade" class="pointer-events-none absolute top-0 inset-x-0 bg-gradient-to-b from-black to-transparent" :style="{ height: fadeSize }" />
+    <div v-if="bottomFade" class="pointer-events-none absolute bottom-0 inset-x-0 bg-gradient-to-t from-black to-transparent" :style="{ height: fadeSize }" />
+    <div v-if="leftFade" class="pointer-events-none absolute left-0 inset-y-0 bg-gradient-to-r from-black to-transparent" :style="{ width: fadeSize }" />
+    <div v-if="rightFade" class="pointer-events-none absolute right-0 inset-y-0 bg-gradient-to-l from-black to-transparent" :style="{ width: fadeSize }" />
     <slot />
   </HeroSection>
 </template>

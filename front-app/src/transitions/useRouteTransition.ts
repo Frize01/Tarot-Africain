@@ -14,7 +14,7 @@ export const specialTransition = ref(false)
 
 export function useRouteTransition() {
   const activeOverlay              = ref<any>(null)
-  const transitionColor            = ref('#000000')
+  const transitionColor            = ref('var(--color-black)')
   const currentTransitionComponent = shallowRef<any>(DefaultTransition)
   const isAnimating                = ref(false)
   /** Navigation qui a lancé l'animation en cours : elle seule a le droit de la terminer. */

@@ -1,10 +1,10 @@
 <script setup lang="ts">
 /**
- * Mes blasons : un aperçu (les derniers obtenus, puis les plus avancés) et la fenêtre « Voir tout ».
+ * Mes blasons : un aperçu (les derniers obtenus, puis les plus avancés) ; « Voir tout » ouvre la zone Blasons de la navbar.
  * Données : useMyRewards (chargées par la page).
  */
 import { computed, ref } from 'vue'
-import AccountDialog from '@/components/account/AccountDialog.vue'
+import { useSidePanel } from '@/composables/useSidePanel'
 import { useMyRewards } from '../useMyRewards'
 import type { Achievement } from '../types'
 import AchievementGrid from './AchievementGrid.vue'
@@ -15,8 +15,7 @@ const props = withDefaults(defineProps<{ preview?: number }>(), { preview: 6 })
 
 const rewards = useMyRewards()
 const selected = ref<Achievement | null>(null)
-/** fenêtre « Voir tout » ouverte (v-model:show-all : ex. ouverte depuis l'URL) */
-const showAll = defineModel<boolean>('showAll', { default: false })
+const panel = useSidePanel()
 
 const previewList = computed(() => {
   const ratio = (a: Achievement) => (a.progress ? a.progress.current / a.progress.goal : 0)
@@ -29,14 +28,14 @@ const previewList = computed(() => {
 
 <template>
   <section>
-    <div class="mb-4 flex items-baseline justify-between px-1 text-[#ebdfbd]">
-      <h3 class="font-luckiest text-base uppercase">Blasons</h3>
-      <!-- tous les blasons : fenêtre « Mes blasons » -->
+    <div class="mb-4 flex items-baseline justify-between text-parchment-100">
+      <h3 class="font-luckiest text-[15px] uppercase tracking-[0.25em] text-gold-300">Blasons</h3>
+      <!-- tous les blasons : zone « Mes blasons » -->
       <button
         v-if="rewards.loaded" type="button"
-        class="shrink-0 text-sm font-light uppercase tabular-nums underline transition hover:text-[#f6c27f]"
+        class="shrink-0 text-xs font-bold uppercase tabular-nums tracking-wider text-gold-200 transition hover:text-gold-100"
         :aria-label="`Voir tous les blasons (${rewards.unlockedCount} obtenus sur ${rewards.achievements.length})`"
-        @click="showAll = true"
+        @click="panel.open('badges')"
       >{{ rewards.unlockedCount }}/{{ rewards.achievements.length }} &gt;</button>
       <VSkeleton v-else class="h-4 w-14" />
     </div>
@@ -46,21 +45,8 @@ const previewList = computed(() => {
     <div v-else class="grid grid-cols-4 gap-x-4 gap-y-3" aria-busy="true" aria-label="Chargement des blasons">
       <VSkeleton v-for="i in preview" :key="i" class="shield-sk mx-auto aspect-[54/67] w-full max-w-[62px]" />
     </div>
-    <AchievementDetail class="mt-4" :achievement="showAll ? null : selected" />
+    <AchievementDetail class="mt-4" :achievement="selected" />
 
-    <AccountDialog :open="showAll" @close="showAll = false">
-      <template #title>
-        Mes blasons
-        <span class="ml-1 align-middle font-sans text-sm font-bold tabular-nums text-[#d9a441]">{{ rewards.unlockedCount }} / {{ rewards.achievements.length }}</span>
-      </template>
-
-      <AchievementGrid v-model:selected="selected" :achievements="rewards.achievements" />
-
-      <!-- détail du blason sélectionné, toujours visible en bas -->
-      <template #footer>
-        <AchievementDetail class="border-t border-white/10 px-4 py-3 sm:px-6" :achievement="selected" />
-      </template>
-    </AccountDialog>
   </section>
 </template>
 

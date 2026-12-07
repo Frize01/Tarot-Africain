@@ -3,6 +3,7 @@ import TransitionOverlay from '@/transitions/TransitionOverlay.vue'
 import GuestIdentityModal from '@/components/GuestIdentityModal.vue'
 import { specialTransition } from '@/transitions/useRouteTransition'
 import AppNavbar from '@/components/AppNavbar.vue'
+import SidePanel from '@/components/SidePanel.vue'
 import CastleBackdrop from '@/components/CastleBackdrop.vue'
 import { useRoute } from 'vue-router'
 import { watchEffect } from 'vue'
@@ -22,6 +23,8 @@ watchEffect(() => document.documentElement.classList.toggle('scroll-always', !!r
     <CastleBackdrop v-if="route.meta.backdrop === 'castle'" />
   </Transition>
   <AppNavbar v-if="route.meta.navbar" />
+  <!-- Paramètres / Blasons : zone ouverte depuis la navbar -->
+  <SidePanel v-if="route.meta.navbar" />
 
   <!-- entre les autres pages : fondu doux (pas pendant la transition spéciale). Clé = section (1er niveau
        de route) : changer de page dans l'administration, ou d'onglet dans « Mon compte », ne refait pas le fondu -->

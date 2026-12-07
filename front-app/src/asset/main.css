@@ -1,10 +1,9 @@
 @import "tailwindcss";
-@plugin "daisyui";
 
 /* Barre de défilement fine, aux couleurs de l'app */
 html {
   scrollbar-width: thin;
-  scrollbar-color: #a37746 #0d1420;
+  scrollbar-color: var(--color-ink-400) var(--color-night-950);
 }
 /* Pages du site (avec navbar, cf. App.vue) : barre toujours affichée, la page ne se décale jamais de côté
    quand son contenu grandit ou rétrécit (onglets de « Mon compte »…). Pas sur la table de jeu (plein écran). */
@@ -14,6 +13,114 @@ html.scroll-always {
 
 @theme {
   --font-luckiest: "Luckiest Guy", cursive;
+
+  /* ═══════════════ Palette « Cartes sur Table » : LA source des couleurs de l'app ═══════════════
+     Chaque variable génère ses utilitaires Tailwind (text-gold-500, bg-night-900/80, border-ink-500…)
+     et s'utilise dans le CSS des composants avec var(--color-gold-500).
+     Une teinte par famille, paliers de luminosité réguliers : 50/100 = clair → 950 = sombre.
+     Pas de code hexa ailleurs (hors exceptions : dessin des cartes, scène 3D,
+     couleurs des joueurs). Noir et blanc : --color-black / --color-white de Tailwind, avec opacité. */
+
+  /* Or : accents, titres, liserés */
+  --color-gold-100: #f3d88a;
+  --color-gold-200: #f0cf7a;
+  --color-gold-300: #e3be73;
+  --color-gold-500: #d4a94e;
+  --color-gold-700: #b5823f;
+
+  /* Braise : boutons d'action, survols, mises en avant chaudes */
+  --color-ember-200: #f6c27f;
+  --color-ember-300: #f2a65a;
+  --color-ember-400: #ff8904;
+  --color-ember-500: #ff6900;
+  --color-ember-600: #f54900;
+  --color-ember-700: #ca3500;
+
+  /* Parchemin : fonds clairs, texte clair sur fond sombre */
+  --color-parchment-50: #fff4dc;
+  --color-parchment-100: #f6e3bd;
+  --color-parchment-200: #e7d3a8;
+  --color-parchment-300: #dcc290;
+  --color-parchment-400: #bfa986;
+
+  /* Encre / bois : texte sur parchemin, cadres */
+  --color-ink-400: #a37746;
+  --color-ink-500: #8a5a2b;
+  --color-ink-600: #6e4219;
+  --color-ink-700: #4a2c15;
+  --color-ink-900: #2b1d0e;
+  --color-ink-950: #1b1310;
+  --color-ink-975: #0d0705; /* quasi-noir chaud : fonds des panneaux, voiles */
+
+  /* Nuit : fonds sombres, tapis de jeu */
+  --color-night-500: #24324a;
+  --color-night-700: #1f2a3a;
+  --color-night-900: #142131;
+  --color-night-950: #0d1420;
+
+  /* Brume : texte et gris sur fond sombre */
+  --color-mist-50: #ecf9ff;
+  --color-mist-300: #c9d6e3;
+  --color-mist-400: #9fb1c2;
+  --color-mist-500: #7f8aa0;
+  --color-mist-600: #5d6f84;
+  --color-mist-700: #4a4a55;
+
+  /* Rubis : vies, danger, refus */
+  --color-ruby-300: #ff8a7a;
+  --color-ruby-500: #ff4d5e;
+  --color-ruby-600: #c83c3c;
+  --color-ruby-800: #8a2f22;
+  --color-ruby-900: #5a1616;
+  --color-ruby-950: #3a0d02;
+
+  /* Jade : succès, validation, tapis vert 2D */
+  --color-jade-300: #8fe0a0;
+  --color-jade-500: #4fbf73;
+  --color-jade-800: #1f5c33;
+  --color-jade-950: #17241f;
+
+  /* Pierres d'accent : identité des tuiles de la navbar (avec gold, ember, ruby) */
+  --color-sapphire-500: #3f8fd8;
+  --color-amethyst-500: #9a6ad6;
+  --color-turquoise-500: #2fa38c;
+}
+
+/* Page : thème sombre */
+@layer base {
+  /* largeur de la zone latérale (Paramètres / Blasons) sur ordinateur, cf. SidePanel / AppNavbar */
+  :root { --side-panel-w: 24rem; }
+
+  html {
+    color-scheme: dark;
+    background-color: var(--color-night-900);
+    color: var(--color-mist-50);
+  }
+}
+
+/* Bouton et champ de base (<VButton>, <VInput>) — couche components : les utilitaires passés en class l'emportent */
+@layer components {
+  .v-btn {
+    display: inline-flex; flex-shrink: 0; flex-wrap: nowrap; align-items: center; justify-content: center; gap: .375rem;
+    height: 2.5rem; padding-inline: 1rem;
+    border-radius: .25rem;
+    background-color: var(--color-night-950);
+    color: var(--color-parchment-50);
+    font-size: .875rem; font-weight: 600; text-align: center; vertical-align: middle;
+    cursor: pointer; user-select: none; touch-action: manipulation;
+    text-shadow: 0 .5px color-mix(in srgb, var(--color-white) 15%, transparent);
+    box-shadow: inset 0 .5px 0 .5px color-mix(in srgb, var(--color-white) 6%, transparent), 0 3px 2px -2px color-mix(in srgb, var(--color-black) 30%, transparent), 0 4px 3px -2px color-mix(in srgb, var(--color-black) 30%, transparent);
+    transition: color .2s, background-color .2s, border-color .2s, box-shadow .2s;
+  }
+  .v-btn:hover { background-color: color-mix(in oklab, var(--color-night-700), var(--color-black) 12%); }
+  .v-btn:focus-visible { outline: 2px solid var(--color-gold-500); outline-offset: 2px; }
+
+  .v-input {
+    display: inline-flex; align-items: center; gap: .5rem;
+    width: clamp(3rem, 20rem, 100%); height: 2.5rem; padding-inline: .75rem;
+    border: 1px solid transparent; border-radius: .25rem;
+    font-size: .875rem; cursor: text;
+  }
 }
 
 /* Icônes <VIcon> (src/components/VIcon.vue) : même couche que le preflight, qui met `svg { display: block }`.
@@ -30,37 +137,37 @@ html.scroll-always {
    ───────────────────────────────────────────────────────────── */
 @layer components {
   .cst-backdrop {
-    background: rgba(8, 2, 1, 0.6);
+    background: color-mix(in srgb, var(--color-ink-975) 60%, transparent);
     backdrop-filter: blur(6px);
     -webkit-backdrop-filter: blur(6px);
   }
   .cst-panel {
-    background: linear-gradient(180deg, rgba(38, 14, 8, 0.94), rgba(24, 8, 4, 0.96));
-    border: 1.5px solid rgba(227, 178, 94, 0.75);
+    background: linear-gradient(180deg, color-mix(in srgb, var(--color-ink-950) 94%, transparent), color-mix(in srgb, var(--color-ink-975) 96%, transparent));
+    border: 1.5px solid color-mix(in srgb, var(--color-gold-300) 75%, transparent);
     border-radius: 0.75rem;
-    box-shadow: 0 18px 50px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 220, 160, 0.06);
-    color: #f6ead6;
+    box-shadow: 0 18px 50px color-mix(in srgb, var(--color-black) 60%, transparent), inset 0 1px 0 color-mix(in srgb, var(--color-gold-100) 6%, transparent);
+    color: var(--color-parchment-50);
   }
   .cst-title {
-    color: #e8b863;
+    color: var(--color-gold-300);
     font-weight: 700;
   }
-  .cst-muted { color: rgba(246, 234, 214, 0.75); }
+  .cst-muted { color: color-mix(in srgb, var(--color-parchment-50) 75%, transparent); }
   .cst-input {
     width: 100%;
     border-radius: 0.5rem;
-    border: 1.5px solid rgba(227, 178, 94, 0.6);
-    background: rgba(0, 0, 0, 0.25);
+    border: 1.5px solid color-mix(in srgb, var(--color-gold-300) 60%, transparent);
+    background: color-mix(in srgb, var(--color-black) 25%, transparent);
     padding: 0.65rem 0.9rem;
     font-size: 0.875rem;
-    color: #f6ead6;
+    color: var(--color-parchment-50);
     outline: none;
     transition: border-color 0.15s, box-shadow 0.15s;
   }
-  .cst-input::placeholder { color: rgba(246, 234, 214, 0.45); }
+  .cst-input::placeholder { color: color-mix(in srgb, var(--color-parchment-50) 45%, transparent); }
   .cst-input:focus {
-    border-color: #e8b863;
-    box-shadow: 0 0 0 3px rgba(232, 184, 99, 0.18);
+    border-color: var(--color-gold-300);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-gold-300) 18%, transparent);
   }
   .cst-btn,
   .cst-btn-ghost {
@@ -76,20 +183,20 @@ html.scroll-always {
     transition: background-color 0.15s, filter 0.15s, opacity 0.15s;
   }
   .cst-btn {
-    background: linear-gradient(180deg, #edc074, #d9a04f);
-    color: #2a1206;
-    border: 1.5px solid #edc074;
+    background: linear-gradient(180deg, var(--color-gold-300), var(--color-gold-500));
+    color: var(--color-ink-900);
+    border: 1.5px solid var(--color-gold-300);
   }
   .cst-btn:hover { filter: brightness(1.06); }
   .cst-btn:disabled { opacity: 0.65; cursor: progress; }
   .cst-btn-ghost {
     background: transparent;
-    color: #f6ead6;
-    border: 1.5px solid rgba(227, 178, 94, 0.6);
+    color: var(--color-parchment-50);
+    border: 1.5px solid color-mix(in srgb, var(--color-gold-300) 60%, transparent);
   }
-  .cst-btn-ghost:hover { background: rgba(227, 178, 94, 0.08); }
+  .cst-btn-ghost:hover { background: color-mix(in srgb, var(--color-gold-300) 8%, transparent); }
   .cst-link {
-    color: #e8b863;
+    color: var(--color-gold-300);
     text-decoration: underline;
     text-underline-offset: 2px;
   }
@@ -99,26 +206,26 @@ html.scroll-always {
 /* Notifications (vue-toastification) aux couleurs de l'app :
    même panneau sombre et doré, la couleur du type ne marque que le liseré gauche */
 .Vue-Toastification__toast {
-  background: linear-gradient(180deg, rgba(38, 14, 8, 0.96), rgba(24, 8, 4, 0.97));
-  color: #f6ead6;
-  border: 1.5px solid rgba(227, 178, 94, 0.55);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--color-ink-950) 96%, transparent), color-mix(in srgb, var(--color-ink-975) 97%, transparent));
+  color: var(--color-parchment-50);
+  border: 1.5px solid color-mix(in srgb, var(--color-gold-300) 55%, transparent);
   border-left-width: 5px;
   border-radius: 0.6rem;
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+  box-shadow: 0 12px 32px color-mix(in srgb, var(--color-black) 55%, transparent);
   font-family: inherit;
   backdrop-filter: blur(6px);
 }
-.Vue-Toastification__toast--success { border-left-color: #8fcf7e; }
-.Vue-Toastification__toast--error   { border-left-color: #e2604f; }
-.Vue-Toastification__toast--warning { border-left-color: #e8b863; }
-.Vue-Toastification__toast--info    { border-left-color: #c9a27a; }
-.Vue-Toastification__toast--default { border-left-color: #e8b863; }
-.Vue-Toastification__toast--success .Vue-Toastification__icon { color: #8fcf7e; }
-.Vue-Toastification__toast--error   .Vue-Toastification__icon { color: #e2604f; }
-.Vue-Toastification__toast--warning .Vue-Toastification__icon { color: #e8b863; }
-.Vue-Toastification__toast--info    .Vue-Toastification__icon { color: #c9a27a; }
-.Vue-Toastification__close-button { color: #e8b863; opacity: 0.7; }
-.Vue-Toastification__progress-bar { background-color: rgba(232, 184, 99, 0.55); }
+.Vue-Toastification__toast--success { border-left-color: var(--color-jade-300); }
+.Vue-Toastification__toast--error   { border-left-color: var(--color-ember-600); }
+.Vue-Toastification__toast--warning { border-left-color: var(--color-gold-300); }
+.Vue-Toastification__toast--info    { border-left-color: var(--color-parchment-400); }
+.Vue-Toastification__toast--default { border-left-color: var(--color-gold-300); }
+.Vue-Toastification__toast--success .Vue-Toastification__icon { color: var(--color-jade-300); }
+.Vue-Toastification__toast--error   .Vue-Toastification__icon { color: var(--color-ember-600); }
+.Vue-Toastification__toast--warning .Vue-Toastification__icon { color: var(--color-gold-300); }
+.Vue-Toastification__toast--info    .Vue-Toastification__icon { color: var(--color-parchment-400); }
+.Vue-Toastification__close-button { color: var(--color-gold-300); opacity: 0.7; }
+.Vue-Toastification__progress-bar { background-color: color-mix(in srgb, var(--color-gold-300) 55%, transparent); }
 
 /* Préférence « Animations » coupée (core/settings/usePlayerSettings) : tout s'affiche directement */
 :root[data-reduced-motion] *, :root[data-reduced-motion] *::before, :root[data-reduced-motion] *::after {

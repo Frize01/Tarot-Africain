@@ -57,12 +57,12 @@ async function create() {
         <li v-for="t in shown" :key="t.id">
           <RouterLink
             :to="{ name: 'admin-title', params: { id: t.id } }"
-            class="flex items-center gap-3 rounded-xl border border-white/10 bg-[#142131] p-3 transition hover:border-[#d9a441]/60 sm:p-4"
+            class="flex items-center gap-3 rounded-xl border border-mist-50/10 bg-night-900 p-3 transition hover:border-gold-500/60 sm:p-4"
           >
             <span class="min-w-0 flex-1">
               <span class="flex flex-wrap items-center gap-2">
-                <TitleBadge :title="t" subtle class="font-bold not-italic text-[#f6e3bd]" />
-                <span v-if="t.hidden" :class="ui.tag" class="bg-white/10 text-[#c9d6e3]">Secret</span>
+                <TitleBadge :title="t" subtle class="font-bold not-italic text-parchment-100" />
+                <span v-if="t.hidden" :class="ui.tag" class="bg-mist-50/10 text-mist-300">Secret</span>
               </span>
               <span class="mt-0.5 block truncate" :class="ui.muted">{{ sourceText(t) }}</span>
             </span>

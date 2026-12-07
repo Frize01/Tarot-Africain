@@ -57,15 +57,15 @@ onMounted(() => {
         <!-- Sablier + cartes -->
         <VIcon name="resume-game" class="h-11 w-11 shrink-0" />
         <span class="flex flex-col items-center leading-tight">
-          <span class="font-serif text-xl text-[#e0ac62]">{{ activeGame.current!.paused ? 'Partie en pause' : 'Partie en cours' }}</span>
-          <span class="mt-1 text-xs font-bold uppercase tracking-[0.15em] text-[#f1d9b0] group-hover:text-white">
+          <span class="font-serif text-xl text-gold-500">{{ activeGame.current!.paused ? 'Partie en pause' : 'Partie en cours' }}</span>
+          <span class="mt-1 text-xs font-bold uppercase tracking-[0.15em] text-parchment-200 group-hover:text-mist-50">
             Reprendre
           </span>
         </span>
       </button>
       <button
         type="button"
-        class="absolute right-1.5 top-1 px-1 text-xs text-[#e0ac62]/40 transition-colors hover:text-[#e0ac62]"
+        class="absolute right-1.5 top-1 px-1 text-xs text-gold-500/40 transition-colors hover:text-gold-500"
         aria-label="Ignorer la partie en cours"
         @click="activeGame.clear()"
       ><VIcon name="close" /></button>
@@ -108,10 +108,10 @@ onMounted(() => {
         class="relative z-10 flex min-h-[100svh] w-full items-center justify-start px-4 pb-16 sm:px-8 md:px-16 sm:pb-32"
       >
         <div class="hero-block mx-auto flex flex-col items-center sm:mx-0">
-          <h1 class="hero-title font-luckiest text-white text-center sm:text-left">
+          <h1 class="hero-title font-luckiest text-parchment-50 text-center sm:text-left [text-shadow:0_5px_0_var(--color-ink-975),0_10px_30px_var(--color-black)]">
             Cartes sur Table
           </h1>
-          <p class="hero-sub text-white text-center">
+          <p class="hero-sub text-parchment-50 text-center">
             La plateforme de jeu en ligne
           </p>
           <VButton class="hero-cta rounded-lg text-base" @click="router.push(gamePath('tarot_africain'))">
@@ -122,9 +122,9 @@ onMounted(() => {
     </div>
 
     <div class="relative z-30 w-full bg-black">
-      <DungeonSection top-fade bottom-fade vignette lazy>
+      <DungeonSection top-fade bottom-fade left-fade right-fade lazy>
         <div class="relative z-10 px-4 py-24 sm:px-8 md:px-16">
-          <h2 class="font-luckiest mb-12 mt-12 text-center text-4xl text-white sm:text-5xl">
+          <h2 class="font-luckiest mb-12 mt-12 text-center text-4xl text-parchment-50 sm:text-5xl [text-shadow:0_5px_0_var(--color-ink-975),0_10px_30px_var(--color-black)]">
             Nos Jeux
           </h2>
 
@@ -132,8 +132,8 @@ onMounted(() => {
             <!-- Squelettes de cartes de jeu pendant le chargement -->
             <template v-if="gamesLoading">
               <div v-for="i in 2" :key="'sk-' + i"
-                   class="flex flex-col gap-4 border border-orange-600/30 p-5"
-                   style="background: linear-gradient(135deg, rgba(20,8,4,.85), rgba(35,12,5,.9), rgba(20,8,4,.85));">
+                   class="flex flex-col gap-4 border border-ember-600/30 p-5"
+                   style="background: linear-gradient(135deg, color-mix(in srgb, var(--color-ink-975) 85%, transparent), color-mix(in srgb, var(--color-ink-950) 90%, transparent), color-mix(in srgb, var(--color-ink-975) 85%, transparent));">
                 <VSkeleton class="h-4 w-28" />
                 <VSkeleton class="h-7 w-2/3" />
                 <div class="flex gap-2">
@@ -182,10 +182,10 @@ onMounted(() => {
   z-index: 50;
   padding: 0.85rem 1.6rem 0.85rem 1.1rem;
   border-radius: 1rem;
-  color: #e0ac62;
-  background: rgba(27, 19, 16, 0.92);
-  border: 1px solid rgba(224, 172, 98, 0.18);
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  color: var(--color-gold-500);
+  background: color-mix(in srgb, var(--color-ink-950) 92%, transparent);
+  border: 1px solid color-mix(in srgb, var(--color-gold-500) 18%, transparent);
+  box-shadow: 0 10px 30px color-mix(in srgb, var(--color-black) 55%, transparent), inset 0 1px 0 color-mix(in srgb, var(--color-white) 4%, transparent);
   backdrop-filter: blur(6px);
 }
 /* Pointe de la bulle, vers la plaque du joueur */

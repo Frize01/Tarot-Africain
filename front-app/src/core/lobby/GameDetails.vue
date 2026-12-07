@@ -8,10 +8,10 @@ import { useRouter } from 'vue-router'
 
 import GameLeaderboard from './Leaderboard.vue'
 import RoomsAvailable from './RoomsAvailable.vue'
+import VIcon from '@/components/VIcon.vue'
 import RunningGames from './RunningGames.vue'
 
 import DungeonSection from '@/components/DungeonSection.vue'
-import ReturnBtn from '@/components/ReturnBtn.vue'
 import VSkeleton from '@/components/VSkeleton.vue'
 
 import { useLobbyStore } from './useLobbyStore'
@@ -140,12 +140,12 @@ onMounted(() => {
 
 <template>
 
-  <DungeonSection top-fade vignette>
+  <DungeonSection bottom-fade left-fade right-fade>
     <div class="relative z-20 container mx-auto px-6 md:px-12 lg:px-20 xl:px-32 py-32">
       <div class="grid lg:grid-cols-[1fr_320px] gap-12">
         <section>
-          <ReturnBtn routeName="home" class="mb-5"/>
-          <p class="font-serif text-orange-700/60 tracking-[0.4em] text-xs mb-3 uppercase">ᚠ ᚨ ᚱ ᛏ ᛟ</p>
+          <RouterLink :to="{ name: 'home' }" class="v-btn mb-5 border border-gold-300/40 bg-ink-975/60 text-gold-200 backdrop-blur-sm hover:bg-gold-300/10"><VIcon name="chevron-left" /> Retour</RouterLink>
+          <p class="font-serif text-gold-300/70 tracking-[0.4em] text-xs mb-3 uppercase">ᚠ ᚨ ᚱ ᛏ ᛟ</p>
           <!-- Squelette pendant le chargement du jeu -->
           <template v-if="gameLoading">
             <VSkeleton class="h-14 md:h-20 w-3/4 max-w-lg" />
@@ -162,18 +162,18 @@ onMounted(() => {
           </template>
 
           <template v-else>
-          <h1 class="font-luckiest text-6xl md:text-8xl leading-none drop-shadow-2xl">{{ game?.name }}</h1>
+          <h1 class="font-luckiest text-6xl md:text-8xl leading-none text-parchment-50 [text-shadow:0_5px_0_var(--color-ink-975),0_10px_30px_var(--color-black)]">{{ game?.name }}</h1>
 
           <div class="flex items-center gap-4 mt-6">
+            <!-- Étiquettes au style des panneaux ; la couleur propre à chaque tag reste en pastille -->
             <span v-for="tag in game?.tags" :key="tag.id"
-              class="px-3 py-1 rounded-full text-[10px] font-bold border border-white/20"
-              :style="{ color: tag.color,
-                backgroundColor: `color-mix(in srgb, ${tag.color}, #000000 80%)`, }">
+              class="inline-flex items-center gap-1.5 rounded-full border border-gold-300/30 bg-ink-975/70 px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-parchment-50/85 backdrop-blur-sm">
+              <span class="h-1.5 w-1.5 rounded-full" :style="{ background: tag.color }" aria-hidden="true" />
               {{ tag.name }}
             </span>
           </div>
 
-          <p class="mt-8 text-white leading-relaxed italic max-w-xl">{{ game?.description }}</p>
+          <p class="mt-8 text-parchment-50/90 leading-relaxed italic max-w-xl [text-shadow:0_1px_3px_var(--color-black)]">{{ game?.description }}</p>
           </template>
 
         </section>

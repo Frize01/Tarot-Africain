@@ -117,7 +117,7 @@ const duration = computed(() => {
             <tr>
               <th scope="col">#</th>
               <th scope="col" class="l">Joueur</th>
-              <th scope="col" title="Vies restantes"><VIcon name="heart" class="inline-block" color="#ff4d5e" title="Vies restantes" /></th>
+              <th scope="col" title="Vies restantes"><VIcon name="heart" class="inline-block" color="var(--color-ruby-500)" title="Vies restantes" /></th>
               <th scope="col" title="Manches terminées sans perdre de vie">Parfaites</th>
               <th scope="col" title="Plis remportés">Plis</th>
               <th scope="col" title="Vies perdues en une seule manche (pire manche)">Pire</th>
@@ -128,7 +128,7 @@ const duration = computed(() => {
               <td>{{ p.rank ?? '–' }}</td>
               <td class="l">
                 <span class="dot" :style="{ background: colorOf(p.id) }" aria-hidden="true" />
-                {{ p.name }}<span v-if="p.isWinner" class="crown" > <VIcon name="crown" title="Gagnant" color="#f6c27f" /></span>
+                {{ p.name }}<span v-if="p.isWinner" class="crown" > <VIcon name="crown" title="Gagnant" color="var(--color-ember-200)" /></span>
               </td>
               <td>{{ p.final }}</td>
               <td>{{ p.stats.perfectRounds }}/{{ p.stats.roundsPlayed }} <small>({{ p.stats.accuracy }} %)</small></td>
@@ -149,32 +149,32 @@ const duration = computed(() => {
 
 <style scoped>
 .sum { text-align: left; margin: 4px 0 14px; }
-.sum-meta { margin: -4px 0 10px; text-align: center; font-size: 12px; color: #d9b977; }
-.sum-h { margin: 14px 0 6px; font-size: 11px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: #d9b977; }
+.sum-meta { margin: -4px 0 10px; text-align: center; font-size: 12px; color: var(--color-gold-300); }
+.sum-h { margin: 14px 0 6px; font-size: 11px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--color-gold-300); }
 
 .sum-awards { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px; }
 .award {
   display: flex; gap: 8px; align-items: flex-start; padding: 7px 9px; border-radius: 10px;
-  background: rgba(0, 0, 0, 0.22); border: 1px solid rgba(212, 169, 78, 0.25);
+  background: color-mix(in srgb, var(--color-black) 22%, transparent); border: 1px solid color-mix(in srgb, var(--color-gold-500) 25%, transparent);
 }
-.award.mine { border-color: rgba(240, 207, 122, 0.75); background: rgba(240, 207, 122, 0.08); }
+.award.mine { border-color: color-mix(in srgb, var(--color-gold-200) 75%, transparent); background: color-mix(in srgb, var(--color-gold-200) 8%, transparent); }
 .award-icon { font-size: 18px; line-height: 1.2; }
 .award-body { display: flex; flex-direction: column; line-height: 1.25; min-width: 0; }
-.award-body b { font-size: 12px; color: #f0cf7a; }
+.award-body b { font-size: 12px; color: var(--color-gold-200); }
 .award-who { font-size: 13px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.award-body small { font-size: 11px; color: rgba(255, 244, 220, 0.65); }
+.award-body small { font-size: 11px; color: color-mix(in srgb, var(--color-parchment-50) 65%, transparent); }
 
 .sum-table-wrap { overflow-x: auto; }
 .sum-table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
-.sum-table th { font-size: 10px; letter-spacing: 0.08em; color: #d9b977; font-weight: 600; padding: 3px 6px; text-align: center; white-space: nowrap; }
-.sum-table td { padding: 5px 6px; text-align: center; border-top: 1px solid rgba(212, 169, 78, 0.15); white-space: nowrap; }
+.sum-table th { font-size: 10px; letter-spacing: 0.08em; color: var(--color-gold-300); font-weight: 600; padding: 3px 6px; text-align: center; white-space: nowrap; }
+.sum-table td { padding: 5px 6px; text-align: center; border-top: 1px solid color-mix(in srgb, var(--color-gold-500) 15%, transparent); white-space: nowrap; }
 .sum-table .l { text-align: left; }
-.sum-table td small { color: rgba(255, 244, 220, 0.55); font-size: 11px; }
-.sum-table tr.me td { color: #f0cf7a; font-weight: 700; }
+.sum-table td small { color: color-mix(in srgb, var(--color-parchment-50) 55%, transparent); font-size: 11px; }
+.sum-table tr.me td { color: var(--color-gold-200); font-weight: 700; }
 .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 5px; }
 .crown { font-size: 12px; }
 
-.sum-empty, .sum-loading { margin: 10px 0; text-align: center; font-size: 13px; color: #d9b977; }
+.sum-empty, .sum-loading { margin: 10px 0; text-align: center; font-size: 13px; color: var(--color-gold-300); }
 .sum-loading { display: flex; justify-content: center; align-items: center; gap: 8px; }
 .sum-spin { width: 14px; height: 14px; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; animation: sum-rot 0.7s linear infinite; }
 @keyframes sum-rot { to { transform: rotate(360deg); } }

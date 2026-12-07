@@ -1,7 +1,7 @@
 <template>
   <button
     type="button"
-    class="btn flex items-center justify-center gap-2 transition-all duration-200 active:scale-95 border-none"
+    class="v-btn flex items-center justify-center gap-2 transition-all duration-200 active:scale-95 border-none"
     :class="[
       size,
       { 'w-full': fullWidth, 'v-btn-loading': loading }
@@ -21,7 +21,7 @@
 <script setup lang="ts">
 interface Props {
   ariaLabel?: string
-  size?: string      // btn-sm, btn-lg
+  size?: string      // classes de taille supplémentaires
   fullWidth?: boolean
   /** Action en cours : spinner + bouton désactivé */
   loading?: boolean
@@ -52,7 +52,7 @@ defineSlots<{
 @keyframes v-btn-spin {
   to { transform: rotate(360deg); }
 }
-/* Pas d'attribut disabled (daisyUI grise alors tout le bouton) : on bloque juste les clics
+/* Pas d'attribut disabled (le navigateur grise alors tout le bouton) : on bloque juste les clics
    et on garde l'apparence, légèrement atténuée */
 .v-btn-loading {
   pointer-events: none;

@@ -58,7 +58,7 @@ const earnedCount = computed(() => shields.value.filter((a) => a.earnedAt).lengt
 </script>
 
 <template>
-  <RouterLink :to="{ name: 'admin-players' }" class="mb-4 inline-block text-xs font-bold uppercase tracking-wider text-[#9fb1c2] hover:text-white"><VIcon name="chevron-left" /> Joueurs</RouterLink>
+  <RouterLink :to="{ name: 'admin-players' }" class="mb-4 inline-block text-xs font-bold uppercase tracking-wider text-mist-400 hover:text-mist-50"><VIcon name="chevron-left" /> Joueurs</RouterLink>
 
   <p v-if="failed" class="py-10 text-center" :class="ui.muted">Joueur introuvable.</p>
   <p v-else-if="!data" class="py-10 text-center" :class="ui.muted">Chargement…</p>
@@ -68,8 +68,8 @@ const earnedCount = computed(() => shields.value.filter((a) => a.earnedAt).lengt
     <section :class="ui.card" class="flex flex-wrap items-center gap-4">
       <div class="min-w-0 flex-1">
         <p class="flex flex-wrap items-center gap-2">
-          <span class="text-xl font-bold text-[#f6e3bd]">{{ fullName(data.player) }}</span>
-          <span v-if="data.player.isAdmin" :class="ui.tag" class="bg-[#d9a441]/20 text-[#f6c27f]">Admin</span>
+          <span class="text-xl font-bold text-parchment-100">{{ fullName(data.player) }}</span>
+          <span v-if="data.player.isAdmin" :class="ui.tag" class="bg-gold-500/20 text-ember-200">Admin</span>
         </p>
         <p :class="ui.muted">
           {{ data.player.email }}<template v-if="data.player.createdAt"> · inscrit le {{ dateFmt.format(new Date(data.player.createdAt)) }}</template>
@@ -88,22 +88,22 @@ const earnedCount = computed(() => shields.value.filter((a) => a.earnedAt).lengt
         { k: 'Parties', v: data.stats.played }, { k: 'Victoires', v: data.stats.wins },
         { k: 'Taux de victoire', v: `${data.stats.winRate} %` }, { k: 'Meilleure série', v: data.stats.bestStreak },
       ]" :key="s.k" :class="ui.card" class="text-center">
-        <dd class="font-display text-2xl tabular-nums text-[#f6c27f]">{{ s.v }}</dd>
-        <dt class="text-[10px] font-bold uppercase tracking-wider text-[#9fb1c2]">{{ s.k }}</dt>
+        <dd class="font-display text-2xl tabular-nums text-ember-200">{{ s.v }}</dd>
+        <dt class="text-[10px] font-bold uppercase tracking-wider text-mist-400">{{ s.k }}</dt>
       </div>
     </dl>
 
     <div class="grid gap-6 lg:grid-cols-2">
       <!-- titres -->
       <section :class="ui.card" aria-label="Titres">
-        <h2 :class="ui.label">Titres <span class="tabular-nums text-[#9fb1c2]">({{ data.titles.filter((t) => t.earnedAt).length }} / {{ data.titles.length }})</span></h2>
+        <h2 :class="ui.label">Titres <span class="tabular-nums text-mist-400">({{ data.titles.filter((t) => t.earnedAt).length }} / {{ data.titles.length }})</span></h2>
         <ul>
-          <li v-for="t in data.titles" :key="t.id" class="flex items-center gap-2 border-b border-white/5 py-2 last:border-0">
+          <li v-for="t in data.titles" :key="t.id" class="flex items-center gap-2 border-b border-mist-50/5 py-2 last:border-0">
             <span class="min-w-0 flex-1">
-              <RouterLink :to="{ name: 'admin-title', params: { id: t.id } }" class="block truncate text-sm hover:text-[#f6c27f]" :class="t.earnedAt ? '' : 'text-[#5d6f84]'">
-                {{ t.label }}<span v-if="data.activeTitleId === t.id" class="ml-1 text-[10px] text-[#f6c27f]"><VIcon name="star" /> affiché</span>
+              <RouterLink :to="{ name: 'admin-title', params: { id: t.id } }" class="block truncate text-sm hover:text-ember-200" :class="t.earnedAt ? '' : 'text-mist-600'">
+                {{ t.label }}<span v-if="data.activeTitleId === t.id" class="ml-1 text-[10px] text-ember-200"><VIcon name="star" /> affiché</span>
               </RouterLink>
-              <span v-if="t.earnedAt" class="block text-[11px] text-[#9fb1c2]">Obtenu le {{ dateFmt.format(new Date(t.earnedAt)) }}</span>
+              <span v-if="t.earnedAt" class="block text-[11px] text-mist-400">Obtenu le {{ dateFmt.format(new Date(t.earnedAt)) }}</span>
             </span>
             <button
               type="button" :class="t.earnedAt ? ui.btnDanger : ui.btnGhost" :disabled="busyTitle === t.id"
@@ -115,7 +115,7 @@ const earnedCount = computed(() => shields.value.filter((a) => a.earnedAt).lengt
 
       <!-- succès -->
       <section :class="ui.card" aria-label="Succès">
-        <h2 :class="ui.label">Succès <span class="tabular-nums text-[#9fb1c2]">({{ earnedCount }} / {{ shields.length }})</span></h2>
+        <h2 :class="ui.label">Succès <span class="tabular-nums text-mist-400">({{ earnedCount }} / {{ shields.length }})</span></h2>
         <div class="grid grid-cols-4 gap-3 sm:grid-cols-6">
           <AchievementShield
             v-for="a in shields" :key="a.code" :achievement="a" :selected="selected?.code === a.code"
@@ -131,8 +131,8 @@ const earnedCount = computed(() => shields.value.filter((a) => a.earnedAt).lengt
       <h2 :class="ui.label">Dernières parties</h2>
       <p v-if="!data.recentGames.length" :class="ui.muted">Aucune partie terminée.</p>
       <ul v-else>
-        <li v-for="(g, i) in data.recentGames" :key="i" class="flex items-center gap-3 border-b border-white/5 py-2 text-sm last:border-0">
-          <span class="w-5 text-center font-bold" :class="g.won ? 'text-[#8fe0a0]' : 'text-rose-300'">{{ g.won ? 'V' : 'D' }}</span>
+        <li v-for="(g, i) in data.recentGames" :key="i" class="flex items-center gap-3 border-b border-mist-50/5 py-2 text-sm last:border-0">
+          <span class="w-5 text-center font-bold" :class="g.won ? 'text-jade-300' : 'text-ruby-300'">{{ g.won ? 'V' : 'D' }}</span>
           <span class="min-w-0 flex-1 truncate">{{ g.game }}</span>
           <span class="tabular-nums" :class="ui.muted">{{ g.rank }}{{ g.rank === 1 ? 'er' : 'e' }} / {{ g.players }}</span>
           <span class="shrink-0" :class="ui.muted">{{ dateFmt.format(new Date(g.finishedAt)) }}</span>
