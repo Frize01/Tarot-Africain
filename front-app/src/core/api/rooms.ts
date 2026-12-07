@@ -69,6 +69,21 @@ export default {
     return apiHandler('post', `/api/rooms/${roomId}/votes/current`, { yes })
   },
 
+  /** (hôte) met la partie en pause : tout est gelé, la partie reste reprenable 7 jours */
+  pause(roomId: string | number) {
+    return apiHandler('post', `/api/rooms/${roomId}/pause`)
+  },
+
+  /** (hôte) reprend la partie : le joueur dont c'est le tour retrouve son temps restant */
+  resume(roomId: string | number) {
+    return apiHandler('post', `/api/rooms/${roomId}/resume`)
+  },
+
+  /** parties en cours du joueur pour un jeu (en pause ou non) : [{ id, code, pausedAt, isHost, players }] */
+  getRunningGames(slug: string) {
+    return apiHandler('get', `/api/me/games/${slug}/running`)
+  },
+
   /** bilan de fin de partie (courbes, stats, distinctions) ; son contenu est propre à chaque jeu */
   getSummary(roomId: string | number) {
     return apiHandler('get', `/api/rooms/${roomId}/summary`)

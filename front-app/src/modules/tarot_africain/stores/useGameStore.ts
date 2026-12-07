@@ -76,6 +76,8 @@ export const useGameStore = defineStore('game', {
     gameOverReason: null as string | null,
     // échéance du tour courant, en horloge CLIENT (ms). 0 = pas de minuteur.
     turnEndsAt: 0,
+    // partie mise en pause par l'hôte (horloge client, ms) ; 0 = elle tourne
+    pausedAt: 0,
     // room dont les données sont actuellement chargées (pour distinguer reprise vs nouvelle partie)
     loadedRoomId: '',
     loadedRoomCode: '',
@@ -292,6 +294,12 @@ export const useGameStore = defineStore('game', {
         this.turnEndsAt = remaining > 0 ? Date.now() + remaining : 0
       })
 
+      // Pause / reprise par l'hôte : à la reprise, le minuteur repart par un TurnStarted
+      channel.listen('GamePaused', (data: any) => {
+        this.pausedAt = data.paused ? Date.now() : 0
+        if (data.paused) this.turnEndsAt = 0
+      })
+
       // Présence générique : un joueur est parti (away) ou revenu → affichage icône IA.
       channel.listen('PlayerPresenceChanged', (data: any) => {
         const player = this.players.find(p => sameId(p.id, data.playerId))
@@ -382,6 +390,18 @@ export const useGameStore = defineStore('game', {
       onVisible = null
     },
 
+    /** (hôte) Met la partie en pause ou la reprend. Renvoie le message d'erreur, null si c'est fait. */
+    async setPaused(paused: boolean): Promise<string | null> {
+      const lobby = useLobbyStore()
+      const res = paused ? await roomsApi.pause(lobby.roomId) : await roomsApi.resume(lobby.roomId)
+      if (!res.success) {
+        // déjà en pause / déjà reprise ailleurs : on se recale sur le serveur
+        this.resync(`pause refusée (${res.message ?? 'sans message'})`)
+        return res.message ?? 'Action impossible pour le moment.'
+      }
+      return null
+    },
+
     /** (host) Écran de fin de manche → lance la manche suivante. */
     async nextRound() {
       const lobby = useLobbyStore()
@@ -458,6 +478,7 @@ export const useGameStore = defineStore('game', {
         this.currentPlayerIndex = state.currentPlayerIndex ?? 0
         this.cardsPerPlayer = state.cardsPerPlayer ?? 0
         this.lastRound = !!state.stopRequested
+        this.pausedAt = state.pausedAt ? Date.now() - Math.max(0, (state.serverNow ?? 0) - state.pausedAt) : 0
         // manche à 1 carte en cours d'annonce : cartes des autres visibles, la sienne cachée
         this.applyBlindCards(state.blindCards)
         this.phase = state.phase === 'finished' ? Phase.GameOver : (state.phase as Phase) ?? Phase.Dealing

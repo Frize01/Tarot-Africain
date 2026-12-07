@@ -6,7 +6,7 @@
  * Les deux vues lisent le même état (adaptateur store → GameState) et envoient les mêmes actions
  * au backend : un joueur 2D et un joueur 3D jouent donc la même partie. Le HUD est commun.
  */
-import { computed, onMounted, onUnmounted, watch } from 'vue'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import TarotTable3D from '../3d/components/TarotTable3D.vue'
 import TarotTable2D from '../2d/TarotTable2D.vue'
@@ -17,6 +17,8 @@ import { useTarotStoreGame } from '../3d/game/useStoreBridge'
 import { useViewPreference } from '@/composables/useViewPreference'
 import GameSettings from '@/core/table/GameSettings.vue'
 import VotePopup from '@/core/table/VotePopup.vue'
+import PauseOverlay from '@/core/table/PauseOverlay.vue'
+import { useToast } from 'vue-toastification'
 import type { TableFact, TablePlayer } from '@/core/table/types'
 import { useTableVote } from '@/core/table/useTableVote'
 import { useLobbyStore } from '@/core/lobby/useLobbyStore'
@@ -93,6 +95,19 @@ function onQuit() {
   router.push({ name: 'home' })
 }
 
+/* ---------- Pause (hôte) : tout est gelé, la partie reste reprenable même si tout le monde part ---------- */
+const toast = useToast()
+const pauseBusy = ref(false)
+const gameRunning = computed(() => !['idle', 'dealing', 'gameOver'].includes(state.phase))
+const canPause = computed(() => !!lobby.isHost && (gameRunning.value || !!store.pausedAt))
+async function setPaused(paused: boolean) {
+  if (pauseBusy.value) return
+  pauseBusy.value = true
+  const error = await store.setPaused(paused)
+  pauseBusy.value = false
+  if (error) toast.error(error)
+}
+
 // Fermeture de l'onglet/fenêtre (ou reload) → on signale "away" de façon fiable.
 // (Quitter depuis le rouage, lui, passe par onQuit → game.leave().)
 function onLeaveWindow() {
@@ -135,12 +150,20 @@ onUnmounted(() => {
       </TarotHud>
     </template>
 
+    <Transition name="loader-fade">
+      <PauseOverlay
+        v-if="store.pausedAt && state.players.length"
+        :paused-at="store.pausedAt" :is-host="!!lobby.isHost" :host-name="state.hostName" :busy="pauseBusy"
+        @resume="setPaused(false)" @quit="onQuit"
+      />
+    </Transition>
+
     <VotePopup :vote="votes.vote.value" :ends-at="votes.endsAt.value" :my-id="myUserId" :busy="votes.busy.value" @cast="votes.cast" />
 
     <GameSettings
       :room-code="roomCode" :facts="facts" :players="players" :vote-pending="votes.pending.value"
-      :stop-scheduled="state.lastRound"
-      @quit="onQuit" @abandon="onAbandon" @vote="votes.propose"
+      :stop-scheduled="state.lastRound" :can-pause="canPause" :paused="!!store.pausedAt"
+      @quit="onQuit" @pause="setPaused" @abandon="onAbandon" @vote="votes.propose"
     />
 
     <!-- Récupération de la partie auprès de l'API -->
