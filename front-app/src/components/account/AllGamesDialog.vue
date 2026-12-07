@@ -54,8 +54,8 @@ watch(page, load)
 
 const chip = 'rounded-full px-3 py-1.5 text-xs font-bold uppercase tracking-wider transition'
 const chipOn = 'bg-ember-300 text-ink-900 shadow-[0_3px_0_var(--color-ink-500)]'
-const chipOff = 'bg-night-900 text-mist-400 hover:text-white'
-const pager = 'rounded-md px-2 py-1 text-xs font-bold uppercase tracking-wider text-gold-500 transition hover:bg-white/10 disabled:opacity-30'
+const chipOff = 'bg-night-900 text-mist-400 hover:text-mist-50'
+const pager = 'rounded-md px-2 py-1 text-xs font-bold uppercase tracking-wider text-gold-500 transition hover:bg-mist-50/10 disabled:opacity-30'
 </script>
 
 <template>
@@ -113,7 +113,7 @@ const pager = 'rounded-md px-2 py-1 text-xs font-bold uppercase tracking-wider t
 
     <!-- pagination, toujours en bas -->
     <template #footer>
-      <nav v-if="history && history.lastPage > 1" class="flex items-center justify-between gap-2 border-t border-white/10 px-4 py-3 sm:px-6" aria-label="Pages de l'historique">
+      <nav v-if="history && history.lastPage > 1" class="flex items-center justify-between gap-2 border-t border-mist-50/10 px-4 py-3 sm:px-6" aria-label="Pages de l'historique">
         <button type="button" :class="pager" :disabled="page <= 1 || loading" @click="page--"><VIcon name="chevron-left" /> Plus récentes</button>
         <span class="text-xs font-bold tabular-nums text-mist-400">Page {{ history.page }} / {{ history.lastPage }}</span>
         <button type="button" :class="pager" :disabled="page >= history.lastPage || loading" @click="page++">Plus anciennes <VIcon name="chevron-right" /></button>

@@ -29,7 +29,7 @@ const open = (u: AdminUser) => router.push({ name: 'admin-player', params: { id:
       <h2 :class="ui.label">Derniers inscrits</h2>
       <p v-if="loading" :class="ui.muted">Chargement…</p>
       <ul v-else>
-        <li v-for="u in latest" :key="u.id" class="border-b border-white/5 last:border-0">
+        <li v-for="u in latest" :key="u.id" class="border-b border-mist-50/5 last:border-0">
           <RouterLink :to="{ name: 'admin-player', params: { id: u.id } }" class="flex items-center gap-2 py-2 hover:text-ember-200">
             <span class="min-w-0 flex-1">
               <span class="block truncate text-sm">

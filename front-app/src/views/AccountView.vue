@@ -192,14 +192,14 @@ const { logout: handleLogout, loggingOut } = useLogout()
 const display = 'font-display'
 const inkLabel = 'mb-1 block text-[11px] font-bold uppercase tracking-[0.18em] text-ink-500'
 const inkInput = 'w-full border-0 border-b-2 border-dashed border-gold-700 bg-transparent px-1 py-2 text-base font-semibold text-ink-900 placeholder-gold-700 outline-none transition focus:border-solid focus:border-ink-600'
-const btnGold = 'rounded-xl border-b-4 border-ink-500 bg-ember-300 px-6 py-3 text-sm font-black uppercase tracking-wider text-ink-900 shadow-[0_6px_14px_-4px_rgba(0,0,0,0.6)] transition hover:brightness-110 active:translate-y-[3px] active:border-b disabled:pointer-events-none disabled:opacity-40'
-const btnNight = 'rounded-xl border-b-4 border-black/70 bg-night-700 px-6 py-3 text-sm font-black uppercase tracking-wider text-white shadow-[0_6px_14px_-4px_rgba(0,0,0,0.6)] transition hover:bg-night-500 active:translate-y-[3px] active:border-b'
+const btnGold = 'rounded-xl border-b-4 border-ink-500 bg-ember-300 px-6 py-3 text-sm font-black uppercase tracking-wider text-ink-900 shadow-[0_6px_14px_-4px_color-mix(in_srgb,_var(--color-black)_60%,_transparent)] transition hover:brightness-110 active:translate-y-[3px] active:border-b disabled:pointer-events-none disabled:opacity-40'
+const btnNight = 'rounded-xl border-b-4 border-black/70 bg-night-700 px-6 py-3 text-sm font-black uppercase tracking-wider text-mist-50 shadow-[0_6px_14px_-4px_color-mix(in_srgb,_var(--color-black)_60%,_transparent)] transition hover:bg-night-500 active:translate-y-[3px] active:border-b'
 </script>
 
 <template>
 
 
-  <main class="relative min-h-screen text-white">
+  <main class="relative min-h-screen text-mist-50">
     <div class="mx-auto grid max-w-[1200px] items-start gap-8 px-3 pb-20 pt-24 sm:px-6 sm:pt-28 lg:grid-cols-[300px_1fr] lg:gap-[56px]">
 
       <!-- ═════════ La carte du joueur ═════════ -->
@@ -414,25 +414,25 @@ const btnNight = 'rounded-xl border-b-4 border-black/70 bg-night-700 px-6 py-3 t
 /* Onglets : plaque de bois, icône et titre gravés (creux sombre + reflet clair en dessous) */
 .tab-plaque {
   background: url('@/asset/wood_plaque.webp') center / 100% 100% no-repeat;
-  filter: drop-shadow(0 6px 8px rgba(0, 0, 0, 0.5));
+  filter: drop-shadow(0 6px 8px color-mix(in srgb, var(--color-black) 50%, transparent));
 }
 .tab-plaque > svg {
   filter: drop-shadow(0 1px 0 color-mix(in srgb, var(--color-gold-100) 30%, transparent));
 }
 .tab-plaque > span {
-  text-shadow: 0 1px 0 color-mix(in srgb, var(--color-gold-100) 30%, transparent), 0 -1px 0 rgba(0, 0, 0, 0.35);
+  text-shadow: 0 1px 0 color-mix(in srgb, var(--color-gold-100) 30%, transparent), 0 -1px 0 color-mix(in srgb, var(--color-black) 35%, transparent);
 }
 
 /* Panneau principal : la pancarte en bois ; coins (clous) non étirés, centre étiré */
 .wood-panel {
   border: 0 solid transparent;
   border-image: url('@/asset/wood_board.webp') 120 fill / 70px stretch;
-  filter: drop-shadow(0 10px 18px rgba(0, 0, 0, 0.55));
+  filter: drop-shadow(0 10px 18px color-mix(in srgb, var(--color-black) 55%, transparent));
 }
 
 /* Sceau V / D du registre : léger creux intérieur */
 .seal {
-  box-shadow: inset 0 4px 4px rgba(0, 0, 0, 0.25);
+  box-shadow: inset 0 4px 4px color-mix(in srgb, var(--color-black) 25%, transparent);
 }
 /* Titre sous le pseudo, en clair sur la carte sombre */
 .player-title :deep(> button) {

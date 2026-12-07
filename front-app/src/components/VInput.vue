@@ -15,7 +15,7 @@ defineSlots<{ content?: () => any }>()
 
 <template>
   <label
-    class="v-input flex items-center gap-2 bg-transparent border-black focus-within:border-white focus-within:outline-none"
+    class="v-input flex items-center gap-2 bg-transparent border-night-950 focus-within:border-mist-50 focus-within:outline-none"
   >
     <slot name="content" />
     <input

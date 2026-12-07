@@ -28,7 +28,7 @@ const ordinal = (n: number) => `${n}${n === 1 ? 'er' : 'e'}`
     @click="$emit('open', game)"
   >
     <span
-      class="acc-seal grid h-10 w-10 shrink-0 place-items-center text-sm font-black text-white/90"
+      class="acc-seal grid h-10 w-10 shrink-0 place-items-center text-sm font-black text-mist-50/90"
       :class="game.won ? 'acc-seal-green' : 'acc-seal-red'" aria-hidden="true"
     >{{ game.won ? 'V' : 'D' }}</span>
     <span class="min-w-0 flex-1">

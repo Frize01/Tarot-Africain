@@ -31,16 +31,16 @@
       group relative overflow-hidden cursor-pointer border
       border-ember-600/60
       -translate-y-0.5
-      shadow-[0_8px_32px_rgba(0,0,0,.7),0_0_20px_color-mix(in_srgb,_var(--color-ember-700)_20%,_transparent)]
+      shadow-[0_8px_32px_color-mix(in_srgb,_var(--color-black)_70%,_transparent),0_0_20px_color-mix(in_srgb,_var(--color-ember-700)_20%,_transparent)]
       transition-all duration-300
       hover:border-ember-500
-      hover:shadow-[0_10px_40px_rgba(0,0,0,.8),0_0_28px_color-mix(in_srgb,_var(--color-ember-600)_25%,_transparent)]"
+      hover:shadow-[0_10px_40px_color-mix(in_srgb,_var(--color-black)_80%,_transparent),0_0_28px_color-mix(in_srgb,_var(--color-ember-600)_25%,_transparent)]"
     style="
       background: linear-gradient(
         135deg,
-        rgba(20,8,4,.85),
+        color-mix(in srgb, var(--color-ink-975) 85%, transparent),
         color-mix(in srgb, var(--color-ink-950) 90%, transparent),
-        rgba(20,8,4,.85)
+        color-mix(in srgb, var(--color-ink-975) 85%, transparent)
       );
       backdrop-filter: blur(8px);">
 
@@ -78,7 +78,7 @@
         </div>
 
         <div class="flex flex-auto flex-col gap-2 p-6 pt-3 text-sm">
-          <h3 class="card-name font-luckiest text-xl tracking-widesttext-orange-50">
+          <h3 class="card-name font-luckiest text-xl tracking-widest text-parchment-50">
             {{ name }}
           </h3>
 
@@ -89,7 +89,7 @@
             <div class="h-px flex-1 bg-ruby-800" />
           </div>
 
-          <p v-if="description" class="line-clamp-3 text-l italictext-orange-200">
+          <p v-if="description" class="line-clamp-3 text-l italic text-parchment-50">
             {{ description }}
           </p>
 
@@ -97,13 +97,8 @@
             <span
               v-for="tag in tags"
               :key="tag.id"
-              class="inline-flex h-5 items-center rounded-lg border px-2 text-[10px] font-bold tracking-wider uppercase backdrop-blur-sm"
-              :style="{
-                color: tag.color,
-                borderColor: tag.color,
-                backgroundColor: `${tag.color}33`
-              }">
-              {{ tag.name }}
+              class="inline-flex items-center gap-1.5 rounded-full border border-gold-300/30 bg-ink-975/70 px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-parchment-50/85 backdrop-blur-sm">
+              <span class="h-1.5 w-1.5 rounded-full" :style="{ background: tag.color }" aria-hidden="true" />{{ tag.name }}
             </span>
           </div>
         </div>

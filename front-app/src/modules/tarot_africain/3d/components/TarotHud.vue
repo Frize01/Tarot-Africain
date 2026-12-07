@@ -208,7 +208,7 @@ const totalBets = computed(() => props.game.players.reduce((s, p) => s + (p.bet 
   padding: 6px 18px; text-align: center;
   background: linear-gradient(180deg, var(--color-ink-700), var(--color-ink-900));
   border: 1.5px solid var(--color-gold-500); border-radius: 8px;
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4);
+  box-shadow: 0 4px 14px color-mix(in srgb, var(--color-black) 40%, transparent);
   white-space: nowrap;
 }
 .round { font-size: 10px; letter-spacing: 2px; color: var(--color-gold-300); font-weight: 600; }
@@ -239,9 +239,9 @@ const totalBets = computed(() => props.game.players.reduce((s, p) => s + (p.bet 
   flex: none; width: 20px; height: 20px; border-radius: 50%;
   display: grid; place-items: center; padding: 0;
   font-size: 15px; line-height: 1; color: var(--color-mist-50);
-  background: rgba(0, 0, 0, 0.25); border: 1px solid color-mix(in srgb, var(--color-jade-300) 60%, transparent); cursor: pointer;
+  background: color-mix(in srgb, var(--color-black) 25%, transparent); border: 1px solid color-mix(in srgb, var(--color-jade-300) 60%, transparent); cursor: pointer;
 }
-.blind-tip-close:hover { background: rgba(0, 0, 0, 0.45); }
+.blind-tip-close:hover { background: color-mix(in srgb, var(--color-black) 45%, transparent); }
 .fade-enter-active, .fade-leave-active { transition: opacity 0.3s; }
 .fade-enter-from, .fade-leave-to { opacity: 0; }
 
@@ -253,7 +253,7 @@ const totalBets = computed(() => props.game.players.reduce((s, p) => s + (p.bet 
   padding: 12px 18px; text-align: center;
   background: linear-gradient(180deg, color-mix(in srgb, var(--color-ruby-900) 95%, transparent), color-mix(in srgb, var(--color-ruby-950) 95%, transparent));
   border: 1.5px solid var(--color-gold-500); border-radius: 12px;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+  box-shadow: 0 8px 24px color-mix(in srgb, var(--color-black) 45%, transparent);
 }
 .bet-title { font-weight: 700; margin-bottom: 8px; }
 .bet-sub { font-size: 11px; opacity: 0.75; margin-top: 6px; }
@@ -277,7 +277,7 @@ const totalBets = computed(() => props.game.players.reduce((s, p) => s + (p.bet 
   padding: 16px 22px; min-width: 260px; text-align: center;
   background: linear-gradient(180deg, var(--color-ink-700), var(--color-ink-900));
   border: 1.5px solid var(--color-gold-500); border-radius: 12px;
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+  box-shadow: 0 10px 30px color-mix(in srgb, var(--color-black) 50%, transparent);
   pointer-events: auto;
 }
 .hud-modal-title { font-size: 18px; font-weight: 800; color: var(--color-gold-200); margin-bottom: 10px; }
@@ -285,7 +285,7 @@ const totalBets = computed(() => props.game.players.reduce((s, p) => s + (p.bet 
 .go-actions { display: flex; justify-content: center; gap: 10px; }
 .game-over { width: min(94vw, 580px); max-height: 88vh; overflow-y: auto; top: 50%; padding: 16px 16px 14px; }
 .game-over .go-actions { position: sticky; bottom: -14px; padding: 10px 0 14px; margin-bottom: -14px; background: linear-gradient(180deg, color-mix(in srgb, var(--color-ink-900) 0%, transparent), var(--color-ink-900) 30%); }
-.go-quit { background: rgba(0, 0, 0, .3); color: var(--color-parchment-100); box-shadow: 0 3px 0 rgba(0, 0, 0, .45); border: 1px solid color-mix(in srgb, var(--color-gold-500) 60%, transparent); }
+.go-quit { background: color-mix(in srgb, var(--color-black) 30%, transparent); color: var(--color-parchment-100); box-shadow: 0 3px 0 color-mix(in srgb, var(--color-black) 45%, transparent); border: 1px solid color-mix(in srgb, var(--color-gold-500) 60%, transparent); }
 table { border-collapse: collapse; width: 100%; font-size: 13px; }
 th { font-size: 10px; letter-spacing: 1px; color: var(--color-gold-300); font-weight: 600; padding: 2px 8px; }
 td { padding: 4px 8px; text-align: center; }
@@ -301,18 +301,18 @@ td:first-child { text-align: left; }
   background: linear-gradient(180deg, var(--color-ruby-900), var(--color-ruby-950));
   border-top: 2px solid var(--color-gold-500);
   border-radius: 18px 18px 0 0;
-  box-shadow: 0 -6px 18px rgba(0, 0, 0, 0.35);
+  box-shadow: 0 -6px 18px color-mix(in srgb, var(--color-black) 35%, transparent);
 }
 .me-left { display: flex; align-items: center; gap: 10px; }
 .hud-avatar {
   width: 38px; height: 38px; border-radius: 50%;
-  display: grid; place-items: center; font-weight: 700; color: #fff;
-  border: 2px solid rgba(255, 255, 255, 0.3);
+  display: grid; place-items: center; font-weight: 700; color: var(--color-white);
+  border: 2px solid color-mix(in srgb, var(--color-white) 30%, transparent);
 }
 .me-name { font-weight: 700; font-size: 14px; }
 .dealer { font-size: 10px; background: var(--color-gold-300); color: var(--color-ink-900); padding: 1px 6px; border-radius: 6px; margin-left: 4px; }
 .hearts { display: flex; flex-wrap: wrap; gap: 1px; color: var(--color-ruby-500); font-size: 14px; }
-.hearts .empty { color: rgba(255, 255, 255, 0.18); }
+.hearts .empty { color: color-mix(in srgb, var(--color-white) 18%, transparent); }
 .me-stats { display: flex; gap: 16px; }
 .me-stats div { display: flex; flex-direction: column; align-items: center; line-height: 1.1; }
 .me-stats small { font-size: 10px; letter-spacing: 1.5px; color: var(--color-gold-300); }
@@ -327,7 +327,7 @@ td:first-child { text-align: left; }
 .re-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; text-align: left; }
 .re-row {
   padding: 8px 10px; border-radius: 10px;
-  background: rgba(0, 0, 0, 0.22); border: 1px solid color-mix(in srgb, var(--color-gold-500) 25%, transparent);
+  background: color-mix(in srgb, var(--color-black) 22%, transparent); border: 1px solid color-mix(in srgb, var(--color-gold-500) 25%, transparent);
   animation: re-in 0.35s ease both; animation-delay: var(--d);
 }
 .re-row.me { border-color: color-mix(in srgb, var(--color-gold-200) 70%, transparent); background: color-mix(in srgb, var(--color-gold-200) 8%, transparent); }
@@ -343,14 +343,14 @@ td:first-child { text-align: left; }
 .re-hearts { margin-top: 4px; display: flex; flex-wrap: wrap; gap: 1px; font-size: 17px; line-height: 1; letter-spacing: 0; }
 .heart { display: inline-block; }
 .heart.full { color: var(--color-ruby-500); filter: drop-shadow(0 0 3px color-mix(in srgb, var(--color-ruby-500) 45%, transparent)); }
-.heart.empty { color: rgba(255, 255, 255, 0.16); }
+.heart.empty { color: color-mix(in srgb, var(--color-white) 16%, transparent); }
 /* cœur perdu à cette manche : il bat, se brise puis s'éteint */
-.heart.broken { color: rgba(255, 255, 255, 0.16); animation: heart-break 0.9s ease both; animation-delay: var(--hd); }
+.heart.broken { color: color-mix(in srgb, var(--color-white) 16%, transparent); animation: heart-break 0.9s ease both; animation-delay: var(--hd); }
 @keyframes heart-break {
   0% { color: var(--color-ruby-500); transform: scale(1); }
   30% { color: var(--color-ruby-500); transform: scale(1.35); }
   55% { color: var(--color-ruby-300); transform: scale(0.9) rotate(-12deg); }
-  100% { color: rgba(255, 255, 255, 0.16); transform: scale(1) rotate(0); }
+  100% { color: color-mix(in srgb, var(--color-white) 16%, transparent); transform: scale(1) rotate(0); }
 }
 @keyframes re-in { from { opacity: 0; transform: translateY(6px); } }
 .re-footer { margin-top: 14px; }

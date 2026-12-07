@@ -190,7 +190,7 @@ const noThumbs = computed(() => placements('no', v.value?.no.length ?? 0))
   top: calc(max(12px, env(safe-area-inset-top)) + 50px); left: max(12px, env(safe-area-inset-left));
   display: flex; align-items: center; gap: 4px;
   height: 42px; padding: 0 10px 0 9px; border: 1.5px solid var(--color-gold-500); border-radius: 999px;
-  background: rgba(13, 7, 5, .75); color: var(--color-gold-200); cursor: pointer;
+  background: color-mix(in srgb, var(--color-ink-975) 75%, transparent); color: var(--color-gold-200); cursor: pointer;
   font-family: 'Poppins', system-ui, sans-serif; font-size: 13px; font-weight: 800;
   backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
   animation: vp-pulse 1.6s ease-in-out infinite;
@@ -208,7 +208,7 @@ const noThumbs = computed(() => placements('no', v.value?.no.length ?? 0))
   width: min(400px, calc(100vw - 24px));
   background: linear-gradient(180deg, var(--color-ink-900), var(--color-ink-950));
   border: 1.5px solid var(--color-gold-500); border-radius: 16px;
-  box-shadow: 0 14px 40px rgba(0, 0, 0, .55);
+  box-shadow: 0 14px 40px color-mix(in srgb, var(--color-black) 55%, transparent);
   color: var(--color-parchment-100); font-family: 'Poppins', system-ui, sans-serif;
   overflow: hidden;
 }
@@ -226,9 +226,9 @@ const noThumbs = computed(() => placements('no', v.value?.no.length ?? 0))
 .vp-sub { margin-top: 2px; font-size: 11.5px; color: var(--color-parchment-400); }
 .vp-min {
   flex-shrink: 0; display: grid; place-items: center; width: 30px; height: 30px;
-  border: none; border-radius: 8px; background: rgba(0, 0, 0, .25); color: var(--color-gold-300); cursor: pointer;
+  border: none; border-radius: 8px; background: color-mix(in srgb, var(--color-black) 25%, transparent); color: var(--color-gold-300); cursor: pointer;
 }
-.vp-min:hover { background: rgba(0, 0, 0, .4); }
+.vp-min:hover { background: color-mix(in srgb, var(--color-black) 40%, transparent); }
 .vp-min svg { width: 18px; height: 18px; }
 
 /* deux zones séparées par un trait vertical : oui (gauche) / non (droite) */

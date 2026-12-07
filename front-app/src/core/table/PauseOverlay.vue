@@ -55,7 +55,7 @@ const since = computed(() =>
 .pause-veil {
   position: fixed; inset: 0; z-index: 50;
   display: grid; place-items: center; padding: 16px;
-  background: rgba(8, 4, 3, 0.72);
+  background: color-mix(in srgb, var(--color-ink-975) 72%, transparent);
   backdrop-filter: blur(3px);
   font-family: 'Poppins', 'Segoe UI', system-ui, sans-serif;
   color: var(--color-parchment-50);
@@ -65,7 +65,7 @@ const since = computed(() =>
   padding: 22px 22px 18px; text-align: center;
   background: linear-gradient(180deg, color-mix(in srgb, var(--color-ruby-900) 96%, transparent), color-mix(in srgb, var(--color-ruby-950) 96%, transparent));
   border: 1.5px solid var(--color-gold-500); border-radius: 14px;
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+  box-shadow: 0 12px 32px color-mix(in srgb, var(--color-black) 55%, transparent);
 }
 .pause-icon { width: 44px; height: 44px; color: var(--color-gold-200); margin: 0 auto 6px; display: block; }
 .pause-title { font-size: 22px; font-weight: 800; letter-spacing: 0.04em; color: var(--color-gold-200); }
@@ -76,9 +76,9 @@ const since = computed(() =>
 .pause-btn {
   padding: 10px 14px; border-radius: 10px; cursor: pointer;
   font: inherit; font-size: 14px; font-weight: 600;
-  color: var(--color-parchment-50); background: rgba(0, 0, 0, 0.3); border: 1px solid color-mix(in srgb, var(--color-gold-500) 55%, transparent);
+  color: var(--color-parchment-50); background: color-mix(in srgb, var(--color-black) 30%, transparent); border: 1px solid color-mix(in srgb, var(--color-gold-500) 55%, transparent);
 }
-.pause-btn:hover { background: rgba(0, 0, 0, 0.45); }
+.pause-btn:hover { background: color-mix(in srgb, var(--color-black) 45%, transparent); }
 .pause-btn.primary { background: var(--color-gold-500); color: var(--color-ink-950); border-color: var(--color-gold-200); font-weight: 800; }
 .pause-btn.primary:hover { background: var(--color-gold-300); }
 .pause-btn:disabled { opacity: 0.6; cursor: wait; }

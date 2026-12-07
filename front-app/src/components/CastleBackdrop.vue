@@ -10,6 +10,6 @@ import only_background from '@/asset/only_background.webp'
     <img :src="only_background" alt="" class="absolute inset-0 h-full w-full object-cover object-bottom" />
     <img :src="only_castle" alt="" class="absolute inset-0 h-full w-full object-cover object-bottom brightness-75" />
     <img :src="bushCastle" alt="" class="absolute inset-0 h-full w-full object-cover object-bottom brightness-10" />
-    <div class="absolute inset-0 bg-gradient-to-b from-transparent via-night-950/20 to-[#05080d]/80" />
+    <div class="absolute inset-0 bg-gradient-to-b from-transparent via-night-950/20 to-night-950/80" />
   </div>
 </template>

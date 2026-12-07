@@ -15,7 +15,6 @@ import { echo } from '@/api/echo'
 
 import QrcodeVue from 'qrcode.vue'
 import DungeonSection from '@/components/DungeonSection.vue'
-import ReturnBtn from '@/components/ReturnBtn.vue'
 import VButton from '@/components/VButton.vue'
 import VSkeleton from '@/components/VSkeleton.vue'
 import { TitleBadge } from '@/rewards'
@@ -252,17 +251,17 @@ onUnmounted(async () => {
 
 <template>
   <!-- <AppNavbar /> -->
-  <DungeonSection vignette>
+  <DungeonSection>
     <div class="flex items-center justify-center px-4 mt-32">
       <div class="grid md:grid-cols-2 gap-8 max-w-4xl w-full items-stretch">
 
-        <div class="bg-black/50 p-8 rounded-xl backdrop-blur-sm flex flex-col items-center text-center gap-6 border border-white/10 relative">
+        <div class="bg-night-950/50 p-8 rounded-xl backdrop-blur-sm flex flex-col items-center text-center gap-6 border border-mist-50/10 relative">
           <!-- Onglets : invitation (code + QR) / réglages de la partie (s'il y en a) -->
-          <div v-if="settingEntries.length" class="mt-12 grid w-full grid-cols-2 rounded-lg border border-white/10 bg-black/40 p-1" role="tablist">
+          <div v-if="settingEntries.length" class="mt-12 grid w-full grid-cols-2 rounded-lg border border-mist-50/10 bg-night-950/40 p-1" role="tablist">
             <button v-for="t in LEFT_TABS" :key="t.id" type="button" role="tab"
                     :aria-selected="leftTab === t.id"
                     class="rounded-md py-2 text-xs font-bold uppercase tracking-[0.15em] transition-colors"
-                    :class="leftTab === t.id ? 'bg-ember-400/20 text-gold-200 shadow-inner' : 'text-white/50 hover:text-white/80'"
+                    :class="leftTab === t.id ? 'bg-ember-400/20 text-gold-200 shadow-inner' : 'text-mist-50/50 hover:text-mist-50/80'"
                     @click="leftTab = t.id">{{ t.label }}</button>
           </div>
 
@@ -280,14 +279,14 @@ onUnmounted(async () => {
           </div>
 
           <div v-else role="tabpanel" class="flex w-full flex-1 flex-col gap-4">
-            <p class="text-sm text-white/60">
+            <p class="text-sm text-mist-50/60">
               {{ lobbyStore.isHost ? 'Règle la partie avant de la lancer.' : "Réglages choisis par l'hôte." }}
             </p>
             <!-- Réglages de la partie : modifiables par l'hôte, visibles par tous -->
             <div class="w-full space-y-2 text-left">
               <div v-for="[key, rule] in settingEntries" :key="key"
-                   class="flex items-center justify-between gap-4 rounded-lg border border-white/10 bg-white/5 px-4 py-3">
-                <span class="flex items-center gap-1.5 text-sm font-semibold text-white/85">
+                   class="flex items-center justify-between gap-4 rounded-lg border border-mist-50/10 bg-mist-50/5 px-4 py-3">
+                <span class="flex items-center gap-1.5 text-sm font-semibold text-mist-50/85">
                   <VIcon v-if="key === 'lives'" name="heart" class="h-4 w-4" />{{ rule.label }}
                 </span>
                 <div v-if="lobbyStore.isHost" class="flex items-center gap-2" role="group" :aria-label="rule.label">
@@ -310,7 +309,7 @@ onUnmounted(async () => {
             </div>
           </div>
 
-          <ReturnBtn :to="gamePath(slug)" class="absolute left-4 top-4 "/>
+          <RouterLink :to="gamePath(slug)" class="v-btn absolute left-4 top-4">Retour</RouterLink>
 
           <VButton
             v-if="lobbyStore.isHost"
@@ -323,7 +322,7 @@ onUnmounted(async () => {
           </VButton>
         </div>
 
-        <div class="bg-black/50 p-8 rounded-xl backdrop-blur-sm flex flex-col gap-4 border border-white/10">
+        <div class="bg-night-950/50 p-8 rounded-xl backdrop-blur-sm flex flex-col gap-4 border border-mist-50/10">
           <div class="flex justify-between items-center mb-2">
             <h2 class="text-2xl font-bold tracking-wider uppercase">Joueurs</h2>
             <span class="bg-ember-400/20 text-sm font-bold px-3 py-1 rounded-full border border-ember-400/30">
@@ -336,16 +335,16 @@ onUnmounted(async () => {
               class="flex items-center justify-between p-4 rounded-lg transition-all duration-200"
               :class="user?.id === player.id
                 ? 'bg-ember-400/20 border-2 border-ember-400'
-                : 'bg-white/10 border border-white/20'">
+                : 'bg-mist-50/10 border border-mist-50/20'">
               <div class="flex min-w-0 items-center gap-3">
                 <span class="min-w-0">
-                  <span class="block truncate font-semibold" :class="user?.id === player.id ? 'text-gold-300' : 'text-white'">
+                  <span class="block truncate font-semibold" :class="user?.id === player.id ? 'text-gold-300' : 'text-mist-50'">
                     {{ player.firstname }}
                   </span>
-                  <TitleBadge :title="player.title" subtle class="block truncate text-[11px] leading-tight text-white/45" />
+                  <TitleBadge :title="player.title" subtle class="block truncate text-[11px] leading-tight text-mist-50/45" />
                 </span>
 
-                <span v-if="player.pivot?.is_host" class="text-[10px] bg-white/20 text-white px-2 py-0.5 rounded uppercase font-medium">
+                <span v-if="player.pivot?.is_host" class="text-[10px] bg-mist-50/20 text-mist-50 px-2 py-0.5 rounded uppercase font-medium">
                   Host
                 </span>
               </div>
@@ -354,7 +353,7 @@ onUnmounted(async () => {
             <!-- Connexion au salon en cours (on y est toujours une fois connecté) : squelettes -->
             <template v-if="lobbyStore.players.length === 0">
               <div v-for="i in 2" :key="'sk-' + i"
-                   class="flex items-center gap-3 p-4 rounded-lg bg-white/5 border border-white/10">
+                   class="flex items-center gap-3 p-4 rounded-lg bg-mist-50/5 border border-mist-50/10">
                 <VSkeleton class="h-5 w-32" />
                 <VSkeleton v-if="i === 1" class="h-4 w-10 rounded" />
               </div>
@@ -362,7 +361,7 @@ onUnmounted(async () => {
 
             <!-- (2 = nombre de squelettes affichés tant que la liste est vide) -->
             <div v-for="i in Math.max(0, maxPlayers - (lobbyStore.players.length || 2))" :key="'empty-' + i"
-                class="flex items-center justify-center p-4 rounded-lg bg-black/30 border border-dashed border-white/20 text-mist-600 italic text-sm">
+                class="flex items-center justify-center p-4 rounded-lg bg-night-950/30 border border-dashed border-mist-50/20 text-mist-600 italic text-sm">
               En attente de connexion...
             </div>
           </div>

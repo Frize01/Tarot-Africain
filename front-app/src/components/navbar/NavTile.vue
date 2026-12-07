@@ -28,7 +28,7 @@ defineEmits<{ click: [] }>()
     :is="to ? RouterLink : 'button'" :to="to" :type="to ? undefined : 'button'" :disabled="disabled"
     class="nav-tile group relative grid h-8 w-8 place-items-center rounded-md border transition sm:h-9 sm:w-9"
     :class="[
-      active ? 'is-active border-gold-200 text-ink-900' : 'border-gold-700/70 text-parchment-100 hover:border-gold-200 hover:text-white',
+      active ? 'is-active border-gold-200 text-ink-900' : 'border-gold-700/70 text-parchment-100 hover:border-gold-200 hover:text-mist-50',
       danger ? 'hover:!text-ruby-300' : '',
     ]"
     :aria-label="label" :aria-current="active ? 'page' : undefined"
@@ -76,25 +76,26 @@ defineEmits<{ click: [] }>()
   inset: 0;
   z-index: -1;
   transform: skewX(calc(-1 * var(--nav-skew, 15deg)));
-  /* bg-black/90 */
-  background: rgba(0, 0, 0, 0.9);
-  transition: background .25s;
+  background: var(--color-night-950);
+  /* liseré doré (comme l'emblème) : la tuile se détache aussi sur un décor sombre */
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-gold-700) 45%, transparent);
+  transition: background .25s, box-shadow .25s;
 }
 
 /* survol : fond teinté de la couleur de la tuile */
 .nav-tile:hover:not(:disabled)::before {
-  background: color-mix(in oklab, var(--clr) 30%, rgb(0 0 0 / 0.9));
+  background: color-mix(in oklab, var(--clr) 30%, color-mix(in srgb, var(--color-black) 90%, transparent));
 }
-.nav-tile:hover:not(:disabled) { color: #fff; }
+.nav-tile:hover:not(:disabled) { color: var(--color-white); }
 
 /* sélectionnée : fond plein de sa couleur, légèrement plus grande, au-dessus des voisines */
 .nav-tile.is-active {
   z-index: 1;
   transform: scale(1.1);
-  color: #fff;
+  color: var(--color-white);
 }
-.nav-tile.is-active::before { background: var(--clr); }
-.nav-tile.is-active .nav-icon { filter: drop-shadow(0 1px 1px rgba(0, 0, 0, .45)); }
+.nav-tile.is-active::before { background: var(--clr); box-shadow: none; }
+.nav-tile.is-active .nav-icon { filter: drop-shadow(0 1px 1px color-mix(in srgb, var(--color-black) 45%, transparent)); }
 
 .nav-tile:disabled { cursor: default; opacity: .5; }
 .nav-tile:focus-visible { outline: 2px solid var(--clr); outline-offset: 3px; }

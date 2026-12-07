@@ -14,16 +14,16 @@ const isOpen = ref(true)
 </script>
 
 <template>
-  <div class="rounded-xl overflow-hidden bg-black/90 border border-ember-700/50 backdrop-blur-md">
+  <div class="cst-panel overflow-hidden backdrop-blur-md">
 
     <div
       @click="isOpen = !isOpen"
-      class="px-5 py-4 border-b border-white/5 flex justify-between items-center cursor-pointer hover:bg-white/5 transition-colors select-none"
+      class="px-5 py-4 border-b border-gold-300/15 flex justify-between items-center cursor-pointer hover:bg-gold-300/5 transition-colors select-none"
     >
-      <h3 class="font-luckiest text-ember-700/60 text-[16px] tracking-[0.3em] uppercase">Classement</h3>
+      <h3 class="font-luckiest text-gold-300 text-[16px] tracking-[0.3em] uppercase">Classement</h3>
 
       <div
-        class="text-ember-500/40 transition-transform duration-300"
+        class="text-gold-300/60 transition-transform duration-300"
         :class="{ 'rotate-180': !isOpen }"
       >
         <span class="block transform scale-150 text-[10px]"><VIcon name="chevron-down" /></span>
@@ -36,7 +36,7 @@ const isOpen = ref(true)
     >
       <table class="w-full text-left">
         <thead>
-          <tr class="text-[10px] font-semibold tracking-widest text-parchment-100/60 uppercase border-b border-white/10">
+          <tr class="text-[10px] font-semibold tracking-widest text-parchment-50/50 uppercase border-b border-gold-300/15">
             <th class="py-3 font-normal">Joueur</th>
             <th class="px-5 py-3 text-right font-normal">Parties Jouées</th>
             <th class="px-5 py-3 text-right font-normal">Winrate</th>
@@ -44,13 +44,13 @@ const isOpen = ref(true)
         </thead>
         <tbody>
           <tr v-for="row in data" :key="row.rank"
-              class="hover:bg-ruby-800/10 transition-colors group">
-            <td class="py-2 text-sm text-white/70">
+              class="hover:bg-gold-300/5 transition-colors group">
+            <td class="py-2 text-sm text-parchment-50/90">
               <span class="block">{{ row.name }}</span>
-              <TitleBadge :title="row.title" subtle class="block text-[11px] leading-tight text-ember-200/50" />
+              <TitleBadge :title="row.title" subtle class="block text-[11px] leading-tight text-gold-200/60" />
             </td>
-            <td class="px-5 py-3 text-right font-mono text-xs text-ember-400/80">{{ row.games }}</td>
-            <td class="px-5 py-3 text-right font-mono text-xs text-ember-400/80">{{ row.winRate }}</td>
+            <td class="px-5 py-3 text-right text-sm tabular-nums text-parchment-50/75">{{ row.games }}</td>
+            <td class="px-5 py-3 text-right text-sm font-bold tabular-nums text-gold-200">{{ row.winRate }}</td>
           </tr>
         </tbody>
       </table>

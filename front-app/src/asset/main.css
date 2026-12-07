@@ -18,8 +18,8 @@ html.scroll-always {
      Chaque variable génère ses utilitaires Tailwind (text-gold-500, bg-night-900/80, border-ink-500…)
      et s'utilise dans le CSS des composants avec var(--color-gold-500).
      Une teinte par famille, paliers de luminosité réguliers : 50/100 = clair → 950 = sombre.
-     Pas de code hexa ailleurs (hors exceptions : dessin des cartes, scène 3D, tuiles de la navbar,
-     couleurs des joueurs, effets de titre). Noir et blanc : black / white de Tailwind, avec opacité. */
+     Pas de code hexa ailleurs (hors exceptions : dessin des cartes, scène 3D,
+     couleurs des joueurs). Noir et blanc : --color-black / --color-white de Tailwind, avec opacité. */
 
   /* Or : accents, titres, liserés */
   --color-gold-100: #f3d88a;
@@ -50,6 +50,7 @@ html.scroll-always {
   --color-ink-700: #4a2c15;
   --color-ink-900: #2b1d0e;
   --color-ink-950: #1b1310;
+  --color-ink-975: #0d0705; /* quasi-noir chaud : fonds des panneaux, voiles */
 
   /* Nuit : fonds sombres, tapis de jeu */
   --color-night-500: #24324a;
@@ -78,6 +79,11 @@ html.scroll-always {
   --color-jade-500: #4fbf73;
   --color-jade-800: #1f5c33;
   --color-jade-950: #17241f;
+
+  /* Pierres d'accent : identité des tuiles de la navbar (avec gold, ember, ruby) */
+  --color-sapphire-500: #3f8fd8;
+  --color-amethyst-500: #9a6ad6;
+  --color-turquoise-500: #2fa38c;
 }
 
 /* Page : thème sombre */
@@ -95,15 +101,15 @@ html.scroll-always {
     display: inline-flex; flex-shrink: 0; flex-wrap: nowrap; align-items: center; justify-content: center; gap: .375rem;
     height: 2.5rem; padding-inline: 1rem;
     border-radius: .25rem;
-    background-color: var(--color-night-700);
-    color: var(--color-mist-50);
+    background-color: var(--color-night-950);
+    color: var(--color-parchment-50);
     font-size: .875rem; font-weight: 600; text-align: center; vertical-align: middle;
     cursor: pointer; user-select: none; touch-action: manipulation;
-    text-shadow: 0 .5px rgb(255 255 255 / .15);
-    box-shadow: inset 0 .5px 0 .5px rgb(255 255 255 / .06), 0 3px 2px -2px rgb(0 0 0 / .3), 0 4px 3px -2px rgb(0 0 0 / .3);
+    text-shadow: 0 .5px color-mix(in srgb, var(--color-white) 15%, transparent);
+    box-shadow: inset 0 .5px 0 .5px color-mix(in srgb, var(--color-white) 6%, transparent), 0 3px 2px -2px color-mix(in srgb, var(--color-black) 30%, transparent), 0 4px 3px -2px color-mix(in srgb, var(--color-black) 30%, transparent);
     transition: color .2s, background-color .2s, border-color .2s, box-shadow .2s;
   }
-  .v-btn:hover { background-color: color-mix(in oklab, var(--color-night-700), #000 12%); }
+  .v-btn:hover { background-color: color-mix(in oklab, var(--color-night-700), var(--color-black) 12%); }
   .v-btn:focus-visible { outline: 2px solid var(--color-gold-500); outline-offset: 2px; }
 
   .v-input {
@@ -128,15 +134,15 @@ html.scroll-always {
    ───────────────────────────────────────────────────────────── */
 @layer components {
   .cst-backdrop {
-    background: rgba(8, 2, 1, 0.6);
+    background: color-mix(in srgb, var(--color-ink-975) 60%, transparent);
     backdrop-filter: blur(6px);
     -webkit-backdrop-filter: blur(6px);
   }
   .cst-panel {
-    background: linear-gradient(180deg, color-mix(in srgb, var(--color-ink-950) 94%, transparent), rgba(24, 8, 4, 0.96));
+    background: linear-gradient(180deg, color-mix(in srgb, var(--color-ink-950) 94%, transparent), color-mix(in srgb, var(--color-ink-975) 96%, transparent));
     border: 1.5px solid color-mix(in srgb, var(--color-gold-300) 75%, transparent);
     border-radius: 0.75rem;
-    box-shadow: 0 18px 50px rgba(0, 0, 0, 0.6), inset 0 1px 0 color-mix(in srgb, var(--color-gold-100) 6%, transparent);
+    box-shadow: 0 18px 50px color-mix(in srgb, var(--color-black) 60%, transparent), inset 0 1px 0 color-mix(in srgb, var(--color-gold-100) 6%, transparent);
     color: var(--color-parchment-50);
   }
   .cst-title {
@@ -148,7 +154,7 @@ html.scroll-always {
     width: 100%;
     border-radius: 0.5rem;
     border: 1.5px solid color-mix(in srgb, var(--color-gold-300) 60%, transparent);
-    background: rgba(0, 0, 0, 0.25);
+    background: color-mix(in srgb, var(--color-black) 25%, transparent);
     padding: 0.65rem 0.9rem;
     font-size: 0.875rem;
     color: var(--color-parchment-50);
@@ -197,12 +203,12 @@ html.scroll-always {
 /* Notifications (vue-toastification) aux couleurs de l'app :
    même panneau sombre et doré, la couleur du type ne marque que le liseré gauche */
 .Vue-Toastification__toast {
-  background: linear-gradient(180deg, color-mix(in srgb, var(--color-ink-950) 96%, transparent), rgba(24, 8, 4, 0.97));
+  background: linear-gradient(180deg, color-mix(in srgb, var(--color-ink-950) 96%, transparent), color-mix(in srgb, var(--color-ink-975) 97%, transparent));
   color: var(--color-parchment-50);
   border: 1.5px solid color-mix(in srgb, var(--color-gold-300) 55%, transparent);
   border-left-width: 5px;
   border-radius: 0.6rem;
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+  box-shadow: 0 12px 32px color-mix(in srgb, var(--color-black) 55%, transparent);
   font-family: inherit;
   backdrop-filter: blur(6px);
 }

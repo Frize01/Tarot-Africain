@@ -36,7 +36,7 @@ withDefaults(defineProps<{ label?: string }>(), { label: 'Chargement…' })
   background:
     repeating-linear-gradient(45deg, color-mix(in srgb, var(--color-gold-500) 10%, transparent) 0 4px, transparent 4px 8px),
     var(--color-ink-950);
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5);
+  box-shadow: 0 6px 18px color-mix(in srgb, var(--color-black) 50%, transparent);
   transform-origin: 50% 110%;
   animation: v-loader-fan 1.6s ease-in-out infinite;
 }

@@ -58,7 +58,7 @@ onMounted(() => {
         <VIcon name="resume-game" class="h-11 w-11 shrink-0" />
         <span class="flex flex-col items-center leading-tight">
           <span class="font-serif text-xl text-gold-500">{{ activeGame.current!.paused ? 'Partie en pause' : 'Partie en cours' }}</span>
-          <span class="mt-1 text-xs font-bold uppercase tracking-[0.15em] text-parchment-200 group-hover:text-white">
+          <span class="mt-1 text-xs font-bold uppercase tracking-[0.15em] text-parchment-200 group-hover:text-mist-50">
             Reprendre
           </span>
         </span>
@@ -108,10 +108,10 @@ onMounted(() => {
         class="relative z-10 flex min-h-[100svh] w-full items-center justify-start px-4 pb-16 sm:px-8 md:px-16 sm:pb-32"
       >
         <div class="hero-block mx-auto flex flex-col items-center sm:mx-0">
-          <h1 class="hero-title font-luckiest text-white text-center sm:text-left">
+          <h1 class="hero-title font-luckiest text-parchment-50 text-center sm:text-left [text-shadow:0_5px_0_var(--color-ink-975),0_10px_30px_var(--color-black)]">
             Cartes sur Table
           </h1>
-          <p class="hero-sub text-white text-center">
+          <p class="hero-sub text-parchment-50 text-center">
             La plateforme de jeu en ligne
           </p>
           <VButton class="hero-cta rounded-lg text-base" @click="router.push(gamePath('tarot_africain'))">
@@ -122,9 +122,9 @@ onMounted(() => {
     </div>
 
     <div class="relative z-30 w-full bg-black">
-      <DungeonSection top-fade bottom-fade vignette lazy>
+      <DungeonSection top-fade bottom-fade left-fade right-fade lazy>
         <div class="relative z-10 px-4 py-24 sm:px-8 md:px-16">
-          <h2 class="font-luckiest mb-12 mt-12 text-center text-4xl text-white sm:text-5xl">
+          <h2 class="font-luckiest mb-12 mt-12 text-center text-4xl text-parchment-50 sm:text-5xl [text-shadow:0_5px_0_var(--color-ink-975),0_10px_30px_var(--color-black)]">
             Nos Jeux
           </h2>
 
@@ -133,7 +133,7 @@ onMounted(() => {
             <template v-if="gamesLoading">
               <div v-for="i in 2" :key="'sk-' + i"
                    class="flex flex-col gap-4 border border-ember-600/30 p-5"
-                   style="background: linear-gradient(135deg, rgba(20,8,4,.85), color-mix(in srgb, var(--color-ink-950) 90%, transparent), rgba(20,8,4,.85));">
+                   style="background: linear-gradient(135deg, color-mix(in srgb, var(--color-ink-975) 85%, transparent), color-mix(in srgb, var(--color-ink-950) 90%, transparent), color-mix(in srgb, var(--color-ink-975) 85%, transparent));">
                 <VSkeleton class="h-4 w-28" />
                 <VSkeleton class="h-7 w-2/3" />
                 <div class="flex gap-2">
@@ -185,7 +185,7 @@ onMounted(() => {
   color: var(--color-gold-500);
   background: color-mix(in srgb, var(--color-ink-950) 92%, transparent);
   border: 1px solid color-mix(in srgb, var(--color-gold-500) 18%, transparent);
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  box-shadow: 0 10px 30px color-mix(in srgb, var(--color-black) 55%, transparent), inset 0 1px 0 color-mix(in srgb, var(--color-white) 4%, transparent);
   backdrop-filter: blur(6px);
 }
 /* Pointe de la bulle, vers la plaque du joueur */

@@ -58,7 +58,7 @@ const previewList = computed(() => {
 
       <!-- détail du blason sélectionné, toujours visible en bas -->
       <template #footer>
-        <AchievementDetail class="border-t border-white/10 px-4 py-3 sm:px-6" :achievement="selected" />
+        <AchievementDetail class="border-t border-mist-50/10 px-4 py-3 sm:px-6" :achievement="selected" />
       </template>
     </AccountDialog>
   </section>

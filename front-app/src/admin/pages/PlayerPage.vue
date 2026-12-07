@@ -58,7 +58,7 @@ const earnedCount = computed(() => shields.value.filter((a) => a.earnedAt).lengt
 </script>
 
 <template>
-  <RouterLink :to="{ name: 'admin-players' }" class="mb-4 inline-block text-xs font-bold uppercase tracking-wider text-mist-400 hover:text-white"><VIcon name="chevron-left" /> Joueurs</RouterLink>
+  <RouterLink :to="{ name: 'admin-players' }" class="mb-4 inline-block text-xs font-bold uppercase tracking-wider text-mist-400 hover:text-mist-50"><VIcon name="chevron-left" /> Joueurs</RouterLink>
 
   <p v-if="failed" class="py-10 text-center" :class="ui.muted">Joueur introuvable.</p>
   <p v-else-if="!data" class="py-10 text-center" :class="ui.muted">Chargement…</p>
@@ -98,7 +98,7 @@ const earnedCount = computed(() => shields.value.filter((a) => a.earnedAt).lengt
       <section :class="ui.card" aria-label="Titres">
         <h2 :class="ui.label">Titres <span class="tabular-nums text-mist-400">({{ data.titles.filter((t) => t.earnedAt).length }} / {{ data.titles.length }})</span></h2>
         <ul>
-          <li v-for="t in data.titles" :key="t.id" class="flex items-center gap-2 border-b border-white/5 py-2 last:border-0">
+          <li v-for="t in data.titles" :key="t.id" class="flex items-center gap-2 border-b border-mist-50/5 py-2 last:border-0">
             <span class="min-w-0 flex-1">
               <RouterLink :to="{ name: 'admin-title', params: { id: t.id } }" class="block truncate text-sm hover:text-ember-200" :class="t.earnedAt ? '' : 'text-mist-600'">
                 {{ t.label }}<span v-if="data.activeTitleId === t.id" class="ml-1 text-[10px] text-ember-200"><VIcon name="star" /> affiché</span>
@@ -131,7 +131,7 @@ const earnedCount = computed(() => shields.value.filter((a) => a.earnedAt).lengt
       <h2 :class="ui.label">Dernières parties</h2>
       <p v-if="!data.recentGames.length" :class="ui.muted">Aucune partie terminée.</p>
       <ul v-else>
-        <li v-for="(g, i) in data.recentGames" :key="i" class="flex items-center gap-3 border-b border-white/5 py-2 text-sm last:border-0">
+        <li v-for="(g, i) in data.recentGames" :key="i" class="flex items-center gap-3 border-b border-mist-50/5 py-2 text-sm last:border-0">
           <span class="w-5 text-center font-bold" :class="g.won ? 'text-jade-300' : 'text-ruby-300'">{{ g.won ? 'V' : 'D' }}</span>
           <span class="min-w-0 flex-1 truncate">{{ g.game }}</span>
           <span class="tabular-nums" :class="ui.muted">{{ g.rank }}{{ g.rank === 1 ? 'er' : 'e' }} / {{ g.players }}</span>

@@ -85,7 +85,7 @@ const hasTitle = (id: number) => holders.value.some((h) => h.id === id)
 </script>
 
 <template>
-  <RouterLink :to="{ name: 'admin-titles' }" class="mb-4 inline-block text-xs font-bold uppercase tracking-wider text-mist-400 hover:text-white"><VIcon name="chevron-left" /> Tous les titres</RouterLink>
+  <RouterLink :to="{ name: 'admin-titles' }" class="mb-4 inline-block text-xs font-bold uppercase tracking-wider text-mist-400 hover:text-mist-50"><VIcon name="chevron-left" /> Tous les titres</RouterLink>
 
   <p v-if="failed" class="py-10 text-center" :class="ui.muted">Titre introuvable.</p>
   <p v-else-if="!title" class="py-10 text-center" :class="ui.muted">Chargement…</p>
@@ -95,7 +95,7 @@ const hasTitle = (id: number) => holders.value.some((h) => h.id === id)
       <template v-if="!editing">
         <p class="flex flex-wrap items-center gap-2">
           <span class="text-xl font-bold text-parchment-100">{{ title.label }}</span>
-          <span v-if="title.hidden" :class="ui.tag" class="bg-white/10 text-mist-300">Secret</span>
+          <span v-if="title.hidden" :class="ui.tag" class="bg-mist-50/10 text-mist-300">Secret</span>
           <span v-if="title.effect" :class="ui.tag" class="bg-gold-500/20 text-ember-200">Effet : {{ labelOf(title.effect) }}</span>
         </p>
         <p class="mt-1" :class="ui.muted">{{ sourceText(title) }}</p>

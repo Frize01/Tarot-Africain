@@ -155,7 +155,7 @@ const duration = computed(() => {
 .sum-awards { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px; }
 .award {
   display: flex; gap: 8px; align-items: flex-start; padding: 7px 9px; border-radius: 10px;
-  background: rgba(0, 0, 0, 0.22); border: 1px solid color-mix(in srgb, var(--color-gold-500) 25%, transparent);
+  background: color-mix(in srgb, var(--color-black) 22%, transparent); border: 1px solid color-mix(in srgb, var(--color-gold-500) 25%, transparent);
 }
 .award.mine { border-color: color-mix(in srgb, var(--color-gold-200) 75%, transparent); background: color-mix(in srgb, var(--color-gold-200) 8%, transparent); }
 .award-icon { font-size: 18px; line-height: 1.2; }

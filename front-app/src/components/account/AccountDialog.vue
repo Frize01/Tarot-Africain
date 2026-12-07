@@ -40,7 +40,7 @@ const stack: string[] = []
   <Teleport to="body">
     <Transition name="acc-dialog">
       <div
-        v-if="open" class="fixed inset-0 z-50 flex items-end justify-center bg-black/70 p-0 backdrop-blur-sm sm:items-center sm:p-6"
+        v-if="open" class="fixed inset-0 z-50 flex items-end justify-center bg-night-950/70 p-0 backdrop-blur-sm sm:items-center sm:p-6"
         @click.self="emit('close')"
       >
         <div
@@ -53,14 +53,14 @@ const stack: string[] = []
                 <slot name="title" />
               </h2>
               <button
-                type="button" class="grid h-9 w-9 shrink-0 place-items-center rounded-full text-mist-400 transition hover:bg-white/10 hover:text-white"
+                type="button" class="grid h-9 w-9 shrink-0 place-items-center rounded-full text-mist-400 transition hover:bg-mist-50/10 hover:text-mist-50"
                 aria-label="Fermer" @click="emit('close')"
               >
                 <VIcon name="close" class="h-5 w-5" stroke-width="2.2" />
               </button>
             </div>
 
-            <div class="min-h-0 flex-1 overflow-y-auto border-t border-white/10 px-4 py-5 sm:px-6">
+            <div class="min-h-0 flex-1 overflow-y-auto border-t border-mist-50/10 px-4 py-5 sm:px-6">
               <slot />
             </div>
 

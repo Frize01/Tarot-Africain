@@ -51,7 +51,7 @@ const heading = computed(() =>
       </nav>
 
       <!-- ═════════ La table ═════════ -->
-      <div class="wood relative z-10 rounded-[28px] p-2.5 shadow-[0_30px_60px_-20px_rgba(0,0,0,0.85)] sm:p-3">
+      <div class="wood relative z-10 rounded-[28px] p-2.5 shadow-[0_30px_60px_-20px_color-mix(in_srgb,_var(--color-black)_85%,_transparent)] sm:p-3">
         <!-- Emblème posé sur le coin de la table, comme un jeton -->
         <RouterLink
           to="/"
@@ -63,7 +63,7 @@ const heading = computed(() =>
 
         <div class="felt rounded-[20px] px-3 pb-5 pt-10 sm:px-7 sm:pb-7 sm:pt-12">
           <div class="mb-5 text-center">
-            <h1 :class="display" class="flex items-center justify-center gap-3 text-3xl text-parchment-100 [text-shadow:0_3px_0_rgba(0,0,0,0.4)] sm:text-4xl">
+            <h1 :class="display" class="flex items-center justify-center gap-3 text-3xl text-parchment-100 [text-shadow:0_3px_0_color-mix(in srgb, var(--color-black) 40%, transparent)] sm:text-4xl">
               <VIcon name="suit-spade" class="text-base" color="var(--color-gold-500)" />
               {{ heading.title }}
               <VIcon name="suit-club" class="text-base" color="var(--color-gold-500)" />
@@ -97,20 +97,20 @@ const heading = computed(() =>
 /* Cadre de table en bois (veinage en dégradés répétés) */
 .wood {
   background:
-    repeating-linear-gradient(92deg, rgba(0, 0, 0, 0.12) 0 2px, transparent 2px 9px),
+    repeating-linear-gradient(92deg, color-mix(in srgb, var(--color-black) 12%, transparent) 0 2px, transparent 2px 9px),
     repeating-linear-gradient(88deg, color-mix(in srgb, var(--color-gold-100) 6%, transparent) 0 1px, transparent 1px 13px),
     linear-gradient(180deg, var(--color-ink-600), var(--color-ink-700));
-  box-shadow: inset 0 2px 0 color-mix(in srgb, var(--color-gold-100) 25%, transparent), inset 0 -3px 0 rgba(0, 0, 0, 0.4);
+  box-shadow: inset 0 2px 0 color-mix(in srgb, var(--color-gold-100) 25%, transparent), inset 0 -3px 0 color-mix(in srgb, var(--color-black) 40%, transparent);
 }
 
 /* Tapis de jeu bleu nuit, avec le reflet orangé du ciel */
 .felt {
   background:
     radial-gradient(ellipse 80% 50% at 50% 0%, color-mix(in srgb, var(--color-ember-300) 14%, transparent), transparent 70%),
-    radial-gradient(ellipse at 50% 120%, rgba(0, 0, 0, 0.45), transparent 60%),
+    radial-gradient(ellipse at 50% 120%, color-mix(in srgb, var(--color-black) 45%, transparent), transparent 60%),
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.07'/%3E%3C/svg%3E"),
     var(--color-night-900);
-  box-shadow: inset 0 0 50px rgba(0, 0, 0, 0.6);
+  box-shadow: inset 0 0 50px color-mix(in srgb, var(--color-black) 60%, transparent);
 }
 
 /* ---------- Marque-pages : rectangles dont le bas est caché derrière la table ---------- */
@@ -123,7 +123,7 @@ const heading = computed(() =>
   font-size: 11px; font-weight: 900; letter-spacing: 0.08em; text-transform: uppercase;
   transform: translateY(10px);
   transition: transform 0.3s ease, color 0.2s, filter 0.2s;
-  filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.5));
+  filter: drop-shadow(0 4px 6px color-mix(in srgb, var(--color-black) 50%, transparent));
   cursor: pointer;
 }
 /* couture du ruban */
@@ -132,7 +132,7 @@ const heading = computed(() =>
   border: 1px dashed color-mix(in srgb, var(--color-mist-400) 35%, transparent); border-bottom: none;
   pointer-events: none;
 }
-.bookmark:hover { transform: translateY(4px); color: #fff; }
+.bookmark:hover { transform: translateY(4px); color: var(--color-white); }
 .bookmark:focus-visible { outline: 2px solid var(--color-ember-300); outline-offset: 2px; }
 .bookmark.is-active {
   transform: translateY(-4px);

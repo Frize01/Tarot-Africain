@@ -13,13 +13,13 @@ import VIcon from '@/components/VIcon.vue'
 <template>
 
 
-  <main class="relative min-h-screen text-white">
+  <main class="relative min-h-screen text-mist-50">
     <div class="mx-auto max-w-xl px-3 pb-20 pt-28 sm:px-6 sm:pt-32">
       <!-- La table : cadre bois + tapis -->
-      <div class="acc-wood rounded-[28px] p-2.5 shadow-[0_30px_60px_-20px_rgba(0,0,0,0.8)] sm:p-3">
+      <div class="acc-wood rounded-[28px] p-2.5 shadow-[0_30px_60px_-20px_color-mix(in_srgb,_var(--color-black)_80%,_transparent)] sm:p-3">
         <div class="acc-felt rounded-[20px] px-4 pb-6 pt-7 sm:px-7 sm:pb-8 sm:pt-9">
           <div class="mb-6 text-center">
-            <h1 class="font-display flex items-center justify-center gap-3 text-3xl text-parchment-100 [text-shadow:0_3px_0_rgba(0,0,0,0.4)] sm:text-4xl">
+            <h1 class="font-display flex items-center justify-center gap-3 text-3xl text-parchment-100 [text-shadow:0_3px_0_color-mix(in srgb, var(--color-black) 40%, transparent)] sm:text-4xl">
               <VIcon name="suit-spade" class="text-base" color="var(--color-gold-500)" />
               Paramètres
               <VIcon name="suit-club" class="text-base" color="var(--color-gold-500)" />

@@ -629,7 +629,7 @@ onBeforeUnmount(() => {
 .canvas :deep(canvas) { display: block; width: 100%; height: 100%; }
 .vignette {
   position: absolute; inset: 0; pointer-events: none;
-  background: radial-gradient(ellipse at 50% 55%, transparent 45%, rgba(0, 0, 0, .7) 100%);
+  background: radial-gradient(ellipse at 50% 55%, transparent 45%, color-mix(in srgb, var(--color-black) 70%, transparent) 100%);
 }
 
 /* Plaque nominative inspirée du D6 nameplate de Secret Table */
@@ -651,7 +651,7 @@ onBeforeUnmount(() => {
 .seat.out { opacity: .45; filter: grayscale(1); }
 .dot {
   width: 22px; height: 22px; border-radius: 50%;
-  display: grid; place-items: center; font-size: 10px; font-weight: 700; color: #fff;
+  display: grid; place-items: center; font-size: 10px; font-weight: 700; color: var(--color-white);
 }
 .name { font-weight: 600; }
 .plate.away { border-color: var(--color-mist-500); border-style: dashed; }

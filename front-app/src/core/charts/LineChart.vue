@@ -292,13 +292,13 @@ svg { display: block; width: 100%; height: auto; touch-action: pan-y; overflow: 
 
 .head circle { stroke: var(--color-ink-900); stroke-width: 2; }
 .head.hl circle { stroke: var(--color-gold-200); stroke-width: 2.5; }
-.head text { fill: #fff; font-size: 8.5px; font-weight: 800; letter-spacing: -0.02em; pointer-events: none; }
+.head text { fill: var(--color-white); font-size: 8.5px; font-weight: 800; letter-spacing: -0.02em; pointer-events: none; }
 .head.out { opacity: 0.45; }
 
 .lc-tip {
   position: absolute; top: 4px; transform: translateX(10px);
   min-width: 120px; padding: 6px 9px; border-radius: 8px; pointer-events: none;
-  background: rgba(20, 10, 4, 0.94); border: 1px solid color-mix(in srgb, var(--color-gold-500) 60%, transparent);
+  background: color-mix(in srgb, var(--color-ink-975) 94%, transparent); border: 1px solid color-mix(in srgb, var(--color-gold-500) 60%, transparent);
   font-size: 12px; text-align: left; white-space: nowrap; z-index: 1;
 }
 .lc-tip.flip { transform: translateX(calc(-100% - 10px)); }
@@ -311,7 +311,7 @@ svg { display: block; width: 100%; height: auto; touch-action: pan-y; overflow: 
 .lc-replay {
   position: absolute; top: -2px; right: 0;
   padding: 2px 8px; border-radius: 999px; cursor: pointer;
-  background: rgba(0, 0, 0, 0.3); border: 1px solid color-mix(in srgb, var(--color-gold-500) 45%, transparent);
+  background: color-mix(in srgb, var(--color-black) 30%, transparent); border: 1px solid color-mix(in srgb, var(--color-gold-500) 45%, transparent);
   color: var(--color-gold-300); font: inherit; font-size: 11px;
 }
 .lc-replay:hover { color: var(--color-gold-200); border-color: var(--color-gold-500); }

@@ -83,7 +83,7 @@ const ink = '!bg-ink-500/15'
         <ol v-if="overview?.form.length" class="flex flex-wrap gap-1.5" aria-label="Dernières parties, de la plus ancienne à la plus récente">
           <li
             v-for="(f, i) in overview.form" :key="i"
-            class="acc-seal grid h-8 w-8 place-items-center text-xs font-black text-white/90"
+            class="acc-seal grid h-8 w-8 place-items-center text-xs font-black text-mist-50/90"
             :class="f.won ? 'acc-seal-green' : 'acc-seal-red'"
             :title="`${f.game} · ${f.won ? 'Victoire' : 'Défaite'} · ${ordinal(f.rank)} / ${f.players}`"
           >{{ f.won ? 'V' : 'D' }}</li>

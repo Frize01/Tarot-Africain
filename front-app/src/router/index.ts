@@ -48,7 +48,7 @@ const router = createRouter({
       props: true,
       beforeEnter: requireKnownGame,
       // transition spéciale : seulement en entrant dans un jeu (pas en revenant de son salon, cf. useRouteTransition)
-      meta: { navbar: true, transition: true, transitionType: 'split', transitionColor: '#130303' }
+      meta: { navbar: true, transition: true, transitionType: 'split', transitionColor: 'var(--color-ink-975)' }
     },
     {
       path: '/jeux/:slug/salon/:code',

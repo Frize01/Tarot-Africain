@@ -9,7 +9,7 @@ import VIcon from '@/components/VIcon.vue'
 /* Styles (univers « Cartes sur Table ») */
 const inkLabel = 'mb-1 block text-[11px] font-bold uppercase tracking-[0.18em] text-ink-500'
 const inkInput = 'w-full border-0 border-b-2 border-dashed border-gold-700 bg-transparent px-1 py-2 text-base font-semibold text-ink-900 placeholder-gold-700 outline-none transition focus:border-solid focus:border-ink-600'
-const btnGold = 'rounded-xl border-b-4 border-ink-500 bg-ember-300 px-6 py-3 text-sm font-black uppercase tracking-wider text-ink-900 shadow-[0_6px_14px_-4px_rgba(0,0,0,0.6)] transition hover:brightness-110 active:translate-y-[3px] active:border-b disabled:pointer-events-none disabled:opacity-40'
+const btnGold = 'rounded-xl border-b-4 border-ink-500 bg-ember-300 px-6 py-3 text-sm font-black uppercase tracking-wider text-ink-900 shadow-[0_6px_14px_-4px_color-mix(in_srgb,_var(--color-black)_60%,_transparent)] transition hover:brightness-110 active:translate-y-[3px] active:border-b disabled:pointer-events-none disabled:opacity-40'
 const inkError = 'flex items-center gap-2.5 rounded-md border border-ruby-800/25 bg-ruby-800/10 px-3 py-2 text-sm font-semibold text-ruby-800'
 
 const { loginUser } = useAuth()
@@ -121,10 +121,10 @@ async function handleRegister() {
   place-items: center;
   height: 2.75rem;
   border-radius: 0.75rem;
-  border-bottom: 4px solid rgba(0, 0, 0, 0.7);
+  border-bottom: 4px solid color-mix(in srgb, var(--color-black) 70%, transparent);
   background: var(--color-night-700);
-  color: #fff;
-  box-shadow: 0 6px 14px -4px rgba(0, 0, 0, 0.5);
+  color: var(--color-white);
+  box-shadow: 0 6px 14px -4px color-mix(in srgb, var(--color-black) 50%, transparent);
   transition: background-color 0.15s, transform 0.1s;
 }
 .btn-social:hover { background: var(--color-night-500); }
@@ -134,6 +134,6 @@ async function handleRegister() {
 .seal-red {
   border-radius: 46% 54% 50% 50% / 52% 48% 52% 48%;
   background: radial-gradient(circle at 35% 30%, var(--color-ruby-600), var(--color-ruby-800) 70%);
-  box-shadow: inset 0 -2px 0 rgba(0, 0, 0, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+  box-shadow: inset 0 -2px 0 color-mix(in srgb, var(--color-black) 25%, transparent), inset 0 1px 0 color-mix(in srgb, var(--color-white) 25%, transparent);
 }
 </style>

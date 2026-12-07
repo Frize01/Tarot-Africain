@@ -4,7 +4,7 @@ const year = new Date().getFullYear()
 </script>
 
 <template>
-  <footer class="grid w-full place-items-center gap-y-10 bg-black/90 p-6 text-center text-sm">
+  <footer class="grid w-full place-items-center gap-y-10 bg-night-950/90 p-6 text-center text-sm">
     <nav class="grid grid-flow-col gap-4">
       <!-- <RouterLink to="/" class="cursor-pointer hover:underline">Accueil</RouterLink> -->
       <!-- <RouterLink to="/rules" class="cursor-pointer hover:underline">Information</RouterLink> -->

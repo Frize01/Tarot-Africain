@@ -52,11 +52,11 @@ const is = {
         class="emblem group relative z-10 block aspect-square h-[76px] shrink-0 rounded-lg p-[3px] sm:h-[86px]"
         :aria-label="isMember ? 'Mon compte' : 'Se connecter'"
       >
-        <span v-if="isLoggedIn" class="block h-full w-full overflow-hidden rounded-[6px] border border-gold-700 bg-[radial-gradient(circle_at_50%_35%,var(--color-night-500),#111924_75%)]">
+        <span v-if="isLoggedIn" class="block h-full w-full overflow-hidden rounded-[6px] border border-gold-700 bg-[radial-gradient(circle_at_50%_35%,var(--color-night-500),var(--color-night-950)_75%)]">
           <img :src="avatar" alt="" class="h-full w-full object-cover" />
         </span>
         <!-- visiteur non connecté : « ? » blanc, typo du titre « Cartes sur Table », sur fond bleu nuit -->
-        <span v-else class="font-luckiest grid h-full w-full place-items-center rounded-[6px] bg-black/90 pt-[0.12em] text-[44px] leading-none text-white sm:text-[50px]" aria-hidden="true">?</span>
+        <span v-else class="font-luckiest grid h-full w-full place-items-center rounded-[6px] bg-night-950/90 pt-[0.12em] text-[44px] leading-none text-mist-50 sm:text-[50px]" aria-hidden="true">?</span>
       </RouterLink>
 
       <div class="flex min-w-0 flex-col justify-between">
@@ -64,7 +64,7 @@ const is = {
         <p class="acc-bg name-bar flex h-[30px] min-w-0 items-center gap-1.5 px-2.5 text-[15px] sm:h-[32px] sm:text-base">
           <template v-if="isLoggedIn">
             <span class="font-display truncate text-parchment-100">{{ user?.firstname }}</span>
-            <span v-if="isGuest" class="shrink-0 rounded bg-black/30 px-1.5 text-[10px] font-bold uppercase tracking-wide text-ember-200">Invité</span>
+            <span v-if="isGuest" class="shrink-0 rounded bg-night-950/30 px-1.5 text-[10px] font-bold uppercase tracking-wide text-ember-200">Invité</span>
             <TitleBadge v-else :title="rewards.activeTitle" subtle class="hidden truncate text-[11px] text-ember-200/80 sm:inline" />
           </template>
           <span v-else class="font-display text-parchment-100">Bienvenue</span>
@@ -98,10 +98,13 @@ const is = {
 <style scoped>
 
 .acc-bg {
-  background: rgba(0, 0, 0, 0.9);
+  background: var(--color-night-950);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-gold-700) 45%, transparent);
 }
 /* Tuiles : taille et inclinaison communes (NavTile les lit), pour que la barre du nom s'aligne dessus */
 .nav-plate {
+  /* ombre portée de toute la plaque : elle se détache du décor, clair ou sombre */
+  filter: drop-shadow(0 6px 12px color-mix(in srgb, var(--color-black) 70%, transparent));
   --nav-tile: 40px;
   --nav-skew: 15deg;
   --nav-gap: 2px;
@@ -119,7 +122,7 @@ const is = {
 /* Liseré doré de l'emblème + ombre de carte posée */
 .emblem {
   background: linear-gradient(145deg, var(--color-gold-100), var(--color-gold-700) 45%, var(--color-ink-600));
-  box-shadow: 0 10px 18px -8px rgba(0, 0, 0, 0.85), 0 0 0 1px rgba(0, 0, 0, 0.4);
+  box-shadow: 0 10px 18px -8px color-mix(in srgb, var(--color-black) 85%, transparent), 0 0 0 1px color-mix(in srgb, var(--color-black) 40%, transparent);
 }
 .emblem:focus-visible {
   outline: 2px solid var(--color-gold-200);
