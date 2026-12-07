@@ -29,6 +29,9 @@ class TarotAfricainEngine implements GameEngine
      */
     public const DEAL_TIMEOUT_SECONDS = 8;
 
+    /** Écart compté pour un joueur éliminé par abandon : il perd tout départage. */
+    private const ABANDON_MISS = 99;
+
     public function __construct(
         private readonly GameStateStore $store,
         private readonly GameLock $lock,
@@ -644,9 +647,10 @@ class TarotAfricainEngine implements GameEngine
         $results = collect($players)->map(function ($p) use (&$state, &$played) {
             $announced  = $state['announcements'][$p['id']] ?? 0;
             $won        = $state['tricksWon'][$p['id']] ?? 0;
-            $lost       = abs($announced - $won);
             $before     = $state['lives'][$p['id']] ?? 0;
-            $remaining  = max(0, $before - $lost);
+            // on ne perd pas plus de vies qu'il n'en reste (sinon stats « vies perdues » faussées)
+            $lost       = min($before, abs($announced - $won));
+            $remaining  = $before - $lost;
             // abandon pendant la manche : éliminé à la fin de celle-ci (l'IA l'a terminée à sa place)
             if (!empty($state['abandoned'][$p['id']]) && $remaining > 0) {
                 $lost      = $before;
@@ -661,9 +665,12 @@ class TarotAfricainEngine implements GameEngine
                     'abandoned' => !empty($state['abandoned'][$p['id']]),
                 ];
             }
-            // manche d'élimination : départage les éliminés au classement final
+            // manche d'élimination et écart à l'annonce : départagent les éliminés au classement final
             if ($before > 0 && $remaining === 0) {
                 $state['eliminatedRound'][$p['id']] = $state['round'];
+                $state['eliminationMiss'][$p['id']] = !empty($state['abandoned'][$p['id']])
+                    ? self::ABANDON_MISS
+                    : abs($announced - $won);
             }
 
             return [
@@ -740,8 +747,10 @@ class TarotAfricainEngine implements GameEngine
 
     /**
      * Classement final : les joueurs encore en vie d'abord (le plus de vies), puis les éliminés,
-     * du dernier éliminé au premier ; éliminés à la même manche = ex aequo.
-     * Gagnants : les joueurs en vie classés 1ers (plusieurs en cas d'égalité, ex. partie arrêtée).
+     * du dernier éliminé au premier ; éliminés à la même manche : le plus petit écart à son
+     * annonce passe devant (abandon = dernier), égalité = ex aequo.
+     * Gagnants : les joueurs en vie classés 1ers (plusieurs en cas d'égalité, ex. partie arrêtée) ;
+     * si les derniers en vie sont éliminés à la même manche, les 1ers de ce départage.
      * Score = vies restantes.
      */
     private function finalRankings(array $state, array $players): array
@@ -749,14 +758,18 @@ class TarotAfricainEngine implements GameEngine
         $keys = [];
         foreach ($players as $p) {
             $lives = $state['lives'][$p['id']] ?? 0;
-            $keys[$p['id']] = $lives > 0 ? [1, $lives] : [0, $state['eliminatedRound'][$p['id']] ?? 0];
+            // clés de même longueur : PHP compare d'abord la taille des tableaux
+            $keys[$p['id']] = $lives > 0
+                ? [1, $lives, 0]
+                : [0, $state['eliminatedRound'][$p['id']] ?? 0, -($state['eliminationMiss'][$p['id']] ?? self::ABANDON_MISS)];
         }
-        $ranks = GameResults::ranks($keys);
+        $ranks    = GameResults::ranks($keys);
+        $anyAlive = collect($players)->contains(fn ($p) => ($state['lives'][$p['id']] ?? 0) > 0);
 
         return array_map(fn ($p) => [
             'userId'   => $p['id'],
             'rank'     => $ranks[$p['id']],
-            'isWinner' => ($state['lives'][$p['id']] ?? 0) > 0 && $ranks[$p['id']] === 1,
+            'isWinner' => $ranks[$p['id']] === 1 && (!$anyAlive || ($state['lives'][$p['id']] ?? 0) > 0),
             'score'    => $state['lives'][$p['id']] ?? 0,
         ], $players);
     }
