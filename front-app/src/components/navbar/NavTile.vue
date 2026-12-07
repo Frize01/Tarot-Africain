@@ -29,7 +29,7 @@ defineEmits<{ click: [] }>()
     class="nav-tile group relative grid h-8 w-8 place-items-center rounded-md border transition sm:h-9 sm:w-9"
     :class="[
       active ? 'is-active border-gold-200 text-ink-900' : 'border-gold-700/70 text-parchment-100 hover:border-gold-200 hover:text-white',
-      danger ? 'hover:!text-rose-200' : '',
+      danger ? 'hover:!text-ruby-300' : '',
     ]"
     :aria-label="label" :aria-current="active ? 'page' : undefined"
     @click="!to && $emit('click')"

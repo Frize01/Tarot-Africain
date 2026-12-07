@@ -83,10 +83,10 @@
           </h3>
 
           <div class="flex items-center gap-2 opacity-70">
-            <div class="h-px flex-1 bg-orange-800" />
+            <div class="h-px flex-1 bg-ruby-800" />
             <!-- <span class="text-xs text-ember-400">✦</span> -->
              <span class="text-xs text-ember-400">ᛟ</span>
-            <div class="h-px flex-1 bg-orange-800" />
+            <div class="h-px flex-1 bg-ruby-800" />
           </div>
 
           <p v-if="description" class="line-clamp-3 text-l italictext-orange-200">

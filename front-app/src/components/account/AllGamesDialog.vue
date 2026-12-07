@@ -95,7 +95,7 @@ const pager = 'rounded-md px-2 py-1 text-xs font-bold uppercase tracking-wider t
           <GameRow :game="g" @open="emit('open-summary', $event)" />
         </li>
       </ul>
-      <p v-else-if="failed" class="py-8 text-center text-sm text-[#8a2f22]">Impossible de charger l'historique.</p>
+      <p v-else-if="failed" class="py-8 text-center text-sm text-ruby-800">Impossible de charger l'historique.</p>
       <p v-else-if="history" class="py-8 text-center text-sm text-ink-500">
         {{ noFilter ? 'Aucune partie terminée pour l’instant.' : 'Aucune partie ne correspond à ces filtres.' }}
       </p>

@@ -117,7 +117,7 @@ const duration = computed(() => {
             <tr>
               <th scope="col">#</th>
               <th scope="col" class="l">Joueur</th>
-              <th scope="col" title="Vies restantes"><VIcon name="heart" class="inline-block" color="#ff4d5e" title="Vies restantes" /></th>
+              <th scope="col" title="Vies restantes"><VIcon name="heart" class="inline-block" color="var(--color-ruby-500)" title="Vies restantes" /></th>
               <th scope="col" title="Manches terminées sans perdre de vie">Parfaites</th>
               <th scope="col" title="Plis remportés">Plis</th>
               <th scope="col" title="Vies perdues en une seule manche (pire manche)">Pire</th>

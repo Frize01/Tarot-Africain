@@ -41,7 +41,7 @@ const NONE = { id: null, label: 'Sans titre', earned: true, hint: null }
   <div ref="root" class="relative">
     <button
       type="button"
-      class="inline-flex items-center gap-1 text-sm text-ink-500 underline-offset-4 transition hover:text-[#8a2f22] hover:underline"
+      class="inline-flex items-center gap-1 text-sm text-ink-500 underline-offset-4 transition hover:text-ruby-800 hover:underline"
       :aria-expanded="open" aria-haspopup="true" aria-controls="title-picker" title="Choisir mon titre"
       @click="open = !open"
     >

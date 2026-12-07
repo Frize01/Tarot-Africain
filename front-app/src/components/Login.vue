@@ -10,7 +10,7 @@ import VIcon from '@/components/VIcon.vue'
 const inkLabel = 'mb-1 block text-[11px] font-bold uppercase tracking-[0.18em] text-ink-500'
 const inkInput = 'w-full border-0 border-b-2 border-dashed border-gold-700 bg-transparent px-1 py-2 text-base font-semibold text-ink-900 placeholder-gold-700 outline-none transition focus:border-solid focus:border-ink-600'
 const btnGold = 'rounded-xl border-b-4 border-ink-500 bg-ember-300 px-6 py-3 text-sm font-black uppercase tracking-wider text-ink-900 shadow-[0_6px_14px_-4px_rgba(0,0,0,0.6)] transition hover:brightness-110 active:translate-y-[3px] active:border-b disabled:pointer-events-none disabled:opacity-40'
-const inkError = 'flex items-center gap-2.5 rounded-md border border-[#8a2f22]/25 bg-[#8a2f22]/10 px-3 py-2 text-sm font-semibold text-[#8a2f22]'
+const inkError = 'flex items-center gap-2.5 rounded-md border border-ruby-800/25 bg-ruby-800/10 px-3 py-2 text-sm font-semibold text-ruby-800'
 
 const { loginUser } = useAuth()
 
@@ -65,7 +65,7 @@ async function handleLogin() {
         <input v-model="rememberMe" type="checkbox" class="ink-check" />
         Se souvenir de moi
       </label>
-      <a class="cursor-pointer font-semibold text-ink-500 underline-offset-4 hover:text-[#8a2f22] hover:underline">
+      <a class="cursor-pointer font-semibold text-ink-500 underline-offset-4 hover:text-ruby-800 hover:underline">
         Mot de passe oublié ?
       </a>
     </div>
@@ -122,7 +122,7 @@ async function handleLogin() {
 /* Petit sceau de cire rouge devant les erreurs */
 .seal-red {
   border-radius: 46% 54% 50% 50% / 52% 48% 52% 48%;
-  background: radial-gradient(circle at 35% 30%, #c4483c, #7d1f1a 70%);
+  background: radial-gradient(circle at 35% 30%, var(--color-ruby-600), var(--color-ruby-800) 70%);
   box-shadow: inset 0 -2px 0 rgba(0, 0, 0, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.25);
 }
 

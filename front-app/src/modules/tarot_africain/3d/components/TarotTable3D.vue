@@ -661,7 +661,7 @@ onBeforeUnmount(() => {
   background: var(--color-mist-700); color: var(--color-mist-300); font-size: 9px; font-weight: 800; letter-spacing: .5px;
   vertical-align: middle;
 }
-.lives { color: #ff8a8a; font-weight: 700; }
+.lives { color: var(--color-ruby-300); font-weight: 700; }
 .dealer {
   width: 16px; height: 16px; border-radius: 50%;
   background: var(--color-gold-300); color: #1b1f1e; font-size: 10px; font-weight: 800;

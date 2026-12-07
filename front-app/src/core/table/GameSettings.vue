@@ -308,13 +308,13 @@ function propose(type: 'stop' | 'ai', target?: string) {
 .gs-btn:hover { background: color-mix(in srgb, var(--color-gold-500) 15%, transparent); }
 .gs-btn.wide { width: 100%; padding: 10px; }
 .gs-btn.primary { background: linear-gradient(180deg, var(--color-gold-100), var(--color-gold-500)); color: var(--color-ink-900); border-color: transparent; }
-.gs-btn.danger { background: #a8382c; color: #fff; border-color: transparent; }
-.gs-btn.danger-ghost { border-color: rgba(220, 110, 95, .55); color: #f0a898; }
-.gs-btn.danger-ghost:hover { background: rgba(200, 60, 60, .15); }
+.gs-btn.danger { background: var(--color-ruby-800); color: #fff; border-color: transparent; }
+.gs-btn.danger-ghost { border-color: color-mix(in srgb, var(--color-ruby-500) 55%, transparent); color: var(--color-ruby-300); }
+.gs-btn.danger-ghost:hover { background: color-mix(in srgb, var(--color-ruby-600) 15%, transparent); }
 .gs-btn:disabled { opacity: .5; cursor: not-allowed; }
 .gs-btn.wide { display: flex; flex-direction: column; align-items: center; gap: 1px; }
 .gs-btn small { font-size: 11px; font-weight: 500; color: var(--gs-muted); }
-.gs-btn.danger-ghost small { color: rgba(240, 168, 152, .75); }
+.gs-btn.danger-ghost small { color: color-mix(in srgb, var(--color-ruby-300) 75%, transparent); }
 .gs-mini {
   flex-shrink: 0; padding: 3px 8px; border-radius: 8px;
   border: 1px solid color-mix(in srgb, var(--color-gold-500) 50%, transparent); background: rgba(0, 0, 0, .25);
@@ -342,12 +342,12 @@ function propose(type: 'stop' | 'ai', target?: string) {
 .gs-tag { flex-shrink: 0; padding: 1px 6px; border-radius: 4px; font-size: 10px; font-weight: 700; text-transform: uppercase; background: rgba(255, 255, 255, .15); }
 .gs-tag.gold { background: color-mix(in srgb, var(--color-gold-500) 30%, transparent); color: var(--gs-gold-soft); }
 .gs-tag.grey { background: color-mix(in srgb, var(--color-mist-700) 80%, transparent); }
-.gs-tag.red { background: rgba(200, 60, 60, .35); color: #ffb3a8; }
+.gs-tag.red { background: color-mix(in srgb, var(--color-ruby-600) 35%, transparent); color: var(--color-ruby-300); }
 .gs-detail { margin-left: auto; flex-shrink: 0; display: inline-flex; align-items: center; gap: 3px; font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; }
-.gs-detail-icon { width: .9em; height: .9em; color: #ff4d5e; }
+.gs-detail-icon { width: .9em; height: .9em; color: var(--color-ruby-500); }
 
 .gs-danger { display: flex; flex-direction: column; gap: 8px; margin-top: 4px; padding-top: 12px; border-top: 1px solid color-mix(in srgb, var(--color-gold-500) 20%, transparent); }
-.gs-confirm.danger { border-color: rgba(220, 110, 95, .6); }
+.gs-confirm.danger { border-color: color-mix(in srgb, var(--color-ruby-500) 60%, transparent); }
 .gs-confirm { padding: 12px; border-radius: 12px; background: rgba(0, 0, 0, .3); border: 1px solid color-mix(in srgb, var(--color-gold-500) 35%, transparent); }
 .gs-confirm p { font-size: 13px; line-height: 1.4; }
 .gs-confirm-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 10px; }

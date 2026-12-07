@@ -63,7 +63,7 @@ const since = computed(() =>
 .pause-card {
   width: min(420px, 100%);
   padding: 22px 22px 18px; text-align: center;
-  background: linear-gradient(180deg, rgba(90, 22, 22, 0.96), rgba(60, 14, 14, 0.96));
+  background: linear-gradient(180deg, color-mix(in srgb, var(--color-ruby-900) 96%, transparent), color-mix(in srgb, var(--color-ruby-950) 96%, transparent));
   border: 1.5px solid var(--color-gold-500); border-radius: 14px;
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
 }

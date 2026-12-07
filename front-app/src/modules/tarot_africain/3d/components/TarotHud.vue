@@ -218,13 +218,13 @@ const totalBets = computed(() => props.game.players.reduce((s, p) => s + (p.bet 
   font-variant-numeric: tabular-nums;
 }
 .timer.mine { color: #8fe0a0; }
-.timer.urgent { color: #ff7a6b; animation: pulse 1s ease-in-out infinite; }
+.timer.urgent { color: var(--color-ruby-300); animation: pulse 1s ease-in-out infinite; }
 .timer-hint { font-size: 10px; font-weight: 600; opacity: 0.85; }
 @keyframes pulse { 50% { opacity: 0.45; } }
 
 .last-round {
   margin: 2px auto 0; padding: 1px 8px; width: fit-content; border-radius: 999px;
-  background: rgba(168, 56, 44, .85); color: var(--color-parchment-100);
+  background: color-mix(in srgb, var(--color-ruby-800) 85%, transparent); color: var(--color-parchment-100);
   font-size: 10.5px; font-weight: 700; letter-spacing: .04em;
 }
 .blind-tip {
@@ -251,7 +251,7 @@ const totalBets = computed(() => props.game.players.reduce((s, p) => s + (p.bet 
   z-index: 30;
   position: absolute; left: 50%; bottom: var(--hud-panel-bottom, 96px); transform: translateX(-50%);
   padding: 12px 18px; text-align: center;
-  background: linear-gradient(180deg, rgba(90, 22, 22, 0.95), rgba(60, 14, 14, 0.95));
+  background: linear-gradient(180deg, color-mix(in srgb, var(--color-ruby-900) 95%, transparent), color-mix(in srgb, var(--color-ruby-950) 95%, transparent));
   border: 1.5px solid var(--color-gold-500); border-radius: 12px;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
 }
@@ -291,14 +291,14 @@ th { font-size: 10px; letter-spacing: 1px; color: var(--color-gold-300); font-we
 td { padding: 4px 8px; text-align: center; }
 td:first-child { text-align: left; }
 .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; }
-.lost { color: #ff8a7a; font-weight: 700; }
+.lost { color: var(--color-ruby-300); font-weight: 700; }
 .ok { color: #8fe0a0; font-weight: 700; }
 
 .me-bar {
   position: absolute; left: 0; right: 0; bottom: 0;
   padding: 8px 18px calc(8px + env(safe-area-inset-bottom));
   display: flex; justify-content: space-between; align-items: center;
-  background: linear-gradient(180deg, #5a1616, #3e0e0e);
+  background: linear-gradient(180deg, var(--color-ruby-900), var(--color-ruby-950));
   border-top: 2px solid var(--color-gold-500);
   border-radius: 18px 18px 0 0;
   box-shadow: 0 -6px 18px rgba(0, 0, 0, 0.35);
@@ -311,7 +311,7 @@ td:first-child { text-align: left; }
 }
 .me-name { font-weight: 700; font-size: 14px; }
 .dealer { font-size: 10px; background: var(--color-gold-300); color: var(--color-ink-900); padding: 1px 6px; border-radius: 6px; margin-left: 4px; }
-.hearts { display: flex; flex-wrap: wrap; gap: 1px; color: #ff4d5e; font-size: 14px; }
+.hearts { display: flex; flex-wrap: wrap; gap: 1px; color: var(--color-ruby-500); font-size: 14px; }
 .hearts .empty { color: rgba(255, 255, 255, 0.18); }
 .me-stats { display: flex; gap: 16px; }
 .me-stats div { display: flex; flex-direction: column; align-items: center; line-height: 1.1; }
@@ -338,18 +338,18 @@ td:first-child { text-align: left; }
 .re-bet { margin-left: auto; font-size: 11px; color: var(--color-gold-300); white-space: nowrap; }
 .re-tag { font-size: 11px; font-weight: 800; padding: 1px 7px; border-radius: 999px; white-space: nowrap; }
 .re-tag.ok { color: #8fe0a0; background: rgba(143, 224, 160, 0.12); }
-.re-tag.lost { color: #ff8a7a; background: rgba(255, 138, 122, 0.12); }
-.re-tag.out { color: var(--color-parchment-50); background: rgba(255, 77, 94, 0.35); }
+.re-tag.lost { color: var(--color-ruby-300); background: color-mix(in srgb, var(--color-ruby-300) 12%, transparent); }
+.re-tag.out { color: var(--color-parchment-50); background: color-mix(in srgb, var(--color-ruby-500) 35%, transparent); }
 .re-hearts { margin-top: 4px; display: flex; flex-wrap: wrap; gap: 1px; font-size: 17px; line-height: 1; letter-spacing: 0; }
 .heart { display: inline-block; }
-.heart.full { color: #ff4d5e; filter: drop-shadow(0 0 3px rgba(255, 77, 94, 0.45)); }
+.heart.full { color: var(--color-ruby-500); filter: drop-shadow(0 0 3px color-mix(in srgb, var(--color-ruby-500) 45%, transparent)); }
 .heart.empty { color: rgba(255, 255, 255, 0.16); }
 /* cœur perdu à cette manche : il bat, se brise puis s'éteint */
 .heart.broken { color: rgba(255, 255, 255, 0.16); animation: heart-break 0.9s ease both; animation-delay: var(--hd); }
 @keyframes heart-break {
-  0% { color: #ff4d5e; transform: scale(1); }
-  30% { color: #ff4d5e; transform: scale(1.35); }
-  55% { color: #ffb3b3; transform: scale(0.9) rotate(-12deg); }
+  0% { color: var(--color-ruby-500); transform: scale(1); }
+  30% { color: var(--color-ruby-500); transform: scale(1.35); }
+  55% { color: var(--color-ruby-300); transform: scale(0.9) rotate(-12deg); }
   100% { color: rgba(255, 255, 255, 0.16); transform: scale(1) rotate(0); }
 }
 @keyframes re-in { from { opacity: 0; transform: translateY(6px); } }

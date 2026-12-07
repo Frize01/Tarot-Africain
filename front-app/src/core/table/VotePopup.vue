@@ -242,11 +242,11 @@ const noThumbs = computed(() => placements('no', v.value?.no.length ?? 0))
 }
 .vp-zone.clickable { cursor: pointer; }
 .vp-zone.yes.clickable:hover { background: rgba(80, 180, 110, .12); }
-.vp-zone.no.clickable:hover { background: rgba(210, 80, 70, .12); }
+.vp-zone.no.clickable:hover { background: color-mix(in srgb, var(--color-ruby-600) 12%, transparent); }
 .vp-zone:disabled { cursor: default; }
 .vp-label { display: flex; flex-direction: column; align-items: center; font-size: 15px; font-weight: 800; }
 .vp-zone.yes .vp-label { color: #7fd69a; }
-.vp-zone.no .vp-label { color: #f08a7a; }
+.vp-zone.no .vp-label { color: var(--color-ruby-300); }
 .vp-label small { font-size: 11px; font-weight: 600; color: var(--color-parchment-400); }
 
 .vp-field { position: relative; width: 100%; height: 104px; }
@@ -256,7 +256,7 @@ const noThumbs = computed(() => placements('no', v.value?.no.length ?? 0))
   animation: vp-pop .35s cubic-bezier(.2, 1.4, .4, 1) both;
 }
 .yes .vp-thumb { fill: #4fbf73; stroke: #1f5c33; }
-.no .vp-thumb { fill: var(--color-ember-600); stroke: #6e1f17; }
+.no .vp-thumb { fill: var(--color-ember-600); stroke: var(--color-ruby-900); }
 @keyframes vp-pop {
   from { transform: translate(-50%, -50%) rotate(var(--rot)) scale(0); }
   to { transform: translate(-50%, -50%) rotate(var(--rot)) scale(1); }
@@ -272,7 +272,7 @@ const noThumbs = computed(() => placements('no', v.value?.no.length ?? 0))
 .vp-hint { color: var(--color-parchment-400); }
 .vp-result { font-size: 14px; font-weight: 800; }
 .vp.passed .vp-result { color: #a8e6bb; }
-.vp.failed .vp-result { color: #f0a898; }
+.vp.failed .vp-result { color: var(--color-ruby-300); }
 
 @media (max-width: 820px) {
   .vp-chip { top: calc(max(12px, env(safe-area-inset-top)) + 44px); height: 36px; }

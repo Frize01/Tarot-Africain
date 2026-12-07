@@ -117,7 +117,7 @@ const ink = '!bg-ink-500/15'
           <GameRow :game="g" compact @open="openSummary" />
         </li>
       </ul>
-      <p v-else-if="failed" class="py-8 text-center text-sm text-[#8a2f22]">Impossible de charger l'historique.</p>
+      <p v-else-if="failed" class="py-8 text-center text-sm text-ruby-800">Impossible de charger l'historique.</p>
       <p v-else-if="latest" class="py-8 text-center text-sm text-ink-500">Aucune partie terminée pour l’instant.</p>
       <ul v-else aria-busy="true" aria-label="Chargement des dernières parties">
         <li v-for="i in LATEST" :key="i" class="flex items-center gap-3 border-b border-dashed border-parchment-400 px-1 py-2 last:border-0">

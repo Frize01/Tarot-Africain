@@ -142,7 +142,7 @@ const heading = computed(() =>
   color: var(--color-ink-900);
 }
 .bookmark.is-active::after { border-color: color-mix(in srgb, var(--color-ink-500) 45%, transparent); }
-.bookmark.is-active svg { color: #8a2f22; }
+.bookmark.is-active svg { color: var(--color-ruby-800); }
 
 .deal-enter-active,
 .deal-leave-active {

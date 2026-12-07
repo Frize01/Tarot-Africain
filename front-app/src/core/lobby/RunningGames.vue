@@ -62,7 +62,7 @@ const pausedSince = (iso: string) =>
             <!-- Vies au départ (réglage de l'hôte), comme dans l'onglet Réglages du lobby -->
             <span v-if="g.settings?.lives" class="inline-flex items-center gap-1 rounded-full border border-ember-400/30 bg-ember-400/15 px-2 py-px text-[11px] font-bold tabular-nums text-gold-300"
                   :title="`Vies au départ : ${g.settings.lives}`" :aria-label="`${g.settings.lives} vies au départ`">
-              <VIcon name="heart" class="h-3 w-3" color="#ff4d5e" />{{ g.settings.lives }}
+              <VIcon name="heart" class="h-3 w-3" color="var(--color-ruby-500)" />{{ g.settings.lives }}
             </span>
           </p>
         </div>

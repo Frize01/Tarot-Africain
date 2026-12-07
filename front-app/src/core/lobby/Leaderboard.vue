@@ -44,7 +44,7 @@ const isOpen = ref(true)
         </thead>
         <tbody>
           <tr v-for="row in data" :key="row.rank"
-              class="hover:bg-orange-900/10 transition-colors group">
+              class="hover:bg-ruby-800/10 transition-colors group">
             <td class="py-2 text-sm text-white/70">
               <span class="block">{{ row.name }}</span>
               <TitleBadge :title="row.title" subtle class="block text-[11px] leading-tight text-ember-200/50" />

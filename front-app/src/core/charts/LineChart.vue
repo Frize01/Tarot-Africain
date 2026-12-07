@@ -302,7 +302,7 @@ svg { display: block; width: 100%; height: auto; touch-action: pan-y; overflow: 
   font-size: 12px; text-align: left; white-space: nowrap; z-index: 1;
 }
 .lc-tip.flip { transform: translateX(calc(-100% - 10px)); }
-.lc-unit-icon { margin-left: 1px; color: #ff4d5e; }
+.lc-unit-icon { margin-left: 1px; color: var(--color-ruby-500); }
 .lc-tip-title { font-size: 10.5px; letter-spacing: 0.06em; color: var(--color-gold-300); margin-bottom: 3px; }
 .lc-tip-row { display: flex; align-items: center; gap: 6px; line-height: 1.5; }
 .lc-tip-row b { min-width: 18px; text-align: right; font-variant-numeric: tabular-nums; color: var(--color-parchment-50); }

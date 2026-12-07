@@ -207,7 +207,7 @@ const initials = (name: string) => name.slice(0, 2).toUpperCase()
 .ai-tag { margin-left: 5px; padding: 0 5px; border-radius: 4px; background: var(--color-mist-700); color: var(--color-mist-300); font-size: 9px; font-weight: 800; }
 .dealer { width: 16px; height: 16px; border-radius: 50%; background: var(--color-gold-300); color: #1b1f1e; font-size: 10px; font-weight: 800; display: grid; place-items: center; }
 .stats { display: flex; gap: 6px; font-size: 11px; padding: 1px 8px; border-radius: 10px; background: rgba(23, 36, 31, .8); color: var(--color-gold-300); white-space: nowrap; }
-.lives { color: #ff8a8a; font-weight: 700; }
+.lives { color: var(--color-ruby-300); font-weight: 700; }
 
 /* Pli */
 .trick-card {

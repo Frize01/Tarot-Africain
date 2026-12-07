@@ -290,7 +290,7 @@ const btnNight = 'rounded-xl border-b-4 border-black/70 bg-night-700 px-6 py-3 t
                   >
                     <span
                       class="seal grid size-7 shrink-0 place-items-center rounded-full border border-ink-400 pt-0.5 font-luckiest text-base text-parchment-100"
-                      :class="g.win ? 'bg-[#2fb231]' : 'bg-[#c13737]'"
+                      :class="g.win ? 'bg-[#2fb231]' : 'bg-ruby-600'"
                       :title="g.win ? 'Victoire' : 'Défaite'"
                     >{{ g.win ? 'V' : 'D' }}</span>
                     <div class="min-w-0 flex-1 leading-tight">
@@ -362,7 +362,7 @@ const btnNight = 'rounded-xl border-b-4 border-black/70 bg-night-700 px-6 py-3 t
                       <span v-if="savingProfile" class="h-4 w-4 animate-spin rounded-full border-2 border-current border-r-transparent" aria-hidden="true" />
                       {{ savingProfile ? 'Enregistrement…' : 'Enregistrer' }}
                     </button>
-                    <span v-if="isProfileDirty" class="text-xs italic text-[#8a2f22]">Modifications non enregistrées</span>
+                    <span v-if="isProfileDirty" class="text-xs italic text-ruby-800">Modifications non enregistrées</span>
                   </div>
                 </form>
               </section>
