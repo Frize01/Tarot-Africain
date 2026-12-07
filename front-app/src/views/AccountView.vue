@@ -190,9 +190,9 @@ const { logout: handleLogout, loggingOut } = useLogout()
    Matières plutôt qu'interface : carte à jouer en parchemin, table en bois + tapis bleu nuit,
    sceaux de cire, blasons, boutons « jeu vidéo » épais qui s'enfoncent au clic.        */
 const display = 'font-display'
-const inkLabel = 'mb-1 block text-[11px] font-bold uppercase tracking-[0.18em] text-[#8a5a2b]'
-const inkInput = 'w-full border-0 border-b-2 border-dashed border-gold-700 bg-transparent px-1 py-2 text-base font-semibold text-[#2b1d0e] placeholder-gold-700 outline-none transition focus:border-solid focus:border-[#7a4a1f]'
-const btnGold = 'rounded-xl border-b-4 border-[#9a5a1c] bg-ember-300 px-6 py-3 text-sm font-black uppercase tracking-wider text-[#2a1606] shadow-[0_6px_14px_-4px_rgba(0,0,0,0.6)] transition hover:brightness-110 active:translate-y-[3px] active:border-b disabled:pointer-events-none disabled:opacity-40'
+const inkLabel = 'mb-1 block text-[11px] font-bold uppercase tracking-[0.18em] text-ink-500'
+const inkInput = 'w-full border-0 border-b-2 border-dashed border-gold-700 bg-transparent px-1 py-2 text-base font-semibold text-ink-900 placeholder-gold-700 outline-none transition focus:border-solid focus:border-ink-600'
+const btnGold = 'rounded-xl border-b-4 border-ink-500 bg-ember-300 px-6 py-3 text-sm font-black uppercase tracking-wider text-ink-900 shadow-[0_6px_14px_-4px_rgba(0,0,0,0.6)] transition hover:brightness-110 active:translate-y-[3px] active:border-b disabled:pointer-events-none disabled:opacity-40'
 const btnNight = 'rounded-xl border-b-4 border-black/70 bg-[#1f2a3a] px-6 py-3 text-sm font-black uppercase tracking-wider text-white shadow-[0_6px_14px_-4px_rgba(0,0,0,0.6)] transition hover:bg-[#26344a] active:translate-y-[3px] active:border-b'
 </script>
 
@@ -210,7 +210,7 @@ const btnNight = 'rounded-xl border-b-4 border-black/70 bg-[#1f2a3a] px-6 py-3 t
           <!-- Emblème, à cheval sur le haut de la carte -->
           <img
             :src="logoEmblem" alt=""
-            class="absolute left-1/2 top-0 size-[124px] -translate-x-1/2 -translate-y-1/2 rounded-[28px] border-[3px] border-[#a37746] object-cover"
+            class="absolute left-1/2 top-0 size-[124px] -translate-x-1/2 -translate-y-1/2 rounded-[28px] border-[3px] border-ink-400 object-cover"
           />
 
           <h1 class="w-full truncate text-center text-[36px] font-light leading-tight">{{ fullName }}</h1>
@@ -218,7 +218,7 @@ const btnNight = 'rounded-xl border-b-4 border-black/70 bg-[#1f2a3a] px-6 py-3 t
           <TitlePicker class="player-title" />
 
           <div class="my-4 flex w-full items-center gap-2" aria-hidden="true">
-            <span class="h-px flex-1 bg-parchment-100/40" /><VIcon name="suit-diamond" class="text-[10px]" color="#a37746" /><span class="h-px flex-1 bg-parchment-100/40" />
+            <span class="h-px flex-1 bg-parchment-100/40" /><VIcon name="suit-diamond" class="text-[10px]" color="var(--color-ink-400)" /><span class="h-px flex-1 bg-parchment-100/40" />
           </div>
 
           <dl class="grid w-full grid-cols-3 text-center">
@@ -245,7 +245,7 @@ const btnNight = 'rounded-xl border-b-4 border-black/70 bg-[#1f2a3a] px-6 py-3 t
           <button
             v-for="item in nav"
             :key="item.key"
-            class="flex h-[124px] w-[116px] tab-plaque flex-col items-center gap-1 pt-3.5 text-[#2a1606] transition-transform duration-300 ease-out"
+            class="flex h-[124px] w-[116px] tab-plaque flex-col items-center gap-1 pt-3.5 text-ink-900 transition-transform duration-300 ease-out"
             :class="activeNav === item.key ? 'translate-y-0' : 'translate-y-[28px] hover:translate-y-[20px]'"
             :aria-current="activeNav === item.key ? 'page' : undefined"
             :aria-label="item.label"
@@ -277,7 +277,7 @@ const btnNight = 'rounded-xl border-b-4 border-black/70 bg-[#1f2a3a] px-6 py-3 t
                   <h3 class="font-luckiest text-base uppercase">Registre des parties</h3>
                   <button
                     v-if="recentGames.length" type="button"
-                    class="text-[10px] font-bold uppercase underline transition hover:text-[#a37746]"
+                    class="text-[10px] font-bold uppercase underline transition hover:text-ink-400"
                     @click="selectNav('games')"
                   >Historique &gt;</button>
                 </div>
@@ -286,10 +286,10 @@ const btnNight = 'rounded-xl border-b-4 border-black/70 bg-[#1f2a3a] px-6 py-3 t
                   <li
                     v-for="(g, i) in recentGames"
                     :key="i"
-                    class="flex items-center gap-3 border-b border-dashed border-[#a37746]/70 px-1 py-2 last:border-0"
+                    class="flex items-center gap-3 border-b border-dashed border-ink-400/70 px-1 py-2 last:border-0"
                   >
                     <span
-                      class="seal grid size-7 shrink-0 place-items-center rounded-full border border-[#a37746] pt-0.5 font-luckiest text-base text-parchment-100"
+                      class="seal grid size-7 shrink-0 place-items-center rounded-full border border-ink-400 pt-0.5 font-luckiest text-base text-parchment-100"
                       :class="g.win ? 'bg-[#2fb231]' : 'bg-[#c13737]'"
                       :title="g.win ? 'Victoire' : 'Défaite'"
                     >{{ g.win ? 'V' : 'D' }}</span>
@@ -300,7 +300,7 @@ const btnNight = 'rounded-xl border-b-4 border-black/70 bg-[#1f2a3a] px-6 py-3 t
                     <span class="text-sm leading-none tabular-nums">{{ g.place }}</span>
                     <button
                       v-if="g.target"
-                      class="w-[48px] shrink-0 text-[10px] font-bold uppercase transition hover:text-[#a37746] hover:underline"
+                      class="w-[48px] shrink-0 text-[10px] font-bold uppercase transition hover:text-ink-400 hover:underline"
                       aria-label="Revoir le bilan de la partie"
                       @click="summaryTarget = g.target"
                     >Bilan &gt;</button>
@@ -310,13 +310,13 @@ const btnNight = 'rounded-xl border-b-4 border-black/70 bg-[#1f2a3a] px-6 py-3 t
 
                 <!-- chargement : silhouettes des lignes du registre -->
                 <ul v-else-if="!myStats" class="flex flex-col" aria-busy="true" aria-label="Chargement du registre">
-                  <li v-for="i in 4" :key="i" class="flex h-11 items-center gap-3 border-b border-dashed border-[#a37746]/70 px-1 last:border-0">
-                    <VSkeleton class="!bg-[#8a5a2b]/20 size-7 shrink-0 rounded-full" />
+                  <li v-for="i in 4" :key="i" class="flex h-11 items-center gap-3 border-b border-dashed border-ink-400/70 px-1 last:border-0">
+                    <VSkeleton class="!bg-ink-500/20 size-7 shrink-0 rounded-full" />
                     <div class="flex min-w-0 flex-1 flex-col gap-1">
-                      <VSkeleton class="!bg-[#8a5a2b]/20 h-3 w-24 max-w-full" />
-                      <VSkeleton class="!bg-[#8a5a2b]/20 h-2 w-28 max-w-full" />
+                      <VSkeleton class="!bg-ink-500/20 h-3 w-24 max-w-full" />
+                      <VSkeleton class="!bg-ink-500/20 h-2 w-28 max-w-full" />
                     </div>
-                    <VSkeleton class="!bg-[#8a5a2b]/20 h-3 w-9 shrink-0" />
+                    <VSkeleton class="!bg-ink-500/20 h-3 w-9 shrink-0" />
                   </li>
                 </ul>
 
@@ -337,9 +337,9 @@ const btnNight = 'rounded-xl border-b-4 border-black/70 bg-[#1f2a3a] px-6 py-3 t
 
             <!-- ───── Profil ───── -->
             <div v-else-if="activeNav === 'profile'">
-              <section class="paper-sheet px-10 pb-14 pt-12 text-[#2b1d0e] sm:px-12">
+              <section class="paper-sheet px-10 pb-14 pt-12 text-ink-900 sm:px-12">
                 <h3 :class="display" class="text-xl">Informations personnelles</h3>
-                <p class="mb-5 text-sm text-[#7a5530]">Ces informations te représentent auprès des autres joueurs.</p>
+                <p class="mb-5 text-sm text-ink-500">Ces informations te représentent auprès des autres joueurs.</p>
 
                 <form class="flex flex-col gap-5" @submit.prevent="saveProfile">
                   <div class="grid gap-5 sm:grid-cols-2">
@@ -370,12 +370,12 @@ const btnNight = 'rounded-xl border-b-4 border-black/70 bg-[#1f2a3a] px-6 py-3 t
             </div>
 
             <!-- ───── Sécurité ───── -->
-            <section v-else-if="activeNav === 'security'" class="paper-sheet px-10 pb-14 pt-12 text-[#2b1d0e] sm:px-12">
+            <section v-else-if="activeNav === 'security'" class="paper-sheet px-10 pb-14 pt-12 text-ink-900 sm:px-12">
               <div class="mb-5 flex items-center gap-3">
                 <!-- <span class="acc-seal acc-seal-red grid h-11 w-11 shrink-0 place-items-center text-lg" aria-hidden="true">🔒</span> -->
                 <div>
                   <h3 :class="display" class="text-xl">Changer le mot de passe</h3>
-                  <p class="text-sm text-[#7a5530]">Au moins 8 caractères. Tu resteras connecté après le changement.</p>
+                  <p class="text-sm text-ink-500">Au moins 8 caractères. Tu resteras connecté après le changement.</p>
                 </div>
               </div>
 

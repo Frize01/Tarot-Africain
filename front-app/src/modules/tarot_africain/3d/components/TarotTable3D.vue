@@ -680,7 +680,7 @@ onBeforeUnmount(() => {
     width: 50px; height: 80px;
     font-size: 46px; line-height: 1;
     color: var(--color-gold-300);
-    background: rgba(20, 14, 10, .45);
+    background: color-mix(in srgb, var(--color-ink-950) 45%, transparent);
     border: none; outline: none;
     border-radius: 14px;
     touch-action: none;
@@ -691,7 +691,7 @@ onBeforeUnmount(() => {
     -webkit-touch-callout: none;
     -webkit-tap-highlight-color: transparent;
   }
-  .arrow:active { background: rgba(110, 80, 30, .6); }
+  .arrow:active { background: color-mix(in srgb, var(--color-ink-600) 60%, transparent); }
   .arrow { transition: opacity .25s; }
   .arrow.faded { opacity: 0; pointer-events: none; }
   .arrow.left { left: max(8px, env(safe-area-inset-left)); }
@@ -703,7 +703,7 @@ onBeforeUnmount(() => {
     top: calc(max(14px, env(safe-area-inset-top)) + 56px);
     width: 36px; height: 36px; border-radius: 50%;
     font-size: 18px; color: var(--color-gold-300);
-    background: rgba(20, 14, 10, .5);
+    background: color-mix(in srgb, var(--color-ink-950) 50%, transparent);
     border: none;
     z-index: 5;
   }

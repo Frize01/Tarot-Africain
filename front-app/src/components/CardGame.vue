@@ -39,7 +39,7 @@
       background: linear-gradient(
         135deg,
         rgba(20,8,4,.85),
-        rgba(35,12,5,.9),
+        color-mix(in srgb, var(--color-ink-950) 90%, transparent),
         rgba(20,8,4,.85)
       );
       backdrop-filter: blur(8px);">

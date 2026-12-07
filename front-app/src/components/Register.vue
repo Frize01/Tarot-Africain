@@ -7,9 +7,9 @@ import { markSessionFresh } from '@/api/session'
 import VIcon from '@/components/VIcon.vue'
 
 /* Styles (univers « Cartes sur Table ») */
-const inkLabel = 'mb-1 block text-[11px] font-bold uppercase tracking-[0.18em] text-[#8a5a2b]'
-const inkInput = 'w-full border-0 border-b-2 border-dashed border-gold-700 bg-transparent px-1 py-2 text-base font-semibold text-[#2b1d0e] placeholder-gold-700 outline-none transition focus:border-solid focus:border-[#7a4a1f]'
-const btnGold = 'rounded-xl border-b-4 border-[#9a5a1c] bg-ember-300 px-6 py-3 text-sm font-black uppercase tracking-wider text-[#2a1606] shadow-[0_6px_14px_-4px_rgba(0,0,0,0.6)] transition hover:brightness-110 active:translate-y-[3px] active:border-b disabled:pointer-events-none disabled:opacity-40'
+const inkLabel = 'mb-1 block text-[11px] font-bold uppercase tracking-[0.18em] text-ink-500'
+const inkInput = 'w-full border-0 border-b-2 border-dashed border-gold-700 bg-transparent px-1 py-2 text-base font-semibold text-ink-900 placeholder-gold-700 outline-none transition focus:border-solid focus:border-ink-600'
+const btnGold = 'rounded-xl border-b-4 border-ink-500 bg-ember-300 px-6 py-3 text-sm font-black uppercase tracking-wider text-ink-900 shadow-[0_6px_14px_-4px_rgba(0,0,0,0.6)] transition hover:brightness-110 active:translate-y-[3px] active:border-b disabled:pointer-events-none disabled:opacity-40'
 const inkError = 'flex items-center gap-2.5 rounded-md border border-[#8a2f22]/25 bg-[#8a2f22]/10 px-3 py-2 text-sm font-semibold text-[#8a2f22]'
 
 const { loginUser } = useAuth()
@@ -87,7 +87,7 @@ async function handleRegister() {
       <!-- Séparateur façon carte : ── ♦ ou … ♦ ── -->
       <div class="flex items-center gap-2 text-gold-700" aria-hidden="true">
         <span class="h-px flex-1 bg-current" />
-        <span class="text-[11px] font-bold uppercase tracking-[0.18em] text-[#8a5a2b]"><VIcon name="suit-diamond" /> ou s'inscrire avec <VIcon name="suit-diamond" /></span>
+        <span class="text-[11px] font-bold uppercase tracking-[0.18em] text-ink-500"><VIcon name="suit-diamond" /> ou s'inscrire avec <VIcon name="suit-diamond" /></span>
         <span class="h-px flex-1 bg-current" />
       </div>
 
@@ -105,11 +105,11 @@ async function handleRegister() {
         </button>
       </div>
 
-    <p class="text-center text-xs leading-relaxed text-[#7a5530]">
+    <p class="text-center text-xs leading-relaxed text-ink-500">
       En créant un compte, tu acceptes nos
-      <a class="cursor-pointer font-semibold text-[#8a5a2b] underline underline-offset-2 hover:text-[#8a2f22]">Conditions</a>
+      <a class="cursor-pointer font-semibold text-ink-500 underline underline-offset-2 hover:text-[#8a2f22]">Conditions</a>
       et notre
-      <a class="cursor-pointer font-semibold text-[#8a5a2b] underline underline-offset-2 hover:text-[#8a2f22]">Politique de confidentialité</a>.
+      <a class="cursor-pointer font-semibold text-ink-500 underline underline-offset-2 hover:text-[#8a2f22]">Politique de confidentialité</a>.
     </p>
   </form>
 </template>

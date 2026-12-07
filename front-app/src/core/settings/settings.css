@@ -32,7 +32,7 @@
   background: transparent; color: var(--gs-muted);
   font: inherit; font-size: 12.5px; font-weight: 700; cursor: pointer;
 }
-.gs-seg button.on { background: var(--gs-gold); color: #2e180b; }
+.gs-seg button.on { background: var(--gs-gold); color: var(--color-ink-900); }
 .gs-seg button:disabled { cursor: not-allowed; }
 .gs-seg button:focus-visible { outline: 2px solid var(--gs-gold-soft); outline-offset: 1px; }
 
@@ -44,9 +44,9 @@
 }
 .gs-range::-webkit-slider-thumb {
   -webkit-appearance: none; width: 18px; height: 18px; border-radius: 50%;
-  background: var(--color-gold-100); border: 2px solid #8a6a22;
+  background: var(--color-gold-100); border: 2px solid var(--color-ink-500);
 }
-.gs-range::-moz-range-thumb { width: 16px; height: 16px; border-radius: 50%; background: var(--color-gold-100); border: 2px solid #8a6a22; }
+.gs-range::-moz-range-thumb { width: 16px; height: 16px; border-radius: 50%; background: var(--color-gold-100); border: 2px solid var(--color-ink-500); }
 
 /* interrupteur */
 .gs-switch {

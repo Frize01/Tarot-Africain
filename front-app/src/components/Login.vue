@@ -7,9 +7,9 @@ import { markSessionFresh } from '@/api/session'
 import VIcon from '@/components/VIcon.vue'
 
 /* Styles (univers « Cartes sur Table ») */
-const inkLabel = 'mb-1 block text-[11px] font-bold uppercase tracking-[0.18em] text-[#8a5a2b]'
-const inkInput = 'w-full border-0 border-b-2 border-dashed border-gold-700 bg-transparent px-1 py-2 text-base font-semibold text-[#2b1d0e] placeholder-gold-700 outline-none transition focus:border-solid focus:border-[#7a4a1f]'
-const btnGold = 'rounded-xl border-b-4 border-[#9a5a1c] bg-ember-300 px-6 py-3 text-sm font-black uppercase tracking-wider text-[#2a1606] shadow-[0_6px_14px_-4px_rgba(0,0,0,0.6)] transition hover:brightness-110 active:translate-y-[3px] active:border-b disabled:pointer-events-none disabled:opacity-40'
+const inkLabel = 'mb-1 block text-[11px] font-bold uppercase tracking-[0.18em] text-ink-500'
+const inkInput = 'w-full border-0 border-b-2 border-dashed border-gold-700 bg-transparent px-1 py-2 text-base font-semibold text-ink-900 placeholder-gold-700 outline-none transition focus:border-solid focus:border-ink-600'
+const btnGold = 'rounded-xl border-b-4 border-ink-500 bg-ember-300 px-6 py-3 text-sm font-black uppercase tracking-wider text-ink-900 shadow-[0_6px_14px_-4px_rgba(0,0,0,0.6)] transition hover:brightness-110 active:translate-y-[3px] active:border-b disabled:pointer-events-none disabled:opacity-40'
 const inkError = 'flex items-center gap-2.5 rounded-md border border-[#8a2f22]/25 bg-[#8a2f22]/10 px-3 py-2 text-sm font-semibold text-[#8a2f22]'
 
 const { loginUser } = useAuth()
@@ -61,11 +61,11 @@ async function handleLogin() {
     </div>
 
     <div class="flex flex-wrap items-center justify-between gap-2 text-sm">
-      <label class="flex cursor-pointer items-center gap-2 font-semibold text-[#2b1d0e]">
+      <label class="flex cursor-pointer items-center gap-2 font-semibold text-ink-900">
         <input v-model="rememberMe" type="checkbox" class="ink-check" />
         Se souvenir de moi
       </label>
-      <a class="cursor-pointer font-semibold text-[#8a5a2b] underline-offset-4 hover:text-[#8a2f22] hover:underline">
+      <a class="cursor-pointer font-semibold text-ink-500 underline-offset-4 hover:text-[#8a2f22] hover:underline">
         Mot de passe oublié ?
       </a>
     </div>
@@ -83,7 +83,7 @@ async function handleLogin() {
       <!-- Séparateur façon carte : ── ♦ ou … ♦ ── -->
       <div class="flex items-center gap-2 text-gold-700" aria-hidden="true">
         <span class="h-px flex-1 bg-current" />
-        <span class="text-[11px] font-bold uppercase tracking-[0.18em] text-[#8a5a2b]"><VIcon name="suit-diamond" /> ou se connecter avec <VIcon name="suit-diamond" /></span>
+        <span class="text-[11px] font-bold uppercase tracking-[0.18em] text-ink-500"><VIcon name="suit-diamond" /> ou se connecter avec <VIcon name="suit-diamond" /></span>
         <span class="h-px flex-1 bg-current" />
       </div>
 
@@ -132,14 +132,14 @@ async function handleLogin() {
   width: 1.1rem;
   height: 1.1rem;
   flex-shrink: 0;
-  border: 2px solid #8a5a2b;
+  border: 2px solid var(--color-ink-500);
   border-radius: 0.3rem;
   display: grid;
   place-items: center;
   cursor: pointer;
   transition: background-color 0.15s;
 }
-.ink-check:checked { background: #8a5a2b; }
+.ink-check:checked { background: var(--color-ink-500); }
 .ink-check:checked::after {
   content: '';
   width: 0.35rem;

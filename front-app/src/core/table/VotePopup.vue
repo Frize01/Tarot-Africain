@@ -206,7 +206,7 @@ const noThumbs = computed(() => placements('no', v.value?.no.length ?? 0))
   position: fixed; z-index: 56;
   top: calc(max(12px, env(safe-area-inset-top)) + 52px); left: 50%; transform: translateX(-50%);
   width: min(400px, calc(100vw - 24px));
-  background: linear-gradient(180deg, #3a2112, #22130a);
+  background: linear-gradient(180deg, var(--color-ink-900), var(--color-ink-950));
   border: 1.5px solid var(--color-gold-500); border-radius: 16px;
   box-shadow: 0 14px 40px rgba(0, 0, 0, .55);
   color: var(--color-parchment-100); font-family: 'Poppins', system-ui, sans-serif;

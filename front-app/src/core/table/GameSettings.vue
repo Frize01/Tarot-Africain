@@ -256,7 +256,7 @@ function propose(type: 'stop' | 'ai', target?: string) {
   width: min(380px, calc(100vw - 24px));
   max-height: calc(100dvh - 24px);
   display: flex; flex-direction: column;
-  background: linear-gradient(180deg, #3a2112, #22130a); /* opaque : la table ne transparaît pas */
+  background: linear-gradient(180deg, var(--color-ink-900), var(--color-ink-950)); /* opaque : la table ne transparaît pas */
   border: 1.5px solid var(--gs-gold); border-radius: 16px;
   box-shadow: 0 14px 40px rgba(0, 0, 0, .55);
   transform-origin: 21px 21px; /* centre du rouage */
@@ -307,7 +307,7 @@ function propose(type: 'stop' | 'ai', target?: string) {
 }
 .gs-btn:hover { background: color-mix(in srgb, var(--color-gold-500) 15%, transparent); }
 .gs-btn.wide { width: 100%; padding: 10px; }
-.gs-btn.primary { background: linear-gradient(180deg, var(--color-gold-100), var(--color-gold-500)); color: #3a1c0c; border-color: transparent; }
+.gs-btn.primary { background: linear-gradient(180deg, var(--color-gold-100), var(--color-gold-500)); color: var(--color-ink-900); border-color: transparent; }
 .gs-btn.danger { background: #a8382c; color: #fff; border-color: transparent; }
 .gs-btn.danger-ghost { border-color: rgba(220, 110, 95, .55); color: #f0a898; }
 .gs-btn.danger-ghost:hover { background: rgba(200, 60, 60, .15); }

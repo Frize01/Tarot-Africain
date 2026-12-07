@@ -118,7 +118,7 @@ const is = {
 }
 /* Liseré doré de l'emblème + ombre de carte posée */
 .emblem {
-  background: linear-gradient(145deg, var(--color-gold-100), var(--color-gold-700) 45%, #6e4219);
+  background: linear-gradient(145deg, var(--color-gold-100), var(--color-gold-700) 45%, var(--color-ink-600));
   box-shadow: 0 10px 18px -8px rgba(0, 0, 0, 0.85), 0 0 0 1px rgba(0, 0, 0, 0.4);
 }
 .emblem:focus-visible {

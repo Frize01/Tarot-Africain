@@ -55,7 +55,7 @@ const heading = computed(() =>
         <!-- Emblème posé sur le coin de la table, comme un jeton -->
         <RouterLink
           to="/"
-          class="absolute -left-4 -top-9 z-20 rounded-full bg-gradient-to-br from-gold-100 via-gold-700 to-[#6e4219] p-[3px] shadow-xl shadow-black/60 transition hover:-rotate-6 hover:scale-105 sm:-left-8 sm:-top-12"
+          class="absolute -left-4 -top-9 z-20 rounded-full bg-gradient-to-br from-gold-100 via-gold-700 to-ink-600 p-[3px] shadow-xl shadow-black/60 transition hover:-rotate-6 hover:scale-105 sm:-left-8 sm:-top-12"
           aria-label="Retour à l'accueil"
         >
           <img :src="logoEmblem" alt="Cartes sur Table" class="h-[72px] w-[72px] rounded-full object-cover sm:h-24 sm:w-24" />
@@ -72,7 +72,7 @@ const heading = computed(() =>
           </div>
 
           <!-- Feuille de parchemin : la carte « distribuée » glisse à chaque changement d'onglet -->
-          <div class="parchment overflow-hidden rounded-lg p-5 text-[#2b1d0e] sm:p-7">
+          <div class="parchment overflow-hidden rounded-lg p-5 text-ink-900 sm:p-7">
             <Transition name="deal" mode="out-in">
               <Register v-if="tab === 'signup'" key="signup" />
               <Login v-else key="signin" />
@@ -89,9 +89,9 @@ const heading = computed(() =>
 .parchment {
   background:
     radial-gradient(circle at 18% 12%, color-mix(in srgb, var(--color-parchment-50) 70%, transparent), transparent 45%),
-    radial-gradient(circle at 85% 90%, rgba(170, 120, 60, 0.18), transparent 50%),
+    radial-gradient(circle at 85% 90%, color-mix(in srgb, var(--color-ink-400) 18%, transparent), transparent 50%),
     linear-gradient(160deg, var(--color-parchment-100), var(--color-parchment-200) 60%, var(--color-parchment-300));
-  box-shadow: inset 0 0 36px rgba(120, 80, 30, 0.28);
+  box-shadow: inset 0 0 36px color-mix(in srgb, var(--color-ink-600) 28%, transparent);
 }
 
 /* Cadre de table en bois (veinage en dégradés répétés) */
@@ -99,7 +99,7 @@ const heading = computed(() =>
   background:
     repeating-linear-gradient(92deg, rgba(0, 0, 0, 0.12) 0 2px, transparent 2px 9px),
     repeating-linear-gradient(88deg, color-mix(in srgb, var(--color-gold-100) 6%, transparent) 0 1px, transparent 1px 13px),
-    linear-gradient(180deg, #7a4c27, #4a2c15);
+    linear-gradient(180deg, var(--color-ink-600), var(--color-ink-700));
   box-shadow: inset 0 2px 0 color-mix(in srgb, var(--color-gold-100) 25%, transparent), inset 0 -3px 0 rgba(0, 0, 0, 0.4);
 }
 
@@ -139,9 +139,9 @@ const heading = computed(() =>
   background:
     radial-gradient(circle at 30% 20%, color-mix(in srgb, var(--color-parchment-50) 70%, transparent), transparent 55%),
     linear-gradient(180deg, var(--color-parchment-100), var(--color-parchment-300));
-  color: #2b1d0e;
+  color: var(--color-ink-900);
 }
-.bookmark.is-active::after { border-color: rgba(138, 90, 43, 0.45); }
+.bookmark.is-active::after { border-color: color-mix(in srgb, var(--color-ink-500) 45%, transparent); }
 .bookmark.is-active svg { color: #8a2f22; }
 
 .deal-enter-active,

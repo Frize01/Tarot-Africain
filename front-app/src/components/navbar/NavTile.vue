@@ -28,7 +28,7 @@ defineEmits<{ click: [] }>()
     :is="to ? RouterLink : 'button'" :to="to" :type="to ? undefined : 'button'" :disabled="disabled"
     class="nav-tile group relative grid h-8 w-8 place-items-center rounded-md border transition sm:h-9 sm:w-9"
     :class="[
-      active ? 'is-active border-gold-200 text-[#2a1606]' : 'border-gold-700/70 text-parchment-100 hover:border-gold-200 hover:text-white',
+      active ? 'is-active border-gold-200 text-ink-900' : 'border-gold-700/70 text-parchment-100 hover:border-gold-200 hover:text-white',
       danger ? 'hover:!text-rose-200' : '',
     ]"
     :aria-label="label" :aria-current="active ? 'page' : undefined"

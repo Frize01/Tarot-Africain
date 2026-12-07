@@ -288,9 +288,9 @@ svg { display: block; width: 100%; height: auto; touch-action: pan-y; overflow: 
 
 .lines path { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; opacity: 0.85; }
 .lines path.hl { stroke-width: 3; opacity: 1; }
-.dots circle { stroke: #2e180b; stroke-width: 2; }
+.dots circle { stroke: var(--color-ink-900); stroke-width: 2; }
 
-.head circle { stroke: #2e180b; stroke-width: 2; }
+.head circle { stroke: var(--color-ink-900); stroke-width: 2; }
 .head.hl circle { stroke: var(--color-gold-200); stroke-width: 2.5; }
 .head text { fill: #fff; font-size: 8.5px; font-weight: 800; letter-spacing: -0.02em; pointer-events: none; }
 .head.out { opacity: 0.45; }

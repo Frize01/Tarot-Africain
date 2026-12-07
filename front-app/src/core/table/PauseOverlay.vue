@@ -79,7 +79,7 @@ const since = computed(() =>
   color: var(--color-parchment-50); background: rgba(0, 0, 0, 0.3); border: 1px solid color-mix(in srgb, var(--color-gold-500) 55%, transparent);
 }
 .pause-btn:hover { background: rgba(0, 0, 0, 0.45); }
-.pause-btn.primary { background: var(--color-gold-500); color: #2a0d0d; border-color: var(--color-gold-200); font-weight: 800; }
+.pause-btn.primary { background: var(--color-gold-500); color: var(--color-ink-950); border-color: var(--color-gold-200); font-weight: 800; }
 .pause-btn.primary:hover { background: var(--color-gold-300); }
 .pause-btn:disabled { opacity: 0.6; cursor: wait; }
 </style>

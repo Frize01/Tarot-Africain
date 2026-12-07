@@ -133,7 +133,7 @@ html.scroll-always {
     -webkit-backdrop-filter: blur(6px);
   }
   .cst-panel {
-    background: linear-gradient(180deg, rgba(38, 14, 8, 0.94), rgba(24, 8, 4, 0.96));
+    background: linear-gradient(180deg, color-mix(in srgb, var(--color-ink-950) 94%, transparent), rgba(24, 8, 4, 0.96));
     border: 1.5px solid color-mix(in srgb, var(--color-gold-300) 75%, transparent);
     border-radius: 0.75rem;
     box-shadow: 0 18px 50px rgba(0, 0, 0, 0.6), inset 0 1px 0 color-mix(in srgb, var(--color-gold-100) 6%, transparent);
@@ -175,7 +175,7 @@ html.scroll-always {
   }
   .cst-btn {
     background: linear-gradient(180deg, var(--color-gold-300), var(--color-gold-500));
-    color: #2a1206;
+    color: var(--color-ink-900);
     border: 1.5px solid var(--color-gold-300);
   }
   .cst-btn:hover { filter: brightness(1.06); }
@@ -197,7 +197,7 @@ html.scroll-always {
 /* Notifications (vue-toastification) aux couleurs de l'app :
    même panneau sombre et doré, la couleur du type ne marque que le liseré gauche */
 .Vue-Toastification__toast {
-  background: linear-gradient(180deg, rgba(38, 14, 8, 0.96), rgba(24, 8, 4, 0.97));
+  background: linear-gradient(180deg, color-mix(in srgb, var(--color-ink-950) 96%, transparent), rgba(24, 8, 4, 0.97));
   color: var(--color-parchment-50);
   border: 1.5px solid color-mix(in srgb, var(--color-gold-300) 55%, transparent);
   border-left-width: 5px;

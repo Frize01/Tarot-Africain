@@ -18,7 +18,7 @@ defineEmits<{ select: [] }>()
     <span
       class="shield block p-[3px]"
       :class="[
-        achievement.earnedAt ? 'bg-[#a37746]' : 'bg-[#a37746]/60',
+        achievement.earnedAt ? 'bg-ink-400' : 'bg-ink-400/60',
         selected ? 'drop-shadow-[0_0_10px_color-mix(in_srgb,_var(--color-ember-300)_80%,_transparent)]' : '',
       ]"
     >

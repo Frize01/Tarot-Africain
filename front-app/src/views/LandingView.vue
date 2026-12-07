@@ -133,7 +133,7 @@ onMounted(() => {
             <template v-if="gamesLoading">
               <div v-for="i in 2" :key="'sk-' + i"
                    class="flex flex-col gap-4 border border-ember-600/30 p-5"
-                   style="background: linear-gradient(135deg, rgba(20,8,4,.85), rgba(35,12,5,.9), rgba(20,8,4,.85));">
+                   style="background: linear-gradient(135deg, rgba(20,8,4,.85), color-mix(in srgb, var(--color-ink-950) 90%, transparent), rgba(20,8,4,.85));">
                 <VSkeleton class="h-4 w-28" />
                 <VSkeleton class="h-7 w-2/3" />
                 <div class="flex gap-2">
@@ -183,7 +183,7 @@ onMounted(() => {
   padding: 0.85rem 1.6rem 0.85rem 1.1rem;
   border-radius: 1rem;
   color: var(--color-gold-500);
-  background: rgba(27, 19, 16, 0.92);
+  background: color-mix(in srgb, var(--color-ink-950) 92%, transparent);
   border: 1px solid color-mix(in srgb, var(--color-gold-500) 18%, transparent);
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.04);
   backdrop-filter: blur(6px);

@@ -206,7 +206,7 @@ const totalBets = computed(() => props.game.players.reduce((s, p) => s + (p.bet 
 .turn-pill {
   position: absolute; top: max(10px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%);
   padding: 6px 18px; text-align: center;
-  background: linear-gradient(180deg, #4a2a16, #2e180b);
+  background: linear-gradient(180deg, var(--color-ink-700), var(--color-ink-900));
   border: 1.5px solid var(--color-gold-500); border-radius: 8px;
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4);
   white-space: nowrap;
@@ -262,12 +262,12 @@ const totalBets = computed(() => props.game.players.reduce((s, p) => s + (p.bet 
   min-width: 44px; height: 44px; padding: 0 10px;
   border-radius: 22px; border: none;
   background: linear-gradient(180deg, var(--color-gold-100), var(--color-gold-500));
-  color: #3a1c0c; font-size: 18px; font-weight: 800;
-  cursor: pointer; box-shadow: 0 3px 0 #8a6a22;
+  color: var(--color-ink-900); font-size: 18px; font-weight: 800;
+  cursor: pointer; box-shadow: 0 3px 0 var(--color-ink-500);
   transition: transform 0.1s;
 }
-.chip:active:not(:disabled) { transform: translateY(2px); box-shadow: 0 1px 0 #8a6a22; }
-.chip:disabled { background: #5a4a3a; color: #9a8a7a; box-shadow: none; cursor: not-allowed; text-decoration: line-through; }
+.chip:active:not(:disabled) { transform: translateY(2px); box-shadow: 0 1px 0 var(--color-ink-500); }
+.chip:disabled { background: var(--color-ink-600); color: #9a8a7a; box-shadow: none; cursor: not-allowed; text-decoration: line-through; }
 .chip.wide { padding: 0 18px; font-size: 16px; }
 .chip small { font-size: 11px; font-weight: 600; opacity: 0.75; }
 
@@ -275,7 +275,7 @@ const totalBets = computed(() => props.game.players.reduce((s, p) => s + (p.bet 
   z-index: 30;
   position: absolute; left: 50%; top: 45%; transform: translate(-50%, -50%);
   padding: 16px 22px; min-width: 260px; text-align: center;
-  background: linear-gradient(180deg, #4a2a16, #2e180b);
+  background: linear-gradient(180deg, var(--color-ink-700), var(--color-ink-900));
   border: 1.5px solid var(--color-gold-500); border-radius: 12px;
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
   pointer-events: auto;
@@ -284,7 +284,7 @@ const totalBets = computed(() => props.game.players.reduce((s, p) => s + (p.bet 
 .go-sub { margin: -4px 0 10px; font-size: 12px; color: var(--color-gold-300); }
 .go-actions { display: flex; justify-content: center; gap: 10px; }
 .game-over { width: min(94vw, 580px); max-height: 88vh; overflow-y: auto; top: 50%; padding: 16px 16px 14px; }
-.game-over .go-actions { position: sticky; bottom: -14px; padding: 10px 0 14px; margin-bottom: -14px; background: linear-gradient(180deg, rgba(46, 24, 11, 0), #2e180b 30%); }
+.game-over .go-actions { position: sticky; bottom: -14px; padding: 10px 0 14px; margin-bottom: -14px; background: linear-gradient(180deg, color-mix(in srgb, var(--color-ink-900) 0%, transparent), var(--color-ink-900) 30%); }
 .go-quit { background: rgba(0, 0, 0, .3); color: var(--color-parchment-100); box-shadow: 0 3px 0 rgba(0, 0, 0, .45); border: 1px solid color-mix(in srgb, var(--color-gold-500) 60%, transparent); }
 table { border-collapse: collapse; width: 100%; font-size: 13px; }
 th { font-size: 10px; letter-spacing: 1px; color: var(--color-gold-300); font-weight: 600; padding: 2px 8px; }
@@ -310,7 +310,7 @@ td:first-child { text-align: left; }
   border: 2px solid rgba(255, 255, 255, 0.3);
 }
 .me-name { font-weight: 700; font-size: 14px; }
-.dealer { font-size: 10px; background: var(--color-gold-300); color: #3a1c0c; padding: 1px 6px; border-radius: 6px; margin-left: 4px; }
+.dealer { font-size: 10px; background: var(--color-gold-300); color: var(--color-ink-900); padding: 1px 6px; border-radius: 6px; margin-left: 4px; }
 .hearts { display: flex; flex-wrap: wrap; gap: 1px; color: #ff4d5e; font-size: 14px; }
 .hearts .empty { color: rgba(255, 255, 255, 0.18); }
 .me-stats { display: flex; gap: 16px; }
@@ -355,7 +355,7 @@ td:first-child { text-align: left; }
 @keyframes re-in { from { opacity: 0; transform: translateY(6px); } }
 .re-footer { margin-top: 14px; }
 .re-next { display: inline-flex; align-items: center; gap: 8px; }
-.re-next:disabled { background: linear-gradient(180deg, var(--color-gold-100), var(--color-gold-500)); color: #3a1c0c; text-decoration: none; opacity: 0.75; cursor: progress; }
+.re-next:disabled { background: linear-gradient(180deg, var(--color-gold-100), var(--color-gold-500)); color: var(--color-ink-900); text-decoration: none; opacity: 0.75; cursor: progress; }
 .re-spin { width: 14px; height: 14px; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; animation: re-rot 0.7s linear infinite; }
 @keyframes re-rot { to { transform: rotate(360deg); } }
 .re-wait { margin: 0; font-size: 13px; color: var(--color-gold-300); }

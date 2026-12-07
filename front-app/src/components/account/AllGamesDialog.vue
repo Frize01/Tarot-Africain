@@ -53,7 +53,7 @@ watch([game, result, period], () => { page.value = 1; load() })
 watch(page, load)
 
 const chip = 'rounded-full px-3 py-1.5 text-xs font-bold uppercase tracking-wider transition'
-const chipOn = 'bg-ember-300 text-[#2a1606] shadow-[0_3px_0_#9a5a1c]'
+const chipOn = 'bg-ember-300 text-ink-900 shadow-[0_3px_0_var(--color-ink-500)]'
 const chipOff = 'bg-[#1a2433] text-[#9fb1c2] hover:text-white'
 const pager = 'rounded-md px-2 py-1 text-xs font-bold uppercase tracking-wider text-gold-500 transition hover:bg-white/10 disabled:opacity-30'
 </script>
@@ -89,24 +89,24 @@ const pager = 'rounded-md px-2 py-1 text-xs font-bold uppercase tracking-wider t
     </div>
 
     <!-- liste -->
-    <div class="acc-parchment rounded-lg px-3 py-1 text-[#2b1d0e]">
+    <div class="acc-parchment rounded-lg px-3 py-1 text-ink-900">
       <ul v-if="history?.data.length" :class="{ 'opacity-60': loading }" class="transition" :aria-busy="loading">
         <li v-for="g in history.data" :key="g.roomId" class="border-b border-dashed border-parchment-400 last:border-0">
           <GameRow :game="g" @open="emit('open-summary', $event)" />
         </li>
       </ul>
       <p v-else-if="failed" class="py-8 text-center text-sm text-[#8a2f22]">Impossible de charger l'historique.</p>
-      <p v-else-if="history" class="py-8 text-center text-sm text-[#7a5530]">
+      <p v-else-if="history" class="py-8 text-center text-sm text-ink-500">
         {{ noFilter ? 'Aucune partie terminée pour l’instant.' : 'Aucune partie ne correspond à ces filtres.' }}
       </p>
       <ul v-else aria-busy="true" aria-label="Chargement de l'historique">
         <li v-for="i in 6" :key="i" class="flex items-center gap-3 border-b border-dashed border-parchment-400 px-1 py-2.5 last:border-0">
-          <VSkeleton class="h-10 w-10 shrink-0 rounded-full !bg-[#8a5a2b]/15" />
+          <VSkeleton class="h-10 w-10 shrink-0 rounded-full !bg-ink-500/15" />
           <div class="flex min-w-0 flex-1 flex-col gap-1.5">
-            <VSkeleton class="h-4 w-32 max-w-full !bg-[#8a5a2b]/15" />
-            <VSkeleton class="h-3 w-48 max-w-full !bg-[#8a5a2b]/15" />
+            <VSkeleton class="h-4 w-32 max-w-full !bg-ink-500/15" />
+            <VSkeleton class="h-3 w-48 max-w-full !bg-ink-500/15" />
           </div>
-          <VSkeleton class="h-5 w-12 shrink-0 !bg-[#8a5a2b]/15" />
+          <VSkeleton class="h-5 w-12 shrink-0 !bg-ink-500/15" />
         </li>
       </ul>
     </div>
