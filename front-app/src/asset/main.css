@@ -16,6 +16,13 @@ html.scroll-always {
   --font-luckiest: "Luckiest Guy", cursive;
 }
 
+/* Icônes <VIcon> (src/components/VIcon.vue) : même couche que le preflight, qui met `svg { display: block }`.
+   .v-icon l'emporte sur ce reset → l'icône reste dans le fil du texte ; les utilitaires (h-4, block…)
+   et le CSS des composants restent prioritaires. */
+@layer base {
+  .v-icon { display: inline-block; width: 1em; height: 1em; flex-shrink: 0; vertical-align: -0.125em; }
+}
+
 /* ─────────────────────────────────────────────────────────────
    Style « Cartes sur Table » des fenêtres : panneau brun sombre,
    liseré doré, titre or, bouton principal doré.
