@@ -67,16 +67,14 @@ Route::middleware('auth:sanctum')->group(function () {
     // ancienne adresse (front pas encore rechargé après un déploiement) — à retirer
     Route::post('/rooms/{room}/dealer', [RoomController::class, 'initGame']);
 
-    // Administration (utilisateurs admin uniquement : Gate « admin ») : titres, succès, joueurs
+    // Administration (utilisateurs admin uniquement : Gate « admin ») : succès, titres, cosmétiques, joueurs
     Route::prefix('admin')->name('admin.')->middleware('can:admin')->group(function () {
         Route::get('/title-effects', [Admin\TitleController::class, 'effects']);
         Route::apiResource('titles', Admin\TitleController::class);
-        Route::get('/titles/{title}/holders', [Admin\TitleHolderController::class, 'index']);
-        Route::post('/titles/{title}/holders', [Admin\TitleHolderController::class, 'store']);
-        Route::delete('/titles/{title}/holders/{user}', [Admin\TitleHolderController::class, 'destroy']);
+        Route::get('/titles/{title}/holders', [Admin\TitleController::class, 'holders']);
 
-        Route::get('/achievements', [Admin\AchievementController::class, 'index']);
-        Route::get('/achievements/{achievement}', [Admin\AchievementController::class, 'show']);
+        Route::apiResource('achievements', Admin\AchievementController::class);
+        Route::put('/achievements/{achievement}/rewards', [Admin\AchievementController::class, 'rewards']);
         Route::get('/achievements/{achievement}/holders', [Admin\AchievementHolderController::class, 'index']);
         Route::post('/achievements/{achievement}/holders', [Admin\AchievementHolderController::class, 'store']);
         Route::delete('/achievements/{achievement}/holders/{user}', [Admin\AchievementHolderController::class, 'destroy']);
@@ -84,8 +82,6 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/cosmetics', [Admin\CosmeticController::class, 'index']);
         Route::get('/cosmetics/{cosmetic}', [Admin\CosmeticController::class, 'show']);
         Route::get('/cosmetics/{cosmetic}/holders', [Admin\CosmeticController::class, 'holders']);
-        Route::post('/cosmetics/{cosmetic}/holders', [Admin\CosmeticController::class, 'grant']);
-        Route::delete('/cosmetics/{cosmetic}/holders/{user}', [Admin\CosmeticController::class, 'revoke']);
 
         Route::get('/players', [Admin\PlayerController::class, 'index']);
         Route::get('/players/{player}', [Admin\PlayerController::class, 'show']);

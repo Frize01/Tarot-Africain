@@ -69,14 +69,17 @@ it("refuse un élément verrouillé, l'accepte une fois le succès obtenu", func
     $this->putJson('/api/me/look', ['look' => sampleLook(['coat' => '#d4a72c'])])->assertJsonValidationErrors('look.coat');
 });
 
-it("débloque un élément attribué à la main", function () {
+it("débloque un élément donné par un succès spécial attribué à la main", function () {
     $u = makeUsers(1)[0];
     as_($u);
+    app(\App\Cosmetics\CosmeticCatalog::class)->ensureSynced();
+    $special = \App\Models\Achievement::create(['code' => 'special_or', 'label' => 'Doré', 'description' => 'Cadeau', 'custom' => true]);
+    $special->cosmetics()->attach(\App\Models\Cosmetic::where('code', 'color.or')->value('id'));
 
-    $this->artisan('cosmetics:grant', ['email' => $u->email, 'code' => 'color.or'])->assertSuccessful();
+    $this->artisan('achievements:grant', ['email' => $u->email, 'code' => 'special_or'])->assertSuccessful();
     $this->putJson('/api/me/look', ['look' => sampleLook(['coat' => '#d4a72c', 'hatBand' => '#d4a72c'])])->assertOk();
 
-    $this->artisan('cosmetics:revoke', ['email' => $u->email, 'code' => 'color.or'])->assertSuccessful();
+    $this->artisan('achievements:revoke', ['email' => $u->email, 'code' => 'special_or'])->assertSuccessful();
     $this->putJson('/api/me/look', ['look' => sampleLook(['coat' => '#d4a72c'])])->assertUnprocessable();
 });
 

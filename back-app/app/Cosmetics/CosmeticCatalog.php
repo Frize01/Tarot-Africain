@@ -11,7 +11,7 @@ use LogicException;
 /**
  * Catalogue des éléments de personnalisation : un fichier par catégorie (App\Cosmetics\Catalog),
  * recopié en base (table cosmetics) dès qu'il change, comme le catalogue des succès.
- * Le code est la seule source ; la base sert aux déblocages (user_cosmetics) et à l'administration.
+ * Le code décrit les éléments ; la base dit quels succès les donnent (achievement_cosmetic, administration).
  */
 class CosmeticCatalog
 {
@@ -72,7 +72,7 @@ class CosmeticCatalog
     public function ensureSynced(): void
     {
         $hash = md5(json_encode($this->all()->map(fn (Cosmetic $c) => $this->row($c))));
-        if (Cache::get('cosmetics:catalog') === $hash && CosmeticRecord::exists()) {
+        if (Cache::get('cosmetics:catalog:v2') === $hash && CosmeticRecord::exists()) {
             return;
         }
         DB::transaction(function () {
@@ -80,7 +80,7 @@ class CosmeticCatalog
                 CosmeticRecord::updateOrCreate(['code' => $c->code], $this->row($c));
             }
         });
-        Cache::forever('cosmetics:catalog', $hash);
+        Cache::forever('cosmetics:catalog:v2', $hash);
     }
 
     private function row(Cosmetic $c): array
@@ -90,8 +90,6 @@ class CosmeticCatalog
             'label'       => $c->getLabel(),
             'value'       => $c->getValue(),
             'palettes'    => $c->getPalettes() ?: null,
-            'achievement' => $c->getAchievement(),
-            'manual'      => $c->isManual(),
             'sort'        => $c->getSort(),
         ];
     }

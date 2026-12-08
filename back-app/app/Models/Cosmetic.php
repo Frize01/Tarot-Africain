@@ -2,22 +2,26 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\GivenByAchievements;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 
-/** Copie en base d'un élément du catalogue (App\Cosmetics\CosmeticCatalog), pour les déblocages. */
+/**
+ * Copie en base d'un élément du catalogue (App\Cosmetics\CosmeticCatalog). Gratuit s'il n'est donné
+ * par aucun succès ; sinon un joueur l'a s'il a un des succès qui le donnent (GivenByAchievements).
+ */
 class Cosmetic extends Model
 {
+    use GivenByAchievements;
+
     protected $guarded = [];
 
     protected function casts(): array
     {
-        return ['value' => 'json', 'palettes' => 'array', 'manual' => 'boolean'];
+        return ['value' => 'json', 'palettes' => 'array', 'earned_at' => 'datetime', 'holders_count' => 'integer'];
     }
 
-    /** Joueurs à qui il a été attribué à la main (ceux d'un succès : voir le succès). */
-    public function holders(): BelongsToMany
+    protected static function achievementLink(): array
     {
-        return $this->belongsToMany(User::class, 'user_cosmetics')->withPivot('granted_at');
+        return ['achievement_cosmetic', 'cosmetic_id'];
     }
 }

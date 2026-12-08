@@ -9,8 +9,8 @@ use App\Models\User;
 
 /**
  * Lecture des succès et titres d'un joueur (« Mon compte », écran de fin), au format des Resources.
- * Seuls les succès et titres encore déclarés dans le code (ou créés dans l'administration) sont listés ;
- * un titre retiré du code reste affiché à ceux qui l'ont obtenu.
+ * Succès listés : ceux du code, et les succès spéciaux qu'il a obtenus. Titres listés : ceux qu'il a,
+ * et ceux qu'un succès donne (avec le moyen de l'obtenir).
  */
 class PlayerRewards
 {
@@ -22,13 +22,14 @@ class PlayerRewards
         $this->catalog->ensureSynced();
         $stats = PlayerStatsView::forUser($user->id);
 
-        $achievements = AchievementRecord::earnedBy($user)->with('game:id,slug,name')->orderBy('sort')->get()
-            ->filter(fn (AchievementRecord $a) => $this->catalog->achievement($a->code) !== null)
+        $achievements = AchievementRecord::earnedBy($user)->with('game:id,slug,name')->orderBy('custom')->orderBy('sort')->orderBy('achievements.id')->get()
+            ->filter(fn (AchievementRecord $a) => $a->earned_at || $this->catalog->achievement($a->code) !== null)
             // progression d'un objectif chiffré pas encore atteint
             ->each(fn (AchievementRecord $a) => $a->setAttribute('progress', $a->earned_at ? null : $this->progress($a, $stats)));
 
-        $titles = TitleRecord::earnedBy($user)->with('achievement:id,label')->orderBy('sort')->orderBy('titles.id')->get()
-            ->filter(fn (TitleRecord $t) => $t->earned_at || $t->custom || $this->catalog->title($t->code) !== null);
+        $titles = TitleRecord::earnedBy($user)->with('achievements:id,code,label,description,hidden,custom')
+            ->orderBy('sort')->orderBy('titles.id')->get()
+            ->filter(fn (TitleRecord $t) => $t->earned_at || $t->achievements->isNotEmpty());
 
         return [
             'achievements'  => AchievementResource::collection($achievements->values()),
@@ -38,19 +39,15 @@ class PlayerRewards
     }
 
     /**
-     * Obtenus par un joueur pendant une partie (écran de fin) :
-     * les succès (avec le titre qu'ils débloquent) et les titres seuls.
+     * Succès obtenus par un joueur pendant une partie (écran de fin), avec ce qu'ils donnent.
      *
-     * @return array{achievements: mixed, titles: mixed}
+     * @return array{achievements: mixed}
      */
     public function unlockedIn(string $roomId, User $user): array
     {
         return [
             'achievements' => AchievementResource::collection(
-                AchievementRecord::earnedBy($user)->with('title')->where('ua.room_id', $roomId)->orderBy('sort')->get(),
-            ),
-            'titles' => TitleResource::collection(
-                TitleRecord::earnedBy($user)->whereNull('achievement_id')->where('ut.room_id', $roomId)->orderBy('sort')->get(),
+                AchievementRecord::earnedBy($user)->with('titles', 'cosmetics')->where('ua.room_id', $roomId)->orderBy('sort')->get(),
             ),
         ];
     }

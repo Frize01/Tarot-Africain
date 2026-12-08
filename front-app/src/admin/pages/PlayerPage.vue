@@ -1,12 +1,15 @@
 <script setup lang="ts">
-/** Fiche d'un joueur : stats, titres, succès et cosmétiques (attribuer / retirer), dernières parties, rôle admin. */
+/**
+ * Fiche d'un joueur : stats, succès (attribuer / retirer), titres et cosmétiques qui en découlent,
+ * dernières parties, rôle admin.
+ */
 import { computed, ref, watch } from 'vue'
 import { useToast } from 'vue-toastification'
 import { AchievementShield, AchievementDetail, type Achievement } from '@/rewards'
 import { currentUser } from '@/composables/useAuth'
 import adminApi from '../adminApi'
-import { type AdminPlayer, type AdminPlayerCosmetic, type AdminTitle, fullName } from '../types'
-import { COSMETIC_CATEGORIES } from '../labels'
+import { type AdminPlayer, fullName } from '../types'
+import { COSMETIC_CATEGORIES, giversText } from '../labels'
 import { dateFmt, ui } from '../ui'
 import VIcon from '@/components/VIcon.vue'
 
@@ -37,19 +40,6 @@ async function toggleAdmin(p: AdminPlayer) {
   toast.success(next ? 'Accès admin donné' : 'Accès admin retiré')
 }
 
-/* titres */
-const busyTitle = ref<number | null>(null)
-async function toggleTitle(t: AdminTitle) {
-  if (!data.value || busyTitle.value) return
-  const name = fullName(data.value.player)
-  if (t.earnedAt && !confirm(`Retirer « ${t.label} » à ${name} ?`)) return
-  busyTitle.value = t.id
-  const res = t.earnedAt ? await adminApi.revokeTitle(t.id, props.id) : await adminApi.grantTitle(t.id, props.id)
-  busyTitle.value = null
-  if (!res.success) return toast.error(res.message || 'Impossible')
-  await load() // date d'obtention, titre affiché à jour
-}
-
 /* succès : aperçu des blasons (l'admin voit aussi les secrets) */
 const selected = ref<Achievement | null>(null)
 const shields = computed<Achievement[]>(() => (data.value?.achievements ?? []).map((a) => ({
@@ -63,7 +53,8 @@ async function toggleAchievement() {
   const a = selectedAdmin.value
   if (!data.value || !a || busyAchievement.value) return
   const name = fullName(data.value.player)
-  if (a.earnedAt && !confirm(`Retirer « ${a.label} » à ${name} ?${a.title ? ` Son titre « ${a.title.label} » lui sera aussi retiré.` : ''}`)) return
+  const gives = [...a.titles.map((t) => `le titre « ${t.label} »`), ...a.cosmetics.map((c) => c.label)].join(', ')
+  if (a.earnedAt && !confirm(`Retirer « ${a.label} » à ${name} ?${gives ? ` Il perdra aussi ${gives} (sauf si un autre de ses succès les donne).` : ''}`)) return
   busyAchievement.value = true
   const res = a.earnedAt ? await adminApi.revokeAchievement(a.id, props.id) : await adminApi.grantAchievement(a.id, props.id)
   busyAchievement.value = false
@@ -73,17 +64,6 @@ async function toggleAchievement() {
   selected.value = shields.value.find((s) => s.code === code) ?? null
 }
 
-/* cosmétiques à débloquer : par un succès, ou attribués à la main */
-const busyCosmetic = ref<number | null>(null)
-async function toggleCosmetic(c: AdminPlayerCosmetic) {
-  if (!data.value || busyCosmetic.value) return
-  if (c.via === 'grant' && !confirm(`Retirer « ${c.label} » à ${fullName(data.value.player)} ?`)) return
-  busyCosmetic.value = c.id
-  const res = c.via === 'grant' ? await adminApi.revokeCosmetic(c.id, props.id) : await adminApi.grantCosmetic(c.id, props.id)
-  busyCosmetic.value = null
-  if (!res.success) return toast.error(res.message || 'Impossible')
-  await load()
-}
 </script>
 
 <template>
@@ -126,18 +106,17 @@ async function toggleCosmetic(c: AdminPlayerCosmetic) {
       <!-- titres -->
       <section :class="ui.card" aria-label="Titres">
         <h2 :class="ui.label">Titres <span class="tabular-nums text-mist-400">({{ data.titles.filter((t) => t.earnedAt).length }} / {{ data.titles.length }})</span></h2>
+        <p class="mb-1" :class="ui.muted">Ils viennent de ses succès : attribuer ou retirer le succès qui le donne.</p>
         <ul>
           <li v-for="t in data.titles" :key="t.id" class="flex items-center gap-2 border-b border-mist-50/5 py-2 last:border-0">
             <span class="min-w-0 flex-1">
               <RouterLink :to="{ name: 'admin-title', params: { id: t.id } }" class="block truncate text-sm hover:text-ember-200" :class="t.earnedAt ? '' : 'text-mist-600'">
                 {{ t.label }}<span v-if="data.activeTitleId === t.id" class="ml-1 text-[10px] text-ember-200"><VIcon name="star" /> affiché</span>
               </RouterLink>
-              <span v-if="t.earnedAt" class="block text-[11px] text-mist-400">Obtenu le {{ dateFmt.format(new Date(t.earnedAt)) }}</span>
+              <span class="block truncate text-[11px] text-mist-400">
+                <template v-if="t.earnedAt">Obtenu le {{ dateFmt.format(new Date(t.earnedAt)) }} · </template>{{ giversText(t.achievements, 'Donné par aucun succès') }}
+              </span>
             </span>
-            <button
-              type="button" :class="t.earnedAt ? ui.btnDanger : ui.btnGhost" :disabled="busyTitle === t.id"
-              @click="toggleTitle(t)"
-            >{{ t.earnedAt ? 'Retirer' : 'Attribuer' }}</button>
           </li>
         </ul>
       </section>
@@ -157,29 +136,26 @@ async function toggleCosmetic(c: AdminPlayerCosmetic) {
             type="button" :class="selectedAdmin.earnedAt ? ui.btnDanger : ui.btnGold" :disabled="busyAchievement"
             @click="toggleAchievement"
           >{{ selectedAdmin.earnedAt ? 'Retirer ce succès' : 'Attribuer ce succès' }}</button>
-          <span v-if="selectedAdmin.title" :class="ui.muted">avec son titre « {{ selectedAdmin.title.label }} »</span>
+          <span v-if="selectedAdmin.titles.length || selectedAdmin.cosmetics.length" :class="ui.muted">
+            donne : {{ [...selectedAdmin.titles.map((t) => `« ${t.label} »`), ...selectedAdmin.cosmetics.map((c) => c.label)].join(', ') }}
+          </span>
         </div>
       </section>
     </div>
 
     <!-- cosmétiques à débloquer (les gratuits, tout le monde les a) -->
     <section :class="ui.card" aria-label="Cosmétiques">
-      <h2 :class="ui.label">Cosmétiques à débloquer <span class="tabular-nums text-mist-400">({{ data.cosmetics.filter((c) => c.via).length }} / {{ data.cosmetics.length }})</span></h2>
+      <h2 :class="ui.label">Cosmétiques à débloquer <span class="tabular-nums text-mist-400">({{ data.cosmetics.filter((c) => c.via.length).length }} / {{ data.cosmetics.length }})</span></h2>
       <p v-if="!data.cosmetics.length" :class="ui.muted">Tous les cosmétiques sont gratuits.</p>
       <ul v-else class="grid gap-x-6 sm:grid-cols-2">
         <li v-for="c in data.cosmetics" :key="c.id" class="flex items-center gap-2 border-b border-mist-50/5 py-2">
           <span v-if="c.hex" class="size-5 shrink-0 rounded-full border border-mist-50/20" :style="{ background: c.hex }" />
           <span class="min-w-0 flex-1">
-            <RouterLink :to="{ name: 'admin-cosmetic', params: { id: c.id } }" class="block truncate text-sm hover:text-ember-200" :class="c.via ? '' : 'text-mist-600'">
+            <RouterLink :to="{ name: 'admin-cosmetic', params: { id: c.id } }" class="block truncate text-sm hover:text-ember-200" :class="c.via.length ? '' : 'text-mist-600'">
               {{ c.label }} <span class="text-[11px] text-mist-400">· {{ COSMETIC_CATEGORIES[c.category] ?? c.category }}</span>
             </RouterLink>
-            <span v-if="c.via === 'achievement'" class="block text-[11px] text-mist-400">Débloqué par son succès</span>
-            <span v-else-if="c.grantedAt" class="block text-[11px] text-mist-400">Attribué le {{ dateFmt.format(new Date(c.grantedAt)) }}</span>
+            <span v-if="c.via.length" class="block truncate text-[11px] text-mist-400">Par {{ c.via.map((l) => `« ${l} »`).join(', ') }}</span>
           </span>
-          <button
-            v-if="c.via !== 'achievement'" type="button" :class="c.via ? ui.btnDanger : ui.btnGhost" :disabled="busyCosmetic === c.id"
-            @click="toggleCosmetic(c)"
-          >{{ c.via ? 'Retirer' : 'Attribuer' }}</button>
         </li>
       </ul>
     </section>

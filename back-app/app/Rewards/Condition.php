@@ -5,26 +5,22 @@ namespace App\Rewards;
 use Closure;
 
 /**
- * Condition d'obtention d'un succès ou d'un titre :
+ * Condition d'obtention d'un succès :
  *  - objectif chiffré sur les compteurs du joueur (player_stats) : total(), bestStreak(), gameTotal(), counter(), progress() ;
  *    affiché avec sa progression (ex. 12 / 50) ;
- *  - condition sur une partie qui vient de se terminer : onGame() ;
- *  - attribution à la main (administration, commande titles:grant) : manual() ;
- *  - titre débloqué par un succès : posée par Achievement::unlocks().
+ *  - condition sur une partie qui vient de se terminer : onGame().
+ * Les succès sans condition (succès spéciaux) se créent dans l'administration et s'attribuent à la main.
  */
 final class Condition
 {
-    private const PROGRESS    = 'progress';
-    private const GAME        = 'game';
-    private const MANUAL      = 'manual';
-    private const ACHIEVEMENT = 'achievement';
+    private const PROGRESS = 'progress';
+    private const GAME     = 'game';
 
     private function __construct(
         private readonly string $type,
         private readonly ?int $goal = null,
         private readonly ?Closure $progress = null,
         private readonly ?Closure $check = null,
-        private readonly ?string $achievement = null,
     ) {}
 
     /** Objectif chiffré quelconque : $progress(PlayerStatsView) >= $goal. */
@@ -63,18 +59,6 @@ final class Condition
         return new self(self::GAME, check: $check);
     }
 
-    /** Pas de condition : attribué à la main. */
-    public static function manual(): self
-    {
-        return new self(self::MANUAL);
-    }
-
-    /** @internal titre débloqué en même temps que ce succès (cf. Achievement::unlocks()) */
-    public static function achievement(string $code): self
-    {
-        return new self(self::ACHIEVEMENT, achievement: $code);
-    }
-
     /** Objectif chiffré (null si la condition n'en a pas). */
     public function goal(): ?int
     {
@@ -87,29 +71,17 @@ final class Condition
         return $this->progress ? min($this->goal, ($this->progress)($stats)) : null;
     }
 
-    public function isManual(): bool
-    {
-        return $this->type === self::MANUAL;
-    }
-
     public function isOnGame(): bool
     {
         return $this->type === self::GAME;
     }
 
-    /** Code du succès qui débloque ce titre (null sinon). */
-    public function unlockingAchievement(): ?string
-    {
-        return $this->achievement;
-    }
-
-    /** Condition remplie ? Les titres d'un succès et les attributions à la main ne le sont jamais d'eux-mêmes. */
+    /** Condition remplie ? */
     public function isMet(PlayerStatsView $stats, ?FinishedGame $game): bool
     {
         return match ($this->type) {
             self::PROGRESS => ($this->progress)($stats) >= $this->goal,
             self::GAME     => $game !== null && ($this->check)($game),
-            default        => false,
         };
     }
 }

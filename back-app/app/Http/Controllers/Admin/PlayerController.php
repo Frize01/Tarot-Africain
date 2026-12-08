@@ -7,13 +7,12 @@ use App\Http\Resources\Admin\{AdminAchievementResource, AdminTitleResource, Admi
 use App\Models\{Achievement, GameResult, PlayerStat, Title, User};
 use App\Rewards\RewardCatalog;
 use App\Cosmetics\{Cosmetic as CatalogItem, CosmeticCatalog};
-use Illuminate\Support\Facades\DB;
 use Illuminate\Http\Request;
 
 /**
  * Joueurs inscrits (les invités n'apparaissent pas) : recherche, fiche (stats, succès, titres,
- * dernières parties, cosmétiques à débloquer), rôle admin. Titres, succès et cosmétiques
- * s'attribuent via TitleHolderController, AchievementHolderController et CosmeticController.
+ * dernières parties, cosmétiques à débloquer), rôle admin. Seuls les succès s'attribuent
+ * (AchievementHolderController) : titres et cosmétiques en découlent.
  */
 class PlayerController extends Controller
 {
@@ -49,12 +48,11 @@ class PlayerController extends Controller
         $played = (int) $stats->sum('played');
         $wins   = (int) $stats->sum('wins');
 
-        $achievements = Achievement::earnedBy($player)->with('game:id,slug,name', 'title:id,achievement_id,label')
-            ->orderBy('sort')->get()
+        $achievements = Achievement::earnedBy($player)->with('game:id,slug,name', 'titles:id,label', 'cosmetics:id,code,category,label,value')
+            ->orderBy('custom')->orderBy('sort')->orderBy('achievements.id')->get()
             ->filter(fn (Achievement $a) => $a->earned_at || $this->catalog->declares($a));
-        $titles = Title::earnedBy($player)->with('achievement:id,label,description')
-            ->orderBy('custom')->orderBy('sort')->orderBy('titles.id')->get()
-            ->filter(fn (Title $t) => $t->earned_at || $t->custom || $this->catalog->declares($t));
+        $titles = Title::earnedBy($player)->with('achievements:id,label,icon,custom,hidden')
+            ->orderBy('sort')->orderBy('titles.id')->get();
 
         return response()->json([
             'player'        => AdminUserResource::make($player),
@@ -84,31 +82,24 @@ class PlayerController extends Controller
     }
 
     /**
-     * Cosmétiques à débloquer (les gratuits, tout le monde les a) et comment ce joueur les a :
-     * via = achievement (par son succès), grant (attribué à la main), null (pas encore).
+     * Cosmétiques à débloquer (les gratuits, tout le monde les a) et, s'il les a, les succès qui
+     * les lui donnent (via : vide = pas encore).
      */
     private function lockedCosmetics(User $player): array
     {
         $this->cosmetics->ensureSynced();
-        $ids     = \App\Models\Cosmetic::pluck('id', 'code');
-        $granted = DB::table('user_cosmetics')->where('user_id', $player->id)->pluck('granted_at', 'cosmetic_id');
-        $earned  = $player->achievements()->pluck('achievements.code')->flip();
+        $records = \App\Models\Cosmetic::with('achievements:id,label')->has('achievements')->get()->keyBy('code');
+        $earned  = $player->achievements()->pluck('achievements.id')->flip();
 
-        return $this->cosmetics->all()->reject(fn (CatalogItem $c) => $c->isFree())->values()
-            ->map(function (CatalogItem $c) use ($ids, $granted, $earned) {
-                $id        = $ids[$c->code];
-                $byAchieve = $c->getAchievement() && isset($earned[$c->getAchievement()]);
-
-                return [
-                    'id'        => $id,
-                    'code'      => $c->code,
-                    'category'  => $c->category,
-                    'label'     => $c->getLabel(),
-                    'hex'       => $c->getHex(),
-                    'via'       => isset($granted[$id]) ? 'grant' : ($byAchieve ? 'achievement' : null),
-                    'grantedAt' => isset($granted[$id]) ? \Illuminate\Support\Carbon::parse($granted[$id])->toIso8601String() : null,
-                ];
-            })->all();
+        return $this->cosmetics->all()->filter(fn (CatalogItem $c) => isset($records[$c->code]))->values()
+            ->map(fn (CatalogItem $c) => [
+                'id'       => $records[$c->code]->id,
+                'code'     => $c->code,
+                'category' => $c->category,
+                'label'    => $c->getLabel(),
+                'hex'      => $c->getHex(),
+                'via'      => $records[$c->code]->achievements->filter(fn ($a) => isset($earned[$a->id]))->pluck('label')->values(),
+            ])->all();
     }
 
     /** Rôle admin (on ne peut pas se le retirer à soi-même). */

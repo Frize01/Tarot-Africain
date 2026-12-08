@@ -1,10 +1,10 @@
 <script setup lang="ts">
-/** Cosmétiques par catégorie : comment chacun s'obtient, et à combien de joueurs il a été attribué à la main. */
+/** Cosmétiques : ceux que donnent des succès (et combien de joueurs les ont), puis les gratuits par catégorie. */
 import { computed, onMounted, ref } from 'vue'
 import { useToast } from 'vue-toastification'
 import adminApi from '../adminApi'
 import type { AdminCosmetic } from '../types'
-import { COSMETIC_CATEGORIES, cosmeticSource } from '../labels'
+import { COSMETIC_CATEGORIES, giversText } from '../labels'
 import { ui } from '../ui'
 import VIcon from '@/components/VIcon.vue'
 
@@ -19,7 +19,7 @@ onMounted(async () => {
   else toast.error(res.message || 'Impossible de charger les cosmétiques')
 })
 
-/** à débloquer (succès ou attribution à la main) : en tête, ce sont ceux qu'on gère ici */
+/** à débloquer (donnés par des succès) : en tête */
 const locked = computed(() => items.value.filter((c) => c.source !== 'free'))
 /** gratuits, par catégorie (consultation) */
 const freeGroups = computed(() => {
@@ -33,7 +33,10 @@ const freeGroups = computed(() => {
   <p v-if="loading" class="py-10 text-center" :class="ui.muted">Chargement…</p>
 
   <div v-else class="flex flex-col gap-8">
-    <p :class="ui.muted">Les cosmétiques se définissent dans le code (un fichier par catégorie) : voir README. Ici : qui en a, et l’attribution à la main.</p>
+    <p :class="ui.muted">
+      Les cosmétiques se définissent dans le code (un fichier par catégorie) : voir README.
+      Un cosmétique est gratuit tant qu’aucun succès ne le donne ; ça se règle sur la page d’un succès (« Ce succès donne »).
+    </p>
 
     <section aria-label="À débloquer">
       <h2 :class="ui.label" class="mb-3">À débloquer <span class="tabular-nums text-mist-400">({{ locked.length }})</span></h2>
@@ -45,7 +48,7 @@ const freeGroups = computed(() => {
             <VIcon v-else name="lock" class="shrink-0 text-ember-200" />
             <span class="min-w-0 flex-1">
               <span class="block truncate font-bold text-parchment-100">{{ c.label }} <span class="text-xs font-normal text-mist-400">· {{ COSMETIC_CATEGORIES[c.category] ?? c.category }}</span></span>
-              <span class="block truncate" :class="ui.muted">{{ cosmeticSource(c) }}<template v-if="c.holders"> · attribué à la main à {{ c.holders }}</template></span>
+              <span class="block truncate" :class="ui.muted">{{ giversText(c.achievements, '') }} · {{ c.holders }} joueur{{ c.holders > 1 ? 's' : '' }}</span>
             </span>
           </RouterLink>
         </li>

@@ -19,30 +19,31 @@ et termine par quelques vérifications.
 - Retour au front précédent : `cd /opt/tarot-africain/front-app && rm -rf dist && mv dist-old dist`
 - Caddy n'a pas besoin d'être redémarré.
 
-## Succès et titres
+## Succès, titres et récompenses
 
-Dans [GeneralRewards.php](back-app/app/Rewards/GeneralRewards.php) (tous les jeux) ou
+Seuls les **succès** s'obtiennent. Ce que chacun donne (titres, cosmétiques) se règle dans l'administration :
+un joueur a les titres et cosmétiques de ses succès (ajouter une récompense à un succès la donne aussi à ceux qui l'ont déjà).
+
+Succès à condition : dans [GeneralRewards.php](back-app/app/Rewards/GeneralRewards.php) (tous les jeux) ou
 [TarotRewards.php](back-app/app/Games/TarotAfricain/TarotRewards.php) :
 
 ```php
-// succès (+ titre optionnel)
 Achievement::make('ta_tricks_500', 'Château de plis')->icon('🏰')
     ->description('Remporter 500 plis')
-    ->when(Condition::counter('tarot_africain', 'tricksWon', 500))
-    ->unlocks(Title::make('ta_tricks_500', 'Le Bâtisseur')),
-
-// titre seul, dans titles()
-Title::make('pioneer', 'Pionnier')->description('Joueur de la première heure')->manual(),
+    ->when(Condition::counter('tarot_africain', 'tricksWon', 500)),
 ```
 
 Le `code` ne doit plus changer une fois en prod. Les autres conditions sont dans [Condition.php](back-app/app/Rewards/Condition.php).
+Succès sans condition (bêta-testeurs, événement…) : « succès spécial », créé dans l'administration et attribué à la main.
 
-**Effet sur un titre** (un au plus) : `Title::make(…)->effect(TitleEffect::Shimmer)`. Liste des effets :
-[TitleEffect.php](back-app/app/Rewards/TitleEffect.php) (noms) et [src/rewards/effects/](front-app/src/rewards/effects/) (rendu : un fichier `<clé>.css` par effet).
+**Effets des titres** : liste dans [TitleEffect.php](back-app/app/Rewards/TitleEffect.php) (noms) et
+[src/rewards/effects/](front-app/src/rewards/effects/) (rendu : un fichier `<clé>.css` par effet) ; choisis dans l'administration.
 
 ```bash
-# vérifier et attribuer les succès et titres aux joueurs existants
+# vérifier et attribuer les succès aux joueurs existants
 docker exec tarot-backend-prod php artisan stats:rebuild
+# attribuer / retirer un succès (ex. un succès spécial)
+docker exec tarot-backend-prod php artisan achievements:grant moi@mail.fr special_beta_tester   # ou achievements:revoke
 ```
 
 ## Personnalisation du personnage
@@ -50,10 +51,11 @@ docker exec tarot-backend-prod php artisan stats:rebuild
 Un fichier par catégorie dans [Cosmetics/Catalog/](back-app/app/Cosmetics/Catalog/) (chapeaux, couleurs…) :
 
 ```php
-Cosmetic::make('hat', 'feutre', 'Feutre'),                                   // gratuit
-Cosmetic::make('hat', 'hautdeforme', 'Haut-de-forme')->unlockedBy('veteran'), // code d'un succès
-Cosmetic::color('or', 'Or', '#d4a72c', ['hat', 'outfit', 'accent'])->manual(), // attribué à la main
+Cosmetic::make('hat', 'feutre', 'Feutre'),
+Cosmetic::color('or', 'Or', '#d4a72c', ['hat', 'outfit', 'accent']),
 ```
+
+Un cosmétique est gratuit tant qu'aucun succès ne le donne (administration, page du succès : « Ce succès donne »).
 
 **Ajouter un cosmétique** (ex. un chapeau `melon`) :
 
@@ -64,17 +66,13 @@ Cosmetic::color('or', 'Or', '#d4a72c', ['hat', 'outfit', 'accent'])->manual(), /
 Une couleur : étapes 1 (dans [Colors.php](back-app/app/Cosmetics/Catalog/Colors.php)) et 2 seulement (ajouter le `#hex` aux palettes `*_COLORS` concernées).
 Le code (`hat.melon`) ne doit plus changer une fois en prod. Vérifier le rendu : `/dev/3d?mode=persos&varier=hat`.
 
-```bash
-docker exec tarot-backend-prod php artisan cosmetics:grant moi@mail.fr color.or   # ou cosmetics:revoke
-```
-
 ## Administration (`/admin`)
 
 Premier admin : `docker exec tarot-backend-prod php artisan users:admin moi@mail.fr`, puis bouton « Admin » dans le menu.
 
-- **Titres** : créer / modifier / supprimer des titres attribués à la main, attribuer ou retirer n'importe quel titre.
-- **Succès** : attribuer ou retirer (son titre suit).
-- **Cosmétiques** : voir comment chacun s'obtient, attribuer ou retirer ceux qui ne sont pas gratuits.
-- **Joueurs** : fiche (stats, titres, succès, cosmétiques, parties) et accès admin.
+- **Succès** : ce que chacun donne (titres, cosmétiques), attribuer ou retirer ; créer des succès spéciaux.
+- **Titres** : créer, renommer, choisir l'effet, supprimer ; voir quels succès les donnent.
+- **Cosmétiques** : quels succès les donnent, qui les a.
+- **Joueurs** : fiche (stats, succès, titres, cosmétiques, parties) et accès admin.
 
-Le texte des succès, titres et cosmétiques du code se modifie uniquement dans le code.
+Le texte et la condition des succès du code, et les cosmétiques, se modifient uniquement dans le code.

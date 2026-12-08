@@ -4,30 +4,22 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\TitleRequest;
-use App\Http\Resources\Admin\AdminTitleResource;
+use App\Http\Resources\Admin\{AdminTitleResource, AdminUserResource};
 use App\Models\Title;
 use App\Rewards\{RewardCatalog, TitleEffect};
 use Illuminate\Support\Str;
 
 /**
- * Administration des titres : tous les voir ; créer, modifier et supprimer les titres attribués à la main.
- * Les titres du code (texte et condition) se changent dans le code.
+ * Administration des titres : créer, renommer, choisir l'effet, supprimer. Un joueur a un titre
+ * s'il a un succès qui le donne (réglé sur la page du succès).
  */
 class TitleController extends Controller
 {
     public function __construct(private readonly RewardCatalog $catalog) {}
 
-    /** Tous les titres, avec leur origine et leur nombre de détenteurs. */
     public function index()
     {
-        $this->catalog->ensureSynced();
-
-        $titles = Title::with('achievement:id,label,description')->withCount('holders')
-            ->orderBy('custom')->orderBy('sort')->orderBy('id')->get()
-            // titre retiré du code (et pas créé ici) : plus utilisé, on ne l'affiche pas
-            ->filter(fn (Title $t) => $t->custom || $this->catalog->declares($t));
-
-        return AdminTitleResource::collection($titles->values());
+        return AdminTitleResource::collection($this->withDetails(Title::query())->orderBy('sort')->orderBy('id')->get());
     }
 
     /** Effets visuels disponibles (choix dans le formulaire). */
@@ -38,36 +30,47 @@ class TitleController extends Controller
 
     public function show(Title $title)
     {
-        return AdminTitleResource::make($title->load('achievement:id,label,description')->loadCount('holders'));
+        return AdminTitleResource::make($this->withDetails(Title::whereKey($title->id))->firstOrFail());
     }
 
-    /** Crée un titre attribué à la main (n'existe qu'en base). */
     public function store(TitleRequest $request)
     {
         $title = Title::create($request->text() + [
-            'code'      => 'custom_' . Str::lower(Str::random(10)),
-            'custom'    => true,
-            'sort'      => (int) Title::max('sort') + 1,
+            'code' => 't_' . Str::lower(Str::random(10)),
+            'sort' => (int) Title::max('sort') + 1,
         ]);
 
-        return AdminTitleResource::make($title->loadCount('holders'))->response()->setStatusCode(201);
+        return $this->show($title)->response()->setStatusCode(201);
     }
 
-    /** Modifie un titre créé ici (ceux du code se modifient dans le code). */
     public function update(TitleRequest $request, Title $title)
     {
-        abort_unless($title->custom, 422, 'Ce titre est défini dans le code : il se modifie dans le code.');
         $title->update($request->text());
 
         return $this->show($title);
     }
 
-    /** Supprime un titre créé ici (ceux du code sont liés à une condition). */
+    /** Supprime le titre : ceux qui l'affichaient n'ont plus de titre (clé étrangère). */
     public function destroy(Title $title)
     {
-        abort_unless($title->custom, 422, 'Seuls les titres créés ici peuvent être supprimés.');
-        $title->delete(); // détenteurs supprimés, titre affiché remis à « aucun » (clés étrangères)
+        $title->delete();
 
         return response()->noContent();
+    }
+
+    /** Joueurs qui l'ont (par un de leurs succès), les plus récents d'abord. */
+    public function holders(Title $title)
+    {
+        $users = $title->holders()->orderByDesc('earned_at')->limit(200)->get()
+            ->each(fn ($u) => $u->setAttribute('title_active', $u->active_title_id === $title->id));
+
+        return AdminUserResource::collection($users);
+    }
+
+    private function withDetails($query)
+    {
+        $this->catalog->ensureSynced(); // texte des succès qui le donnent
+
+        return $query->withHoldersCount()->with('achievements:id,label,icon,custom,hidden');
     }
 }

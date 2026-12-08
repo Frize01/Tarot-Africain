@@ -1,11 +1,14 @@
 <script setup lang="ts">
-/** Détenteurs (titre, succès, cosmétique) : nom (lien vers la fiche), email, date d'obtention, titre affiché ; bouton « Retirer ». */
+/**
+ * Détenteurs (succès, titre, cosmétique) : nom (lien vers la fiche), email, date d'obtention, titre affiché ;
+ * bouton « Retirer » (succès seulement : titres et cosmétiques viennent des succès, readonly).
+ */
 import { type AdminUser, fullName } from '../types'
 import { dateFmt, ui } from '../ui'
 import VIcon from '@/components/VIcon.vue'
 
-withDefaults(defineProps<{ holders: AdminUser[]; busyId?: number | null; emptyText?: string }>(), {
-  busyId: null, emptyText: 'Personne n’a encore ce titre.',
+withDefaults(defineProps<{ holders: AdminUser[]; busyId?: number | null; emptyText?: string; readonly?: boolean }>(), {
+  busyId: null, emptyText: 'Personne ne l’a encore.', readonly: false,
 })
 const emit = defineEmits<{ revoke: [user: AdminUser] }>()
 </script>
@@ -22,7 +25,7 @@ const emit = defineEmits<{ revoke: [user: AdminUser] }>()
           {{ h.email }}<template v-if="h.earnedAt"> · {{ dateFmt.format(new Date(h.earnedAt)) }}</template>
         </span>
       </span>
-      <button type="button" :class="ui.btnDanger" :disabled="busyId === h.id" @click="emit('revoke', h)">Retirer</button>
+      <button v-if="!readonly" type="button" :class="ui.btnDanger" :disabled="busyId === h.id" @click="emit('revoke', h)">Retirer</button>
     </li>
   </ul>
 </template>

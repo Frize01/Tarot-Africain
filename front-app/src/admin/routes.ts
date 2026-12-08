@@ -11,7 +11,7 @@ export const adminRoutes: RouteRecordRaw = {
   meta: { navbar: true },
   beforeEnter: async () => ((await verifySession(true)) && currentUser()?.is_admin ? true : { name: 'home' }),
   children: [
-    { path: '', name: 'admin', redirect: { name: 'admin-titles' } },
+    { path: '', name: 'admin', redirect: { name: 'admin-achievements' } },
     { path: 'titres', name: 'admin-titles', component: () => import('./pages/TitlesPage.vue') },
     { path: 'titres/:id', name: 'admin-title', component: () => import('./pages/TitlePage.vue'), props: (r) => id(r.params.id) },
     { path: 'succes', name: 'admin-achievements', component: () => import('./pages/AchievementsPage.vue') },

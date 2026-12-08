@@ -3,66 +3,33 @@
 namespace App\Rewards;
 
 use App\Models\{Title, User};
-use DateTimeInterface;
-use LogicException;
+use Illuminate\Database\Query\Builder;
 
 /**
- * Titres d'un joueur : attribution (fin de partie, administration, titles:grant), retrait,
- * choix du titre affiché à côté du pseudo.
+ * Titre affiché à côté du pseudo : choisi par le joueur parmi ceux que ses succès lui donnent,
+ * et remis à « aucun » quand il ne l'a plus (succès retiré, lien supprimé dans l'administration).
  */
 class TitleService
 {
-    public function __construct(private readonly RewardCatalog $catalog) {}
-
-    /** Attribue un titre ; false s'il l'avait déjà. Réservé aux joueurs inscrits. */
-    public function grant(User $user, Title $title, ?string $roomId = null, ?DateTimeInterface $at = null): bool
-    {
-        if ($user->is_guest) {
-            throw new LogicException('Un invité ne peut pas recevoir de titre.');
-        }
-        if ($user->titles()->whereKey($title->id)->exists()) {
-            return false;
-        }
-        $user->titles()->attach($title->id, ['room_id' => $roomId, 'earned_at' => $at ?? now()]);
-
-        return true;
-    }
-
-    /** Retire un titre ; s'il était affiché, le joueur n'a plus de titre. false s'il ne l'avait pas. */
-    public function revoke(User $user, Title $title): bool
-    {
-        if ($user->active_title_id === $title->id) {
-            $user->forceFill(['active_title_id' => null])->save();
-        }
-
-        return $user->titles()->detach($title->id) > 0;
-    }
-
-    public function grantByCode(User $user, string $code): bool
-    {
-        return $this->grant($user, $this->find($code));
-    }
-
-    public function revokeByCode(User $user, string $code): bool
-    {
-        return $this->revoke($user, $this->find($code));
-    }
-
     /** Choisit le titre affiché (parmi ceux obtenus) ; null = aucun. */
     public function setActive(User $user, ?int $titleId): void
     {
         abort_if(
-            $titleId !== null && !$user->titles()->whereKey($titleId)->exists(),
+            $titleId !== null && !Title::whereKey($titleId)->ownedBy($user)->exists(),
             403,
             "Tu n'as pas encore obtenu ce titre.",
         );
         $user->forceFill(['active_title_id' => $titleId])->save();
     }
 
-    private function find(string $code): Title
+    /** Retire le titre affiché aux joueurs qui ne l'ont plus. */
+    public function forgetUnowned(): void
     {
-        $this->catalog->ensureSynced();
-
-        return Title::where('code', $code)->first() ?? throw new LogicException("Titre inconnu : {$code}");
+        User::whereNotNull('active_title_id')
+            ->whereNotExists(fn (Builder $q) => $q->from('achievement_title as l')
+                ->join('user_achievements as ua', 'ua.achievement_id', '=', 'l.achievement_id')
+                ->whereColumn('l.title_id', 'users.active_title_id')
+                ->whereColumn('ua.user_id', 'users.id'))
+            ->update(['active_title_id' => null]);
     }
 }

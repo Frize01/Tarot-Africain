@@ -1,12 +1,19 @@
 /** Formats renvoyés par l'API d'administration (App\Http\Resources\Admin\*). */
 
-/** Texte d'un titre créé dans l'administration (les autres se définissent dans le code) */
+/** Nom et effet d'un titre (tous les titres se créent et se modifient ici) */
 export interface TitleText {
   label: string
-  description: string | null
-  hidden: boolean
   /** effet visuel (clé de src/rewards/effects), null = aucun */
   effect: string | null
+}
+
+/** Texte d'un succès spécial (ceux du code se décrivent dans le code) */
+export interface AchievementText {
+  label: string
+  description: string
+  /** emoji du blason */
+  icon: string
+  hidden: boolean
 }
 
 /** Effet visuel proposé (GET /api/admin/title-effects) */
@@ -15,15 +22,34 @@ export interface TitleEffectOption {
   label: string
 }
 
+/** Succès cité ailleurs (qui donne un titre, un cosmétique) */
+export interface AchievementRef {
+  id: number
+  label: string
+  icon: string | null
+  /** succès spécial (créé ici, attribué à la main) */
+  custom: boolean
+  hidden: boolean
+}
+
 export interface AdminTitle extends TitleText {
   id: number
   code: string
-  /** achievement = débloqué par un succès ; code = titre seul du code ; custom = créé dans l'administration */
-  source: 'achievement' | 'code' | 'custom'
-  achievement: { label: string; description: string } | null
+  /** succès qui le donnent (vide = personne ne peut l'obtenir) */
+  achievements: AchievementRef[]
+  /** joueurs qui l'ont */
   holders: number
   /** fiche joueur : date d'obtention (null = pas obtenu) */
   earnedAt?: string | null
+}
+
+/** Cosmétique donné par un succès */
+export interface AdminAchievementCosmetic {
+  id: number
+  code: string
+  category: string
+  label: string
+  hex: string | null
 }
 
 export interface AdminAchievement {
@@ -33,10 +59,14 @@ export interface AdminAchievement {
   description: string
   hidden: boolean
   icon: string | null
+  /** succès spécial : créé ici, sans condition, attribué à la main */
+  custom: boolean
   goal: number | null
   /** null = commun à tous les jeux */
   game: { slug: string; name: string } | null
-  title: { id: number; label: string } | null
+  /** ce qu'il donne */
+  titles: { id: number; label: string }[]
+  cosmetics: AdminAchievementCosmetic[]
   holders: number
   earnedAt?: string | null
 }
@@ -50,10 +80,10 @@ export interface AdminCosmetic {
   label: string
   /** couleurs seulement */
   hex: string | null
-  /** free = tout le monde l'a ; achievement = débloqué par un succès ; manual = attribué à la main seulement */
-  source: 'free' | 'achievement' | 'manual'
-  achievement: { id: number; label: string; description: string } | null
-  /** attribué à la main à N joueurs (en plus des détenteurs du succès) */
+  /** free = aucun succès ne le donne, tout le monde l'a ; achievement = donné par des succès */
+  source: 'free' | 'achievement'
+  achievements: AchievementRef[]
+  /** joueurs qui l'ont par un succès */
   holders: number
 }
 
@@ -64,9 +94,8 @@ export interface AdminPlayerCosmetic {
   category: string
   label: string
   hex: string | null
-  /** achievement = par son succès ; grant = attribué à la main ; null = pas encore */
-  via: 'achievement' | 'grant' | null
-  grantedAt: string | null
+  /** succès du joueur qui le lui donnent (vide = pas encore) */
+  via: string[]
 }
 
 export interface AdminUser {
@@ -76,7 +105,7 @@ export interface AdminUser {
   email: string | null
   isAdmin: boolean
   createdAt: string | null
-  /** détenteurs d'un titre : date d'obtention, titre affiché sous son pseudo */
+  /** liste de détenteurs : date d'obtention ; pour un titre, affiché sous son pseudo */
   earnedAt?: string
   active?: boolean
 }

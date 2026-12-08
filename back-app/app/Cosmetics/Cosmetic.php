@@ -4,12 +4,12 @@ namespace App\Cosmetics;
 
 /**
  * Élément de personnalisation du personnage 3D, déclaré dans le code (un fichier par catégorie
- * dans App\Cosmetics\Catalog). Gratuit par défaut ; sinon débloqué par un succès ou attribué à la main :
+ * dans App\Cosmetics\Catalog) :
  *
- *   Cosmetic::make('hat', 'hautdeforme', 'Haut-de-forme')->unlockedBy('veteran')
- *   Cosmetic::color('or', 'Or', '#d4a72c', ['hat', 'outfit', 'accent'])->unlockedBy('legend')
- *   Cosmetic::make('glasses', 'loupe', 'Loupe')->manual()
+ *   Cosmetic::make('hat', 'hautdeforme', 'Haut-de-forme')
+ *   Cosmetic::color('or', 'Or', '#d4a72c', ['hat', 'outfit', 'accent'])
  *
+ * Gratuit tant qu'aucun succès ne le donne ; les succès qui le donnent se règlent dans l'administration.
  * Le code d'un élément est « catégorie.identifiant » (hat.feutre, color.or). Sa valeur est celle
  * stockée dans le look (users.look) : l'identifiant, sauf pour la carrure (nombre), la moustache
  * (booléen) et les couleurs (#rrggbb).
@@ -22,8 +22,6 @@ class Cosmetic
     private ?string $hex = null;
     /** @var string[] palettes où une couleur est proposée (hair, hat, accent, outfit, shirt) */
     private array $palettes = [];
-    private ?string $achievement = null;
-    private bool $manual = false;
     private int $sort = 0;
 
     private function __construct(public readonly string $category, public readonly string $slug, private readonly string $label)
@@ -56,22 +54,6 @@ class Cosmetic
         return $this;
     }
 
-    /** Débloqué en obtenant ce succès (code d'un succès de App\Rewards). */
-    public function unlockedBy(string $achievementCode): static
-    {
-        $this->achievement = $achievementCode;
-
-        return $this;
-    }
-
-    /** Attribué uniquement à la main (php artisan cosmetics:grant). */
-    public function manual(): static
-    {
-        $this->manual = true;
-
-        return $this;
-    }
-
     public function placeInCatalog(int $sort): static
     {
         $this->sort = $sort;
@@ -83,14 +65,7 @@ class Cosmetic
     public function getLabel(): string { return $this->label; }
     public function getHex(): ?string { return $this->hex; }
     public function getPalettes(): array { return $this->palettes; }
-    public function getAchievement(): ?string { return $this->achievement; }
-    public function isManual(): bool { return $this->manual; }
     public function getSort(): int { return $this->sort; }
-
-    public function isFree(): bool
-    {
-        return $this->achievement === null && !$this->manual;
-    }
 
     /** Même valeur que dans un look (comparaison souple pour les nombres et les couleurs). */
     public function matches(mixed $value): bool

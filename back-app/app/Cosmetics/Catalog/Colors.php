@@ -56,9 +56,9 @@ class Colors implements CosmeticSet
             $c('vermillon', 'Vermillon', '#b3282d', ['accent']),
             $c('anthracite', 'Anthracite', '#2a2a2a', ['accent']),
             $c('nacre', 'Nacre', '#f4efe6', ['accent']),
-            // couleurs rares
-            $c('or', 'Or', '#d4a72c', ['hat', 'outfit', 'accent'])->unlockedBy('legend'),
-            $c('pourpre', 'Pourpre royal', '#5b2a6e', ['hat', 'outfit'])->unlockedBy('invincible'),
+            // couleurs rares (les succès qui les donnent se règlent dans l'administration)
+            $c('or', 'Or', '#d4a72c', ['hat', 'outfit', 'accent']),
+            $c('pourpre', 'Pourpre royal', '#5b2a6e', ['hat', 'outfit']),
         ];
     }
 }

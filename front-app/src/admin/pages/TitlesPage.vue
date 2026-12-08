@@ -1,12 +1,12 @@
 <script setup lang="ts">
-/** Liste des titres (filtre) et création d'un titre attribué à la main. Un clic ouvre la page du titre. */
+/** Liste des titres (filtre) et création d'un titre. Un clic ouvre la page du titre. */
 import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useToast } from 'vue-toastification'
 import adminApi from '../adminApi'
 import TitleForm from '../components/TitleForm.vue'
 import type { AdminTitle, TitleText } from '../types'
-import { sourceText } from '../labels'
+import { giversText } from '../labels'
 import { ui } from '../ui'
 import { TitleBadge } from '@/rewards'
 import VIcon from '@/components/VIcon.vue'
@@ -27,15 +27,15 @@ onMounted(async () => {
 
 const shown = computed(() => {
   const q = filter.value.trim().toLowerCase()
-  return q ? titles.value.filter((t) => `${t.label} ${t.achievement?.label ?? ''} ${t.description ?? ''}`.toLowerCase().includes(q)) : titles.value
+  return q ? titles.value.filter((t) => `${t.label} ${t.achievements.map((a) => a.label).join(' ')}`.toLowerCase().includes(q)) : titles.value
 })
 
 /* création */
-const draft = ref<TitleText>({ label: '', description: '', hidden: false, effect: null })
+const draft = ref<TitleText>({ label: '', effect: null })
 const creating = ref(false)
 async function create() {
   creating.value = true
-  const res = await adminApi.createTitle({ ...draft.value, label: draft.value.label.trim(), description: draft.value.description?.trim() || null })
+  const res = await adminApi.createTitle({ ...draft.value, label: draft.value.label.trim() })
   creating.value = false
   if (!res.success) return toast.error(res.message || 'Création impossible')
   toast.success('Titre créé')
@@ -62,9 +62,8 @@ async function create() {
             <span class="min-w-0 flex-1">
               <span class="flex flex-wrap items-center gap-2">
                 <TitleBadge :title="t" subtle class="font-bold not-italic text-parchment-100" />
-                <span v-if="t.hidden" :class="ui.tag" class="bg-mist-50/10 text-mist-300">Secret</span>
               </span>
-              <span class="mt-0.5 block truncate" :class="ui.muted">{{ sourceText(t) }}</span>
+              <span class="mt-0.5 block truncate" :class="t.achievements.length ? ui.muted : 'text-xs text-ruby-300'">{{ giversText(t.achievements, 'Donné par aucun succès') }}</span>
             </span>
             <span class="shrink-0 tabular-nums" :class="ui.muted">{{ t.holders }} joueur{{ t.holders > 1 ? 's' : '' }} <VIcon name="chevron-right" /></span>
           </RouterLink>
@@ -74,7 +73,7 @@ async function create() {
 
     <aside :class="ui.card" class="lg:sticky lg:top-28 lg:self-start">
       <h2 :class="ui.h2" class="mb-1">Nouveau titre</h2>
-      <p class="mb-3" :class="ui.muted">Attribué à la main. Un titre avec une condition se déclare dans le code (voir README).</p>
+      <p class="mb-3" :class="ui.muted">Un joueur l’obtient avec un succès : choisis ensuite, sur la page d’un succès, ce qu’il donne.</p>
       <TitleForm v-model="draft" submit-label="Créer" :busy="creating" :cancellable="false" @submit="create" />
     </aside>
   </div>

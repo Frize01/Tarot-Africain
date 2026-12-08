@@ -28,8 +28,9 @@ export interface Achievement {
   earnedAt?: string | null
   /** objectif chiffré pas encore atteint */
   progress?: { current: number; goal: number } | null
-  /** titre débloqué avec ce succès (écran de fin) */
-  title?: Title | null
+  /** écran de fin : titres et éléments de personnalisation que ce succès donne */
+  titles?: Title[]
+  cosmetics?: { code: string; category: string; label: string }[]
 }
 
 /** Mes succès et titres (GET /api/me/achievements) */
@@ -39,9 +40,7 @@ export interface MyRewards {
   activeTitleId: number | null
 }
 
-/** Obtenus pendant une partie (bilan de fin : unlocked) */
+/** Succès obtenus pendant une partie, avec ce qu'ils donnent (bilan de fin : unlocked) */
 export interface UnlockedInGame {
   achievements: Achievement[]
-  /** titres seuls, sans succès */
-  titles: Title[]
 }

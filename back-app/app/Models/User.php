@@ -43,13 +43,7 @@ class User extends Authenticatable
         return $this->belongsToMany(Achievement::class, 'user_achievements')->withPivot('room_id', 'earned_at');
     }
 
-    /** Titres obtenus (date et partie d'obtention dans le pivot). */
-    public function titles(): BelongsToMany
-    {
-        return $this->belongsToMany(Title::class, 'user_titles')->withPivot('room_id', 'earned_at');
-    }
-
-    /** Titre choisi par le joueur (affiché à côté de son pseudo). */
+    /** Titre choisi par le joueur parmi ceux que ses succès lui donnent (affiché à côté de son pseudo). */
     public function activeTitle(): \Illuminate\Database\Eloquent\Relations\BelongsTo
     {
         return $this->belongsTo(Title::class, 'active_title_id');

@@ -1,19 +1,18 @@
 <script setup lang="ts">
-/** Écran de fin : les succès et titres que je viens d'obtenir pendant la partie. */
+/** Écran de fin : les succès que je viens d'obtenir pendant la partie, et ce qu'ils me donnent. */
 import { computed } from 'vue'
 import type { UnlockedInGame } from '../types'
 
 const props = defineProps<{ unlocked: UnlockedInGame | null | undefined }>()
 
-// un titre seul s'affiche comme un succès « Nouveau titre »
-const items = computed(() => [
-  ...(props.unlocked?.achievements ?? []).map((a) => ({
-    key: `a:${a.code}`, icon: a.icon ?? '★', label: a.label, description: a.description, title: a.title?.label ?? null,
-  })),
-  ...(props.unlocked?.titles ?? []).map((t) => ({
-    key: `t:${t.code}`, icon: '🎖️', label: 'Nouveau titre', description: t.hint ?? '', title: t.label,
-  })),
-])
+const items = computed(() => (props.unlocked?.achievements ?? []).map((a) => ({
+  key: a.code,
+  icon: a.icon ?? '★',
+  label: a.label,
+  description: a.description,
+  titles: (a.titles ?? []).map((t) => t.label),
+  cosmetics: (a.cosmetics ?? []).map((c) => c.label).join(', '),
+})))
 </script>
 
 <template>
@@ -25,7 +24,8 @@ const items = computed(() => [
         <span class="unlock-body">
           <b>{{ u.label }}</b>
           <small v-if="u.description">{{ u.description }}</small>
-          <small v-if="u.title" class="unlock-title">Nouveau titre : « {{ u.title }} »</small>
+          <small v-for="t in u.titles" :key="t" class="unlock-title">Nouveau titre : « {{ t }} »</small>
+          <small v-if="u.cosmetics" class="unlock-title">Au miroir : {{ u.cosmetics }}</small>
         </span>
       </li>
     </ul>
