@@ -6,7 +6,7 @@
  *   [emblème]  [⌂][◉][⛨][⚙][⇥]      ← tuiles (icônes SVG, bulle au survol)
  *
  * Invité : son pseudo, « Créer un compte » et « Quitter le mode invité ». Non connecté : « Se connecter ».
- * Tuiles « Blasons » (membres) et « Paramètres » (tous) : ouvrent la zone latérale (SidePanel) ; leur tuile
+ * Tuiles « Inventaire » (membres) et « Paramètres » (tous) : ouvrent la zone latérale (SidePanel) ; leur tuile
  * s'allume tant qu'elle est ouverte (et celle de la page s'éteint).
  * Posée sur le décor (pas de fond), elle défile avec la page.
  */
@@ -40,7 +40,7 @@ const is = {
   home: page(() => route.name === 'home'),
   account: page(() => route.path === '/account'),
   admin: page(() => route.path.startsWith('/admin')),
-  badges: computed(() => panel.current.value === 'badges'),
+  inventory: computed(() => panel.current.value === 'inventory'),
   settings: computed(() => panel.current.value === 'settings'),
 }
 </script>
@@ -78,7 +78,7 @@ const is = {
 
           <template v-if="isMember">
             <li><NavTile icon="account" label="Mon compte" to="/account" :active="is.account.value" /></li>
-            <li><NavTile icon="badges" label="Blasons" :active="is.badges.value" @click="panel.toggle('badges')" /></li>
+            <li><NavTile icon="inventory" label="Inventaire" :active="is.inventory.value" @click="panel.toggle('inventory')" /></li>
             <li v-if="isAdmin"><NavTile icon="admin" label="Administration" to="/admin" :active="is.admin.value" /></li>
           </template>
           <li v-else-if="isGuest"><NavTile icon="account" label="Créer un compte / Se connecter" to="/auth" /></li>

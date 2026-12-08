@@ -5,7 +5,7 @@
 export const navIcons = {
   home: 'home',
   account: 'user',
-  badges: 'badges', // blason
+  inventory: 'inventory', // coffre
   prefs: 'prefs',   // curseurs de réglage
   admin: 'admin',   // clé à molette
   logout: 'logout', // porte + flèche qui sort
@@ -18,7 +18,7 @@ export type NavIcon = keyof typeof navIcons
 export const navColors: Record<NavIcon, string> = {
   home: 'var(--color-gold-500)',    // or
   account: 'var(--color-sapphire-500)', // bleu
-  badges: 'var(--color-amethyst-500)',  // violet
+  inventory: 'var(--color-amethyst-500)',  // violet
   admin: 'var(--color-turquoise-500)',   // vert d'eau
   prefs: 'var(--color-ember-500)',   // orange
   logout: 'var(--color-ruby-500)',  // rouge

@@ -9,11 +9,12 @@ import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import * as THREE from 'three'
 import { Avatar } from '@/core/three/avatar'
 import type { AvatarLook } from '@/core/three/characters'
+import type { MirrorFocus } from '@/composables/lookSlots'
 import { reducedMotion } from '@/core/settings/usePlayerSettings'
 
 const props = defineProps<{
   look: AvatarLook
-  focus?: 'head' | 'bust'
+  focus?: MirrorFocus
   /** recul de la caméra (1 = cadrage normal, plus grand = plus loin) */
   distance?: number
 }>()
@@ -30,10 +31,12 @@ let visible = true
 let observer: IntersectionObserver | null = null
 let resizer: ResizeObserver | null = null
 const clock = new THREE.Clock()
-/* cadrages de la caméra : tout le buste, ou gros plan sur la tête (chapeau, coiffure, visage) */
+/* cadrages de la caméra : tout le buste, gros plan sur la tête (chapeau, coiffure, visage),
+   ou plan reculé sur la tenue (veste, boutons, carrure) */
 const FRAMES = {
   bust: { pos: new THREE.Vector3(0, .5, 2.15), at: new THREE.Vector3(0, .36, 0) },
   head: { pos: new THREE.Vector3(0, .56, 1.85), at: new THREE.Vector3(0, .46, 0) },
+  torso: { pos: new THREE.Vector3(0, .42, 3.05), at: new THREE.Vector3(0, .23, 0) },
 }
 const camAt = FRAMES.bust.at.clone()
 const camPos = new THREE.Vector3()
