@@ -24,6 +24,8 @@ export interface Player {
   userId?: string
   /** a abandonné la partie (définitif) : l'IA joue à sa place jusqu'à son élimination */
   abandoned?: boolean
+  /** apparence 3D choisie dans le miroir (brute, à valider avec sanitizeLook) ; absente : selon le siège */
+  look?: unknown
 }
 
 export interface TrickPlay {

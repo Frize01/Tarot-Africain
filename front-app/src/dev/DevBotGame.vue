@@ -10,6 +10,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { apiHandler } from '@/api/utils'
 import appApi from '@/api/appApi'
 import { useAuth } from '@/composables/useAuth'
+import { verifySession } from '@/api/session'
 import { getGameModule } from '@/core/games/registry'
 import { useViewPreference } from '@/composables/useViewPreference'
 
@@ -20,7 +21,8 @@ const error = ref('')
 
 onMounted(async () => {
   if (route.query.vue === '2d' || route.query.vue === '3d') useViewPreference().mode.value = route.query.vue
-  if (!isLoggedIn.value) {
+  // utilisateur local périmé (session expirée) : on repasse par une connexion invité
+  if (!isLoggedIn.value || !(await verifySession(true))) {
     const guest = await appApi.guestLogin('Testeur')
     if (!guest.success) { error.value = guest.message; return }
     loginUser(guest.data.user)

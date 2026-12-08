@@ -32,6 +32,8 @@ class User extends Authenticatable
             'password' => 'hashed',
             'is_guest' => 'boolean',
             'is_admin' => 'boolean',
+            // apparence du personnage 3D (App\Cosmetics\AvatarLook), null = jamais personnalisée
+            'look' => 'array',
         ];
     }
 

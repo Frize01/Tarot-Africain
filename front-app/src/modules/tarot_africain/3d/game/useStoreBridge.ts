@@ -105,6 +105,7 @@ export function useTarotStoreGame() {
       isHost: !!p.isHost,
       userId: String(p.id),
       abandoned: !!p.abandoned,
+      look: p.look ?? null,
     }))
     state.trick = store.trick.map((t: any) => {
       const isExcuse = t.card != null && t.card.value == null

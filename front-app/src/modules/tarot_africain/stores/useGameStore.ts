@@ -472,6 +472,8 @@ export const useGameStore = defineStore('game', {
           away: prevAway.get(pid) ?? false,
           isHost: !!p.pivot?.is_host,
           abandoned: !!p.abandoned,
+          // apparence 3D du joueur (null : personnage attribué selon le siège)
+          look: p.look ?? null,
         }
       }) as any
 
