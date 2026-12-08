@@ -73,9 +73,6 @@ const near = useNearViewport(root)
 }
 .mirror:not(.is-active):hover,
 .mirror:not(.is-active):focus-visible {
-  /* la vitre s'éclaire d'une lueur bleu-vert, comme la brume de la crypte */
-  filter: drop-shadow(0 18px 30px color-mix(in srgb, var(--color-black) 70%, transparent))
-          drop-shadow(0 0 22px color-mix(in srgb, var(--color-mist-300) 25%, transparent));
   transform: translateY(-2px);
 }
 .mirror:focus-visible { outline: none; }
