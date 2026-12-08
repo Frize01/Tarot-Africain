@@ -44,6 +44,12 @@ export function clearUser() {
   try { localStorage.removeItem('user') } catch { /* ignore */ }
 }
 
+/** Nouveau solde de pièces d'or (fin de partie) : la navbar se met à jour sans attendre la session. */
+export function setGold(balance: number) {
+  if (!userState.value || userState.value.gold === balance) return
+  setUser({ ...userState.value, gold: balance })
+}
+
 /** Lecture hors composant (intercepteur axios…). */
 export function currentUser(): AuthUser | null {
   return userState.value

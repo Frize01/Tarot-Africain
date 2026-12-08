@@ -9,6 +9,9 @@ import roomsApi from '@/core/api/rooms'
 import LineChart, { type LineSeries } from '@/core/charts/LineChart.vue'
 import { PLAYER_COLORS } from '../stores/useGameStore'
 import { UnlockedRewards, type UnlockedInGame } from '@/rewards'
+import GoldEarned from '@/components/GoldEarned.vue'
+import type { GoldEarned as GoldEarnedData } from '@/core/gold'
+import { setGold } from '@/composables/useAuth'
 import VIcon from '@/components/VIcon.vue'
 
 interface SummaryPlayer {
@@ -33,6 +36,8 @@ interface Summary {
   awards: { key: string; icon: string | null; title: string; text: string; playerIds: string[] }[]
   /** succès et titres obtenus par moi pendant cette partie */
   unlocked?: UnlockedInGame
+  /** mes pièces d'or gagnées pendant cette partie (null : moins d'une minute jouée) */
+  gold?: GoldEarnedData | null
   /** place de chaque joueur à la table (couleur quand le bilan est revu depuis l'historique) */
   seats?: Record<string, number>
 }
@@ -51,7 +56,12 @@ const failed = ref(false)
 async function load(attempt = 0) {
   try {
     const res = await roomsApi.getSummary(props.roomId)
-    if (res.success) { summary.value = res.data as Summary; return }
+    if (res.success) {
+      summary.value = res.data as Summary
+      // solde à jour tout de suite dans la navbar
+      if (summary.value.gold) setGold(summary.value.gold.balance)
+      return
+    }
   } catch { /* nouvel essai ci-dessous */ }
   // le bilan est enregistré juste avant l'annonce de fin : un 2e essai suffit en cas de course
   if (attempt < 2) setTimeout(() => load(attempt + 1), 1200)
@@ -90,7 +100,8 @@ const duration = computed(() => {
         {{ summary.rounds }} manche{{ summary.rounds > 1 ? 's' : '' }}<template v-if="duration"> · {{ duration }}</template>
       </p>
 
-      <!-- mes succès et titres débloqués pendant cette partie -->
+      <!-- mes pièces d'or gagnées, puis mes succès et titres débloqués pendant cette partie -->
+      <GoldEarned :gold="summary.gold" />
       <UnlockedRewards :unlocked="summary.unlocked" />
 
       <ul v-if="summary.awards.length" class="sum-awards">

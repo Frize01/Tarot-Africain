@@ -271,3 +271,22 @@ it('limite les appels de jeu et de présence par joueur', function () {
     as_($users[1]);
     $this->postJson("/api/rooms/{$room->id}/presence", ['away' => false])->assertOk();
 });
+
+it("renvoie mes pièces gagnées dans le bilan de fin de partie", function () {
+    $users = makeUsers(3);
+    app(GoldWallet::class)->earnPlaytime($users[0], 115, setupRoom(makeUsers(3), false)->id); // presque au plafond
+    $room = playRoom($users);
+
+    $this->travel(12)->minutes();
+    as_($users[2]);
+    $this->postJson("/api/rooms/{$room->id}/abandon")->assertOk();
+    as_($users[1]);
+    $this->postJson("/api/rooms/{$room->id}/abandon")->assertOk();   // fin de partie
+
+    as_($users[0]);
+    expect($this->getJson("/api/rooms/{$room->id}/summary")->assertOk()->json('gold'))
+        ->toBe(['minutes' => 12, 'coins' => 5, 'bonus' => 10, 'capped' => true, 'balance' => 130]);
+    as_($users[1]);
+    expect($this->getJson("/api/rooms/{$room->id}/summary")->json('gold'))
+        ->toBe(['minutes' => 12, 'coins' => 12, 'bonus' => 10, 'capped' => false, 'balance' => 22]);
+});

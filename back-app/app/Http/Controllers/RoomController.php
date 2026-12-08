@@ -334,6 +334,8 @@ class RoomController extends Controller
 
         // succès obtenus pendant cette partie par le joueur qui demande
         $data['unlocked'] = app(PlayerRewards::class)->unlockedIn($room->id, $request->user());
+        // mes pièces d'or gagnées pendant cette partie (null : moins d'une minute jouée)
+        $data['gold'] = app(\App\Gold\PlayGold::class)->summaryFor($room->id, $request->user());
 
         return response()->json($data);
     }
