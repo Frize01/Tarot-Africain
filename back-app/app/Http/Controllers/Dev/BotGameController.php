@@ -20,6 +20,8 @@ class BotGameController extends Controller
         $data = $request->validate([
             'game' => 'sometimes|string|exists:games,slug',
             'bots' => 'sometimes|integer|min:1|max:4',
+            // siège du joueur (0 = premier) : tester la pièce vue depuis une autre place
+            'place' => 'sometimes|integer|min:0|max:4',
         ]);
         $game = Game::where('slug', $data['game'] ?? 'tarot_africain')->firstOrFail();
         $user = $request->user();
@@ -33,8 +35,15 @@ class BotGameController extends Controller
         ]);
         $room->players()->attach($user->id, ['position' => 0, 'is_ready' => true, 'is_host' => true]);
 
-        for ($i = 0; $i < ($data['bots'] ?? 3); $i++) {
+        $count = $data['bots'] ?? 3;
+        for ($i = 0; $i < $count; $i++) {
             $bots->addTo($room);
+        }
+        // le joueur passe au siège demandé, les bots gardent leur ordre autour de lui
+        $order = $room->players()->where('users.id', '!=', $user->id)->orderBy('room_player.position')->pluck('users.id')->all();
+        array_splice($order, min($data['place'] ?? 0, $count), 0, [$user->id]);
+        foreach ($order as $position => $id) {
+            $room->players()->updateExistingPivot($id, ['position' => $position]);
         }
         $bots->seat($room);
 

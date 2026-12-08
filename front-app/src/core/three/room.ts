@@ -213,19 +213,23 @@ export function buildRoom(quality: Quality = 'standard') {
   const shade: Profile = [[.32, 0], [.18, .3], [.17, .3]]
   const lights: PointLight[] = []
   for (const side of [-1, 1]) {
-    const x = side * 3.75, z = -1.2
+    // dans les coins côté porte : rien de décentré derrière les joueurs assis sur les côtés
+    const x = side * 3.75, z = 2.6
     const pole: Profile = [[0, 0], [.2, 0], [.2, .03], [.05, .06], [.022, .1], [.018, 1.55], [.03, 1.6], [0, 1.62]]
     metal.add(lathe(pole, 20), '#8a6a3a', [x, y0, z])
     const s = new Mesh(lathe(shade, 32), shadeMat)
     s.position.set(x, y0 + 1.45, z)
     g.add(s)
-    const l = new PointLight('#ffc27a', 6, 5, 1.5)
-    l.position.set(x, y0 + 1.5, z)
+    // (abat-jour lumineux seulement : la lumière des côtés vient du centre de chaque mur, ci-dessous)
+    // lumière de chaque mur de côté, au milieu, entre ses deux appliques : centrée sur l'axe de la
+    // table, elle éclaire les tableaux et les joueurs de la même façon quelle que soit la place
+    const l = new PointLight('#ffc27a', 9, 6.5, 1.5)
+    l.position.set(side * (ROOM.x - .5), y0 + 2.0, 0)
     lights.push(l)
   }
   // appliques murales (côtés)
   for (const side of [-1, 1]) {
-    for (const z of [.4, -2.4]) {
+    for (const z of [1.35, -1.35]) { // de part et d'autre des tableaux, centrés sur l'axe de la table
       const x = side * (ROOM.x - .02)
       metal.add(box(.04, .16, .08), '#8a6a3a', [x, y0 + 1.75, z])
       const sc = new Mesh(lathe([[.07, 0], [.05, .14], [.045, .14]], 20), shadeMat)
@@ -263,14 +267,15 @@ export function buildRoom(quality: Quality = 'standard') {
   /* ---- Murs latéraux : brocoli (gauche), loup + furet + horloge + globe (droite), plante ---- */
   if (!low) {
     // nature morte au brocoli (à la place de l'ancienne carte)
-    const stillLife = new Mesh(new PlaneGeometry(1.0 * PAINTINGS_ASPECT.stillLife, 1.0), new MeshStandardMaterial({ map: tex.stillLife, roughness: .7 }))
+    // grand format : 1,6 m de haut (≈ 2,1 m de large), entre les deux appliques
+    const stillLife = new Mesh(new PlaneGeometry(1.6 * PAINTINGS_ASPECT.stillLife, 1.6), new MeshStandardMaterial({ map: tex.stillLife, roughness: .7 }))
     stillLife.rotation.y = Math.PI / 2
-    stillLife.position.set(-ROOM.x + .02, y0 + 1.85, -1.1)
+    stillLife.position.set(-ROOM.x + .02, y0 + 1.9, 0)
     g.add(stillLife)
     // tableaux du mur de droite : loup (côté fenêtre) puis furet, hauteur .9 m, 20 cm de mur entre eux
     const GAP = .2, PH = .9
     const wolfW = PH * PAINTINGS_ASPECT.wolf, ferretW = PH * PAINTINGS_ASPECT.ferret
-    const start = -1.1 - (wolfW + GAP + ferretW) / 2 // ensemble centré là où étaient les affiches
+    const start = -(wolfW + GAP + ferretW) / 2 // ensemble centré sur l'axe de la table
     for (const [map, w, z] of [[tex.wolf, wolfW, start + wolfW / 2], [tex.ferret, ferretW, start + wolfW + GAP + ferretW / 2]] as const) {
       const painting = new Mesh(new PlaneGeometry(w, PH), new MeshStandardMaterial({ map, roughness: .7 }))
       painting.rotation.y = -Math.PI / 2
@@ -290,9 +295,9 @@ export function buildRoom(quality: Quality = 'standard') {
     })
     const clock = new Mesh(new CircleGeometry(.2, 40), new MeshStandardMaterial({ map: clockTex, roughness: .6 }))
     clock.rotation.y = -Math.PI / 2
-    clock.position.set(ROOM.x - .05, y0 + 2.55, 1.0)
+    clock.position.set(ROOM.x - .05, y0 + 2.6, 0) // au-dessus de l'espace entre les deux tableaux
     g.add(clock)
-    metal.add(new TorusGeometry(.2, .02, 10, 40).rotateY(Math.PI / 2), '#a07a3c', [ROOM.x - .05, y0 + 2.55, 1.0])
+    metal.add(new TorusGeometry(.2, .02, 10, 40).rotateY(Math.PI / 2), '#a07a3c', [ROOM.x - .05, y0 + 2.6, 0])
     // globe sur pied
     const globeTex = tex.map.clone(); globeTex.needsUpdate = true
     const globe = new Mesh(new SphereGeometry(.22, 32, 20), new MeshStandardMaterial({ map: globeTex, color: '#9fb0a0', roughness: .5 }))
@@ -314,6 +319,72 @@ export function buildRoom(quality: Quality = 'standard') {
     }
     g.add(leaves.mesh(true))
   }
+  /* ---- Mur d'entrée (derrière le siège 0) : double porte, appliques, tableau, table basse ----
+     Vu depuis la table : tableau du boxer à gauche de la porte (+X), table basse à droite (−X). */
+  const zf = ROOM.front
+  const door = { w: 1.6, h: 2.3 }
+  // encadrement et corniche
+  for (const side of [-1, 1]) trim.add(box(.12, door.h + .12, .12), '#5a3a24', [side * (door.w / 2 + .06), y0 + (door.h + .12) / 2, zf - .05])
+  trim.add(box(door.w + .24, .14, .14), '#5a3a24', [0, y0 + door.h + .07, zf - .06])
+  trim.add(box(door.w + .4, .06, .2), '#4a2f1d', [0, y0 + door.h + .17, zf - .09])
+  // deux battants à panneaux moulurés
+  const doors = new Batch(new MeshStandardMaterial({ map: tex.wood, vertexColors: true, roughness: .45 }))
+  for (const side of [-1, 1]) {
+    const cx = side * door.w / 4
+    doors.add(box(door.w / 2 - .01, door.h, .05), '#6a4430', [cx, y0 + door.h / 2, zf - .035])
+    for (const [py, ph] of [[.62, .8], [1.7, .9]] as const) doors.add(box(door.w / 2 - .2, ph, .02), '#7a5236', [cx, y0 + py, zf - .068])
+    metal.add(box(.025, .16, .03), '#b48a45', [side * .07, y0 + 1.05, zf - .09])
+  }
+  doors.add(box(.012, door.h, .056), '#1a100a', [0, y0 + door.h / 2, zf - .035]) // jour entre les battants
+  g.add(doors.mesh(true))
+  // appliques de part et d'autre de la porte (abat-jour lumineux)
+  for (const side of [-1, 1]) {
+    const x = side * (door.w / 2 + .45)
+    metal.add(box(.08, .16, .04), '#8a6a3a', [x, y0 + 1.9, zf - .02])
+    const sc = new Mesh(lathe([[.07, 0], [.05, .14], [.045, .14]], 20), shadeMat)
+    sc.position.set(x, y0 + 1.93, zf - .12)
+    g.add(sc)
+  }
+  if (!low) {
+    // le mur n'est plus dans le noir (une seule lampe, sans ombre)
+    const entry = new PointLight('#ffc27a', 4, 4.5, 1.5)
+    entry.position.set(0, y0 + 2.1, zf - .6)
+    lights.push(entry)
+    // pan de mur entre l'encadrement de la porte et le coin : le boxer d'un côté, le portemanteau de l'autre
+    const panX = (door.w / 2 + .12 + ROOM.x) / 2
+    // tableau : le boxer à cheval, grand format, centré sur son pan de mur
+    const BOXER_H = 1.45
+    const boxer = new Mesh(new PlaneGeometry(BOXER_H * PAINTINGS_ASPECT.boxer, BOXER_H), new MeshStandardMaterial({ map: tex.boxer, roughness: .7 }))
+    boxer.rotation.y = Math.PI
+    boxer.position.set(panX, y0 + 1.8, zf - .02)
+    g.add(boxer)
+
+    // portemanteau : pied tourné, patères, chapeau melon, manteau, écharpe ; porte-parapluies à côté
+    const cx = -panX, cz = zf - .4
+    const stand = new Batch(new MeshStandardMaterial({ map: tex.wood, vertexColors: true, roughness: .4 }))
+    stand.add(lathe([[0, 0], [.22, 0], [.22, .03], [.06, .07], [.035, .12], [.03, 1.72], [.045, 1.77], [.02, 1.84], [0, 1.84]], 20), '#4a2f1d', [cx, y0, cz])
+    for (let k = 0; k < 4; k++) {
+      // patère inclinée vers le haut, tournée d'un quart de tour à chaque fois
+      const hook = new CylinderGeometry(.012, .012, .18, 8).rotateZ(-1).translate(.075, .05, 0)
+      stand.add(hook, '#3a2416', [cx, y0 + 1.62, cz], k * Math.PI / 2 + Math.PI / 4)
+    }
+    g.add(stand.mesh(true))
+    const cloth = new Batch(new MeshStandardMaterial({ vertexColors: true, roughness: .85 }))
+    // chapeau melon en haut du pied
+    cloth.add(lathe([[0, 0], [.15, 0], [.15, .012], [.1, .02], [.1, .1], [.06, .14], [0, .15]], 24), '#1c1a18', [cx, y0 + 1.84, cz])
+    // manteau pendu côté porte, écharpe de l'autre côté
+    cloth.add(lathe([[0, 0], [.17, 0], [.15, .5], [.12, .8], [.07, .9], [0, .92]], 18).scale(1, 1, .55), '#2b3a4a', [cx + .17, y0 + .78, cz - .05])
+    cloth.add(box(.11, .62, .02), '#7a2a1e', [cx - .14, y0 + 1.36, cz - .06], .3)
+    g.add(cloth.mesh(true))
+    // porte-parapluies en laiton et deux parapluies
+    const ux = cx - .48
+    metal.add(lathe([[0, 0], [.11, 0], [.11, .45], [.1, .45], [.1, .02], [0, .02]], 20), '#a07a3c', [ux, y0, cz])
+    for (const [dx, tilt, color] of [[-.03, .12, '#1c1a18'], [.035, -.1, '#5a1f1a']] as const) {
+      metal.add(new CylinderGeometry(.012, .012, .86, 8).rotateZ(tilt).translate(0, .43, 0), color, [ux + dx, y0 + .02, cz])
+      metal.add(new TorusGeometry(.04, .01, 6, 14, Math.PI).rotateZ(Math.PI / 2 + tilt), '#4a2f1d', [ux + dx - Math.sin(tilt) * .86, y0 + .9, cz])
+    }
+  }
+
   g.add(metal.mesh(true))
   g.add(trim.mesh())
 

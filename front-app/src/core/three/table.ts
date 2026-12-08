@@ -10,8 +10,8 @@ import { ellipseSweep, lathe, paint, taperedCapsule, type Profile } from './shap
 
 /** Hauteur du sol (le tapis de la table est à 0). */
 export const FLOOR_Y = -.78
-/** Demi-axes de l'ellipse du tapis. */
-export const FELT = { rx: 2.12, rz: 1.42 }
+/** Demi-axes du tapis : table RONDE (tous les sièges sont équivalents, cf. places réelles). */
+export const FELT = { rx: 1.42, rz: 1.42 }
 /** Largeur du rebord en bois autour du tapis. */
 const RIM = .21
 
@@ -30,7 +30,7 @@ export function buildTable() {
 
   // tapis : disque elliptique (cercle mis à l'échelle), texture répétée
   const feltTex = felt.clone()
-  feltTex.repeat.set(4, 3)
+  feltTex.repeat.set(3, 3)
   feltTex.needsUpdate = true
   const top = shadowed(new Mesh(new CircleGeometry(1, 96), new MeshStandardMaterial({ map: feltTex, color: '#9fbfa9', roughness: .97, bumpMap: feltTex, bumpScale: .4 })), false)
   top.rotation.x = -Math.PI / 2
@@ -72,7 +72,7 @@ export function buildTable() {
     [.085, FLOOR_Y + .48], [.095, FLOOR_Y + .5], [.085, -.24], [.14, -.215], [.15, -.2], [0, -.2],
   ]
   const legMat = new MeshStandardMaterial({ map: darkWood, color: '#b08868', roughness: .38 })
-  for (const x of [-1.25, 1.25]) {
+  for (const x of [-.8, .8]) {
     const leg = shadowed(new Mesh(lathe(legProfile, 40), legMat))
     leg.position.x = x
     leg.scale.set(1, 1, 1.25)
