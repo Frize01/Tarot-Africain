@@ -8,8 +8,8 @@ use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Support\Carbon;
 
 /**
- * Un joueur vu depuis l'administration (recherche, détenteurs d'un titre).
- * Chargé via $title->holders() : { earnedAt, active } pour ce titre.
+ * Un joueur vu depuis l'administration (recherche, détenteurs d'un succès, d'un titre, d'un cosmétique).
+ * Dans une liste de détenteurs : { earnedAt } ; pour un titre, { active } (affiché sous son pseudo).
  *
  * @mixin User
  */
@@ -24,12 +24,15 @@ class AdminUserResource extends JsonResource
             'email'     => $this->email,
             'isAdmin'   => (bool) $this->is_admin,
             'createdAt' => $this->created_at?->toIso8601String(),
-            // date d'obtention : titre, succès ou cosmétique attribué (selon la liste de détenteurs chargée)
+            // date d'obtention (succès : pivot ; titre / cosmétique : premier succès qui le donne)
             'earnedAt'  => $this->when(
-                $this->pivot && ($this->pivot->earned_at ?? $this->pivot->granted_at ?? null),
-                fn () => Carbon::parse($this->pivot->earned_at ?? $this->pivot->granted_at)->toIso8601String(),
+                (bool) ($this->pivot?->earned_at ?? $this->resource->getAttributes()['earned_at'] ?? null),
+                fn () => Carbon::parse($this->pivot?->earned_at ?? $this->resource->getAttributes()['earned_at'])->toIso8601String(),
             ),
-            'active'    => $this->whenPivotLoaded('user_titles', fn () => $this->active_title_id === $this->pivot->title_id),
+            'active'    => $this->when(
+                array_key_exists('title_active', $this->resource->getAttributes()),
+                fn () => (bool) $this->resource->getAttributes()['title_active'],
+            ),
         ];
     }
 }

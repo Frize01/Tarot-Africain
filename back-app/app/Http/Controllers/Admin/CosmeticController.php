@@ -4,23 +4,23 @@ namespace App\Http\Controllers\Admin;
 
 use App\Cosmetics\{Cosmetic as CatalogItem, CosmeticCatalog};
 use App\Http\Controllers\Controller;
-use App\Http\Resources\Admin\AdminUserResource;
-use App\Models\{Achievement, Cosmetic, User};
-use Illuminate\Http\Request;
+use App\Http\Resources\Admin\{AdminAchievementResource, AdminUserResource};
+use App\Models\{Achievement, Cosmetic};
+use App\Rewards\RewardCatalog;
 
 /**
- * Éléments de personnalisation (consultation : ils se définissent dans le code, cf. README) et
- * attribution à la main (table user_cosmetics). Ceux d'un succès s'obtiennent avec le succès.
+ * Éléments de personnalisation (consultation : ils se définissent dans le code, cf. README).
+ * Un élément est gratuit tant qu'aucun succès ne le donne (réglé sur la page du succès).
  */
 class CosmeticController extends Controller
 {
-    public function __construct(private readonly CosmeticCatalog $catalog) {}
+    public function __construct(private readonly CosmeticCatalog $catalog, private readonly RewardCatalog $rewards) {}
 
     public function index()
     {
         $this->catalog->ensureSynced();
-        app(\App\Rewards\RewardCatalog::class)->ensureSynced(); // succès qui débloquent
-        $records = Cosmetic::withCount('holders')->get()->keyBy('code');
+        $this->rewards->ensureSynced();
+        $records = $this->withDetails(Cosmetic::query())->get()->keyBy('code');
 
         return response()->json($this->catalog->all()->values()->map(fn (CatalogItem $c) => $this->item($c, $records[$c->code]))->all());
     }
@@ -29,50 +29,33 @@ class CosmeticController extends Controller
     {
         $item = $this->catalog->get($cosmetic->code);
         abort_if(!$item, 404);
-        $cosmetic->loadCount('holders');
 
-        return response()->json($this->item($item, $cosmetic));
+        return response()->json($this->item($item, $this->withDetails(Cosmetic::whereKey($cosmetic->id))->firstOrFail()));
     }
 
-    /** Attribués à la main, les plus récents d'abord. */
+    /** Joueurs qui l'ont (par un de leurs succès), les plus récents d'abord. */
     public function holders(Cosmetic $cosmetic)
     {
-        return AdminUserResource::collection($cosmetic->holders()->orderByPivot('granted_at', 'desc')->limit(200)->get());
+        return AdminUserResource::collection($cosmetic->holders()->orderByDesc('earned_at')->limit(200)->get());
     }
 
-    public function grant(Request $request, Cosmetic $cosmetic)
+    private function withDetails($query)
     {
-        $data = $request->validate(['user_id' => 'required|integer|exists:users,id']);
-        $user = User::findOrFail($data['user_id']);
-        abort_if($user->is_guest, 422, 'Un invité ne peut pas recevoir de cosmétique.');
-        abort_if($this->catalog->get($cosmetic->code)?->isFree() ?? true, 422, 'Cet élément est gratuit : tout le monde l’a déjà.');
-
-        $cosmetic->holders()->syncWithoutDetaching([$user->id => ['granted_at' => now()]]);
-
-        return $this->holders($cosmetic);
-    }
-
-    public function revoke(Cosmetic $cosmetic, User $user)
-    {
-        $cosmetic->holders()->detach($user->id);
-
-        return $this->holders($cosmetic);
+        return $query->withHoldersCount()->with('achievements:id,label,icon,custom,hidden');
     }
 
     private function item(CatalogItem $c, Cosmetic $record): array
     {
-        $achievement = $c->getAchievement() ? Achievement::where('code', $c->getAchievement())->first(['id', 'label', 'description']) : null;
-
         return [
-            'id'          => $record->id,
-            'code'        => $c->code,
-            'category'    => $c->category,
-            'label'       => $c->getLabel(),
-            'hex'         => $c->getHex(),
-            // free = tout le monde l'a ; achievement = débloqué par un succès ; manual = attribué à la main seulement
-            'source'      => $c->isFree() ? 'free' : ($c->isManual() ? 'manual' : 'achievement'),
-            'achievement' => $achievement ? ['id' => $achievement->id, 'label' => $achievement->label, 'description' => $achievement->description] : null,
-            'holders'     => (int) ($record->holders_count ?? 0),
+            'id'           => $record->id,
+            'code'         => $c->code,
+            'category'     => $c->category,
+            'label'        => $c->getLabel(),
+            'hex'          => $c->getHex(),
+            // free = tout le monde l'a ; achievement = donné par un ou plusieurs succès
+            'source'       => $record->achievements->isEmpty() ? 'free' : 'achievement',
+            'achievements' => $record->achievements->map(fn (Achievement $a) => AdminAchievementResource::brief($a))->values(),
+            'holders'      => (int) $record->holders_count,
         ];
     }
 }

@@ -166,53 +166,30 @@ Artisan::command('stats:rebuild', function (
 })->purpose("Reconstruit les compteurs des joueurs et attribue les succès à partir de l'historique");
 
 /*
- | Titres attribués à la main (Title::make(…)->manual(), ou créés dans l'administration).
- |   php artisan titles:grant joueur@mail.fr pioneer
- |   php artisan titles:revoke joueur@mail.fr pioneer
+ | Succès attribués à la main (succès spéciaux créés dans l'administration, ou n'importe quel succès) ;
+ | le joueur a dès lors les titres et cosmétiques que le succès donne.
+ |   php artisan achievements:grant joueur@mail.fr special_beta_tester
+ |   php artisan achievements:revoke joueur@mail.fr special_beta_tester
  */
-Artisan::command('titles:grant {email} {code}', function (\App\Rewards\TitleService $titles) {
+Artisan::command('achievements:grant {email} {code}', function (\App\Rewards\AchievementService $achievements) {
     $user = User::where('email', $this->argument('email'))->where('is_guest', false)->first();
     if (!$user) {
         $this->error('Aucun joueur inscrit avec cet email.');
         return 1;
     }
-    $added = $titles->grantByCode($user, $this->argument('code'));
-    $this->info($added ? "Titre attribué à {$user->firstname}." : "{$user->firstname} avait déjà ce titre.");
-})->purpose('Attribue un titre à un joueur');
+    $added = $achievements->grant($user, $achievements->find($this->argument('code')));
+    $this->info($added ? "Succès attribué à {$user->firstname}." : "{$user->firstname} avait déjà ce succès.");
+})->purpose('Attribue un succès à un joueur');
 
-Artisan::command('titles:revoke {email} {code}', function (\App\Rewards\TitleService $titles) {
+Artisan::command('achievements:revoke {email} {code}', function (\App\Rewards\AchievementService $achievements) {
     $user = User::where('email', $this->argument('email'))->first();
     if (!$user) {
         $this->error('Aucun joueur avec cet email.');
         return 1;
     }
-    $removed = $titles->revokeByCode($user, $this->argument('code'));
-    $this->info($removed ? "Titre retiré à {$user->firstname}." : "{$user->firstname} n'avait pas ce titre.");
-})->purpose('Retire un titre à un joueur');
-
-/* Éléments de personnalisation attribués à la main (ceux déclarés ->manual() ou en cadeau). */
-Artisan::command('cosmetics:grant {email} {code}', function (\App\Cosmetics\CosmeticCatalog $catalog) {
-    $user = User::where('email', $this->argument('email'))->first();
-    if (!$user || !$catalog->get($this->argument('code'))) {
-        $this->error(!$user ? 'Aucun joueur avec cet email.' : 'Élément inconnu (ex. hat.hautdeforme, color.or).');
-        return 1;
-    }
-    $catalog->ensureSynced();
-    $id    = \App\Models\Cosmetic::where('code', $this->argument('code'))->value('id');
-    $added = DB::table('user_cosmetics')->insertOrIgnore(['user_id' => $user->id, 'cosmetic_id' => $id, 'granted_at' => now()]);
-    $this->info($added ? "Élément attribué à {$user->firstname}." : "{$user->firstname} l'avait déjà.");
-})->purpose('Attribue un élément de personnalisation à un joueur');
-
-Artisan::command('cosmetics:revoke {email} {code}', function () {
-    $user = User::where('email', $this->argument('email'))->first();
-    $id   = \App\Models\Cosmetic::where('code', $this->argument('code'))->value('id');
-    if (!$user || !$id) {
-        $this->error('Joueur ou élément introuvable.');
-        return 1;
-    }
-    $removed = DB::table('user_cosmetics')->where(['user_id' => $user->id, 'cosmetic_id' => $id])->delete();
-    $this->info($removed ? "Élément retiré à {$user->firstname}." : "{$user->firstname} ne l'avait pas.");
-})->purpose('Retire un élément de personnalisation attribué à la main');
+    $removed = $achievements->revoke($user, $achievements->find($this->argument('code')));
+    $this->info($removed ? "Succès retiré à {$user->firstname}." : "{$user->firstname} n'avait pas ce succès.");
+})->purpose('Retire un succès à un joueur');
 
 /*
  | Accès à l'interface d'administration (/admin).

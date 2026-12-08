@@ -8,7 +8,7 @@ use App\Models\{Achievement, User};
 use App\Rewards\AchievementService;
 use Illuminate\Http\Request;
 
-/** Détenteurs d'un succès : les voir, l'attribuer à un joueur inscrit, le lui retirer (avec son titre). */
+/** Détenteurs d'un succès : les voir, l'attribuer à un joueur inscrit, le lui retirer (avec ce qu'il donne). */
 class AchievementHolderController extends Controller
 {
     public function __construct(private readonly AchievementService $achievements) {}

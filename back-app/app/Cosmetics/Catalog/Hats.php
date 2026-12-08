@@ -16,7 +16,7 @@ class Hats implements CosmeticSet
             Cosmetic::make('hat', 'beret', 'Béret'),
             Cosmetic::make('hat', 'kufi', 'Kufi'),
             Cosmetic::make('hat', 'toque', 'Toque'),
-            Cosmetic::make('hat', 'hautdeforme', 'Haut-de-forme')->unlockedBy('veteran'),
+            Cosmetic::make('hat', 'hautdeforme', 'Haut-de-forme'),
         ];
     }
 }

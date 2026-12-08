@@ -2,7 +2,7 @@
 
 namespace App\Rewards;
 
-/** Succès et titres communs à tous les jeux (parties jouées, victoires, séries). */
+/** Succès communs à tous les jeux (parties jouées, victoires, séries). */
 class GeneralRewards implements RewardSet
 {
     public function achievements(): array
@@ -18,33 +18,19 @@ class GeneralRewards implements RewardSet
 
             Achievement::make('regular', 'Habitué')->icon('🎴')
                 ->description('Jouer 10 parties')
-                ->when(Condition::total('played', 10))
-                ->unlocks(Title::make('regular', 'Habitué de la table')),
+                ->when(Condition::total('played', 10)),
 
             Achievement::make('invincible', 'Invincible')->icon('⚔️')
                 ->description("Gagner 3 parties d'affilée")
-                ->when(Condition::bestStreak(3))
-                ->unlocks(Title::make('invincible', 'En veine')),
+                ->when(Condition::bestStreak(3)),
 
             Achievement::make('veteran', 'Vétéran')->icon('🥇')
                 ->description('Jouer 50 parties')
-                ->when(Condition::total('played', 50))
-                ->unlocks(Title::make('veteran', 'Vétéran')),
+                ->when(Condition::total('played', 50)),
 
             Achievement::make('legend', 'Légende')->icon('👑')
                 ->description('Remporter 25 parties')
-                ->when(Condition::total('wins', 25))
-                ->unlocks(Title::make('legend', 'Légende vivante')),
-        ];
-    }
-
-    public function titles(): array
-    {
-        // listes effets: [Flame, Shimmer] (voir TitleEffect)
-        return [
-            // attribué à la main aux bêta-testeurs (administration ou titles:grant)
-            Title::make('beta_tester', "L'Immortel")->description('Réservé aux bêta-testeurs')->manual()
-                ->effect(TitleEffect::Flame),
+                ->when(Condition::total('wins', 25)),
         ];
     }
 }

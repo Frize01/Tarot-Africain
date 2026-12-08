@@ -1,8 +1,41 @@
 import { apiHandler } from '@/api/utils'
-import type { TitleText } from './types'
+import type { AchievementText, TitleText } from './types'
 
 /** Administration (réservée aux admins ; l'API refuse tout aux autres). */
 export default {
+  // ---- succès : ce qu'ils donnent ; succès spéciaux (créés ici, attribués à la main) ----
+  getAchievements() {
+    return apiHandler('get', '/api/admin/achievements')
+  },
+  getAchievement(id: number) {
+    return apiHandler('get', `/api/admin/achievements/${id}`)
+  },
+  createAchievement(data: AchievementText) {
+    return apiHandler('post', '/api/admin/achievements', data)
+  },
+  /** succès spécial seulement (ceux du code se décrivent dans le code) */
+  updateAchievement(id: number, data: AchievementText) {
+    return apiHandler('patch', `/api/admin/achievements/${id}`, data)
+  },
+  deleteAchievement(id: number) {
+    return apiHandler('delete', `/api/admin/achievements/${id}`)
+  },
+  /** remplace ce que donne le succès (effet immédiat pour ses détenteurs) */
+  setAchievementRewards(id: number, titleIds: number[], cosmeticIds: number[]) {
+    return apiHandler('put', `/api/admin/achievements/${id}/rewards`, { title_ids: titleIds, cosmetic_ids: cosmeticIds })
+  },
+
+  // ---- détenteurs d'un succès (renvoient la liste à jour) ----
+  getAchievementHolders(id: number) {
+    return apiHandler('get', `/api/admin/achievements/${id}/holders`)
+  },
+  grantAchievement(id: number, userId: number) {
+    return apiHandler('post', `/api/admin/achievements/${id}/holders`, { user_id: userId })
+  },
+  revokeAchievement(id: number, userId: number) {
+    return apiHandler('delete', `/api/admin/achievements/${id}/holders/${userId}`)
+  },
+
   // ---- titres ----
   /** effets visuels disponibles pour un titre */
   getTitleEffects() {
@@ -14,47 +47,21 @@ export default {
   getTitle(id: number) {
     return apiHandler('get', `/api/admin/titles/${id}`)
   },
-  /** titre créé ici : attribué à la main */
   createTitle(data: TitleText) {
     return apiHandler('post', '/api/admin/titles', data)
   },
-  /** titre créé ici seulement (ceux du code se modifient dans le code) */
   updateTitle(id: number, data: TitleText) {
     return apiHandler('patch', `/api/admin/titles/${id}`, data)
   },
   deleteTitle(id: number) {
     return apiHandler('delete', `/api/admin/titles/${id}`)
   },
-
-  // ---- détenteurs d'un titre (renvoient la liste à jour) ----
-  getHolders(titleId: number) {
-    return apiHandler('get', `/api/admin/titles/${titleId}/holders`)
-  },
-  grantTitle(titleId: number, userId: number) {
-    return apiHandler('post', `/api/admin/titles/${titleId}/holders`, { user_id: userId })
-  },
-  revokeTitle(titleId: number, userId: number) {
-    return apiHandler('delete', `/api/admin/titles/${titleId}/holders/${userId}`)
+  /** joueurs qui l'ont (par un de leurs succès) */
+  getTitleHolders(id: number) {
+    return apiHandler('get', `/api/admin/titles/${id}/holders`)
   },
 
-  // ---- succès (ils se définissent dans le code ; attribuer / retirer, avec leur titre) ----
-  getAchievements() {
-    return apiHandler('get', '/api/admin/achievements')
-  },
-  getAchievement(id: number) {
-    return apiHandler('get', `/api/admin/achievements/${id}`)
-  },
-  getAchievementHolders(id: number) {
-    return apiHandler('get', `/api/admin/achievements/${id}/holders`)
-  },
-  grantAchievement(id: number, userId: number) {
-    return apiHandler('post', `/api/admin/achievements/${id}/holders`, { user_id: userId })
-  },
-  revokeAchievement(id: number, userId: number) {
-    return apiHandler('delete', `/api/admin/achievements/${id}/holders/${userId}`)
-  },
-
-  // ---- cosmétiques (définis dans le code ; attribution à la main de ceux qui ne sont pas gratuits) ----
+  // ---- cosmétiques (définis dans le code ; donnés par des succès) ----
   getCosmetics() {
     return apiHandler('get', '/api/admin/cosmetics')
   },
@@ -63,12 +70,6 @@ export default {
   },
   getCosmeticHolders(id: number) {
     return apiHandler('get', `/api/admin/cosmetics/${id}/holders`)
-  },
-  grantCosmetic(id: number, userId: number) {
-    return apiHandler('post', `/api/admin/cosmetics/${id}/holders`, { user_id: userId })
-  },
-  revokeCosmetic(id: number, userId: number) {
-    return apiHandler('delete', `/api/admin/cosmetics/${id}/holders/${userId}`)
   },
 
   // ---- joueurs inscrits ----

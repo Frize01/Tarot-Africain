@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * Formulaire d'un titre créé dans l'administration : nom, description, secret, effet visuel (aperçu en direct).
+ * Formulaire d'un titre : nom et effet visuel (aperçu en direct).
  * Le parent garde les données (v-model) et gère l'enregistrement (@submit).
  */
 import { useId } from 'vue'
@@ -21,10 +21,6 @@ const { effects } = useTitleEffects()
 <template>
   <form class="flex flex-col gap-2" @submit.prevent="text.label.trim() && emit('submit')">
     <input v-model="text.label" :class="ui.input" maxlength="60" placeholder="Nom du titre" aria-label="Nom du titre" required />
-    <input
-      v-model="text.description" :class="ui.input" maxlength="255"
-      placeholder="Comment l’obtenir (optionnel)" aria-label="Comment l’obtenir"
-    />
     <div class="flex flex-wrap items-center gap-3">
       <label :for="`${id}-effect`" class="text-sm text-mist-300">Effet</label>
       <select :id="`${id}-effect`" v-model="text.effect" :class="ui.input" class="!w-auto">
@@ -35,10 +31,6 @@ const { effects } = useTitleEffects()
         Aperçu : <TitleBadge :title="{ label: text.label, effect: text.effect }" class="text-ember-200" />
       </span>
     </div>
-    <label :for="`${id}-hidden`" class="flex items-center gap-2 text-sm text-mist-300">
-      <input :id="`${id}-hidden`" v-model="text.hidden" type="checkbox" class="accent-gold-500" />
-      Secret (« ??? » tant qu’il n’est pas obtenu)
-    </label>
     <div class="flex gap-2">
       <button type="submit" :class="ui.btnGold" :disabled="busy || !text.label.trim()">{{ submitLabel }}</button>
       <button v-if="cancellable" type="button" :class="ui.btnGhost" @click="emit('cancel')">Annuler</button>
