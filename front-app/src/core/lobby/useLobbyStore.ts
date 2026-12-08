@@ -6,6 +6,9 @@ import { gamePath } from '@/core/games/registry'
 
 const toast = useToast()
 
+// joueurs expulsés par l'hôte : leur départ du canal ne doit pas afficher « a quitté le salon »
+const kickedIds = new Set<number | string>()
+
 /** IA assise dans le salon (ajoutée par l'hôte) : jamais connectée, donc absente du canal de présence. */
 export interface LobbyBot {
   id: number
@@ -100,12 +103,29 @@ export const useLobbyStore = defineStore('lobby', {
           }
 
           this.players = this.players.filter(p => p.id !== user.id)
+          if (kickedIds.delete(user.id)) return this.checkStatus()
           toast.info(`${user.firstname} a quitté le salon.`)
           this.checkStatus()
         })
 
         .listen('.RoomSettingsUpdated', (data: { settings: Record<string, number> }) => {
           this.settings = { ...data.settings }
+        })
+
+        .listen('.PlayerKicked', (data: { userId: number }) => {
+          if (data.userId === this.myId) {
+            toast.error("L'hôte t'a retiré du salon.")
+            const slug = this.gameSlug
+            echo.leave(`lobby.${this.roomId}`)
+            this.$reset()
+            router.push(slug ? gamePath(slug) : '/')
+            return
+          }
+          kickedIds.add(data.userId)
+          const kicked = this.players.find(p => p.id === data.userId)
+          this.players = this.players.filter(p => p.id !== data.userId)
+          if (kicked) toast.info(`${kicked.firstname} a été retiré du salon.`)
+          this.checkStatus()
         })
 
         .listen('.LobbyBotsChanged', (data: { bots: LobbyBot[] }) => {

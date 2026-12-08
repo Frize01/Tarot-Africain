@@ -11,6 +11,19 @@ use Illuminate\Support\Facades\DB;
  */
 class RoomPlayers
 {
+    /**
+     * (salon d'attente uniquement) Retire un joueur ; les places suivantes remontent
+     * (positions 0..n-1 sans trou : un nouvel arrivant prend la place « nombre de joueurs »).
+     */
+    public static function removeFromLobby(Room $room, int $userId): void
+    {
+        DB::transaction(function () use ($room, $userId) {
+            $room->players()->detach($userId);
+            $room->players()->orderBy('room_player.position')->get()
+                ->each(fn ($p, int $i) => $room->players()->updateExistingPivot($p->id, ['position' => $i]));
+        });
+    }
+
     /** @return array<int, array{id: string, name: string, color: string, position: int, isHost: bool}> */
     public static function ordered(Room $room): array
     {

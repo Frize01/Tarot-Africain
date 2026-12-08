@@ -110,6 +110,18 @@ async function addBot() {
   }
 }
 
+async function kickPlayer(id: number, name: string) {
+  if (botBusy.value) return
+  botBusy.value = true
+  try {
+    const res = await roomsApi.kickPlayer(lobbyStore.roomId, id)
+    if (!res.success) toast.error(res.message || `Impossible de retirer ${name}.`)
+    // la liste se met à jour par l'event PlayerKicked (pour tout le salon, hôte compris)
+  } finally {
+    botBusy.value = false
+  }
+}
+
 async function removeBot(id: number) {
   if (botBusy.value) return
   botBusy.value = true
@@ -280,7 +292,7 @@ onUnmounted(async () => {
 <template>
   <!-- <AppNavbar /> -->
   <DungeonSection>
-    <div class="flex items-center justify-center px-4 mt-32 mb-16">
+    <div class="flex items-center justify-center px-4 mt-24 mb-10 sm:mt-32 sm:mb-16">
       <div class="grid md:grid-cols-2 gap-8 max-w-4xl w-full items-stretch">
 
         <!-- Invitation / réglages -->
@@ -385,6 +397,13 @@ onUnmounted(async () => {
               <span v-if="player.pivot?.is_host" class="shrink-0 rounded-full border border-gold-300/40 bg-gold-300/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-gold-200">
                 Hôte
               </span>
+              <!-- hôte : expulser ce joueur -->
+              <button v-else-if="lobbyStore.isHost" type="button" :disabled="botBusy"
+                      class="grid h-7 w-7 shrink-0 place-items-center rounded-md text-parchment-50/45 transition-colors hover:bg-ruby-500/15 hover:text-ruby-300 disabled:opacity-40"
+                      :aria-label="`Retirer ${player.firstname} du salon`" :title="`Retirer ${player.firstname}`"
+                      @click="kickPlayer(player.id, player.firstname)">
+                <VIcon name="close" class="h-3.5 w-3.5" />
+              </button>
             </div>
 
             <!-- IA ajoutées par l'hôte -->

@@ -10,6 +10,7 @@ use App\Game\Events\GameStarted;
 use App\Game\Events\PlayerPresenceChanged;
 use App\Game\Events\RoomSettingsUpdated;
 use App\Game\Events\LobbyBotsChanged;
+use App\Game\Events\PlayerKicked;
 use App\Game\Support\{Bots, GameSummaries, Presence, RoomPlayers, Votes};
 use App\Models\User;
 use App\Models\GameLog;
@@ -206,9 +207,23 @@ class RoomController extends Controller
         return response()->json(['bots' => $bots]);
     }
 
+    /** (hôte, dans le lobby) Expulse un joueur humain ; il est renvoyé de la page du salon. */
+    public function kick(Request $request, Room $room, User $player)
+    {
+        $this->assertHostInLobby($request, $room);
+        abort_if($player->id === $request->user()->id, 422, 'Tu ne peux pas t’expulser toi-même.');
+        abort_if($player->is_bot, 422, 'Pour une IA, utilise le retrait d’IA.');
+        abort_unless($room->players()->where('user_id', $player->id)->exists(), 404, "Ce joueur n'est pas dans le salon.");
+
+        RoomPlayers::removeFromLobby($room, $player->id);
+        broadcast(new PlayerKicked($room->id, $player->id));
+
+        return response()->json(['message' => 'Joueur expulsé.']);
+    }
+
     private function assertHostInLobby(Request $request, Room $room): void
     {
-        abort_unless($room->isHost($request->user()->id), 403, "Seul l'hôte peut ajouter ou retirer une IA.");
+        abort_unless($room->isHost($request->user()->id), 403, "Seul l'hôte peut gérer les joueurs du salon.");
         abort_unless($room->status === RoomStatus::Waiting, 409, 'La partie est déjà lancée.');
     }
 

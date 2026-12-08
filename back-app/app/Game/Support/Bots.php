@@ -3,7 +3,6 @@
 namespace App\Game\Support;
 
 use App\Models\{Room, User};
-use Illuminate\Support\Facades\DB;
 
 /**
  * IA assises à une table, communes à tous les jeux. Une IA est un compte invité marqué is_bot,
@@ -44,11 +43,7 @@ class Bots
     /** Retire une IA du salon ; les places suivantes remontent (positions 0..n-1 sans trou). */
     public function removeFrom(Room $room, User $bot): void
     {
-        DB::transaction(function () use ($room, $bot) {
-            $room->players()->detach($bot->id);
-            $room->players()->orderBy('room_player.position')->get()
-                ->each(fn (User $p, int $i) => $room->players()->updateExistingPivot($p->id, ['position' => $i]));
-        });
+        RoomPlayers::removeFromLobby($room, $bot->id);
     }
 
     /** IA du salon, dans l'ordre des places. */

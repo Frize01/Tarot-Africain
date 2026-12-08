@@ -3,7 +3,7 @@
 // IA ajoutées par l'hôte dans le lobby (App\Game\Support\Bots), testées sur le Tarot.
 // Helpers (makeUsers, setupRoom, as_, state, orderedPlayers, dealAll, expireTurn) : TarotGameFlowTest.php
 
-use App\Game\Events\LobbyBotsChanged;
+use App\Game\Events\{LobbyBotsChanged, PlayerKicked};
 use App\Game\Support\Presence;
 use App\Games\TarotAfricain\Events\{AllPlayersAnnounced, CardPlayed, CardsDealt, DealerSet, RoundScored, TrickResolved};
 use App\Models\{Game, Room, User};
@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\Event;
 uses(RefreshDatabase::class);
 
 beforeEach(function () {
-    Event::fake([LobbyBotsChanged::class, DealerSet::class, CardsDealt::class, AllPlayersAnnounced::class, CardPlayed::class, TrickResolved::class, RoundScored::class]);
+    Event::fake([LobbyBotsChanged::class, PlayerKicked::class, DealerSet::class, CardsDealt::class, AllPlayersAnnounced::class, CardPlayed::class, TrickResolved::class, RoundScored::class]);
 
     Game::create([
         'name' => 'Tarot Africain', 'slug' => 'tarot_africain',
@@ -159,4 +159,24 @@ it("ne fait voter que les humains, même si l'IA n'est plus marquée absente", f
     expect($vote['voters'])->toEqualCanonicalizing([(string) $users[0]->id, (string) $users[1]->id])
         ->and($vote['needed'])->toBe(2)
         ->and($vote['voters'])->not->toContain((string) $bot->id);
+});
+
+it("laisse l'hôte expulser un humain du lobby (places resserrées), pas lui-même ni avant/après", function () {
+    [$host, $room] = lobbyWithHost();
+    [$a, $b] = makeUsers(2);
+    foreach ([$a, $b] as $u) {
+        as_($u);
+        $this->postJson("/api/rooms/{$room->code}/join")->assertOk();
+    }
+
+    $this->deleteJson("/api/rooms/{$room->id}/players/{$host->id}")->assertForbidden(); // pas l'hôte
+
+    as_($host);
+    $this->deleteJson("/api/rooms/{$room->id}/players/{$host->id}")->assertStatus(422);
+    $this->deleteJson("/api/rooms/{$room->id}/players/{$a->id}")->assertOk();
+    $this->deleteJson("/api/rooms/{$room->id}/players/{$a->id}")->assertNotFound();
+
+    expect(array_map(fn ($u) => [$u->id, $u->pivot->position], orderedPlayers($room)))
+        ->toBe([[$host->id, 0], [$b->id, 1]]);
+    Event::assertDispatched(PlayerKicked::class, fn ($e) => $e->roomId === $room->id && $e->userId === $a->id);
 });

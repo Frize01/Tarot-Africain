@@ -54,6 +54,11 @@ export default {
     return apiHandler('delete', `/api/rooms/${roomId}/bots/${botId}`)
   },
 
+  /** (host, lobby) expulse un joueur humain */
+  kickPlayer(roomId: string, userId: number) {
+    return apiHandler('delete', `/api/rooms/${roomId}/players/${userId}`)
+  },
+
   /** (host) lance la partie : tout le monde part vers la table */
   startGame(roomId: string) {
     return apiHandler('post', `/api/rooms/${roomId}/start`)
