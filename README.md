@@ -45,6 +45,29 @@ Le `code` ne doit plus changer une fois en prod. Les autres conditions sont dans
 docker exec tarot-backend-prod php artisan stats:rebuild
 ```
 
+## Personnalisation du personnage
+
+Un fichier par catégorie dans [Cosmetics/Catalog/](back-app/app/Cosmetics/Catalog/) (chapeaux, couleurs…) :
+
+```php
+Cosmetic::make('hat', 'feutre', 'Feutre'),                                   // gratuit
+Cosmetic::make('hat', 'hautdeforme', 'Haut-de-forme')->unlockedBy('veteran'), // code d'un succès
+Cosmetic::color('or', 'Or', '#d4a72c', ['hat', 'outfit', 'accent'])->manual(), // attribué à la main
+```
+
+**Ajouter un cosmétique** (ex. un chapeau `melon`) :
+
+1. Back : une ligne dans la catégorie, ici [Hats.php](back-app/app/Cosmetics/Catalog/Hats.php).
+2. Front, [characters.ts](front-app/src/core/three/characters.ts) : la valeur dans le type (`Hat`) et dans la liste (`HAT_OPTIONS`).
+3. Front, [avatar.ts](front-app/src/core/three/avatar.ts) : sa forme 3D (un `case 'melon':` dans le `switch` de sa catégorie ; pour un chapeau, sa hauteur dans `hatH`).
+
+Une couleur : étapes 1 (dans [Colors.php](back-app/app/Cosmetics/Catalog/Colors.php)) et 2 seulement (ajouter le `#hex` aux palettes `*_COLORS` concernées).
+Le code (`hat.melon`) ne doit plus changer une fois en prod. Vérifier le rendu : `/dev/3d?mode=persos&varier=hat`.
+
+```bash
+docker exec tarot-backend-prod php artisan cosmetics:grant moi@mail.fr color.or   # ou cosmetics:revoke
+```
+
 ## Administration (`/admin`)
 
 Premier admin : `docker exec tarot-backend-prod php artisan users:admin moi@mail.fr`, puis bouton « Admin » dans le menu.

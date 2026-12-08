@@ -3,19 +3,22 @@
  * Éditeur d'apparence sur mobile : le miroir occupe toute la hauteur de l'écran. On choisit
  * un élément en bas (chapeau, coiffure…), puis les flèches gauche / droite font défiler ses
  * variantes ; la caméra se rapproche de la tête pour les éléments du visage.
- * Les changements restent un brouillon jusqu'à « Enregistrer ».
+ * Les changements restent un brouillon jusqu'à « Enregistrer ». Un élément verrouillé peut être
+ * essayé (cadenas + comment le débloquer), mais pas enregistré.
  */
 import { computed, defineAsyncComponent, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import CryptMirror from '@/components/CryptMirror.vue'
 import VIcon from '@/components/VIcon.vue'
 import { useLookEditor } from '@/composables/useLookEditor'
 import { LOOK_SLOTS, type LookSlot } from '@/composables/lookSlots'
-import { randomLook } from '@/core/three/characters'
+import { useCosmetics } from '@/composables/useCosmetics'
+import { randomLook, type AvatarLook } from '@/core/three/characters'
 
 const MirrorBust = defineAsyncComponent(() => import('@/components/MirrorBust.vue'))
 const emit = defineEmits<{ close: [] }>()
 
-const { draft, dirty, savedFlash, setAll, save } = useLookEditor()
+const { draft, dirty, savedFlash, setAll, save, blocked, blockedMessage } = useLookEditor()
+const { lockHint, colorLabel, allowed } = useCosmetics()
 const ready = ref(false)
 const confirmQuit = ref(false)
 
@@ -27,6 +30,16 @@ watch(slots, (list) => { if (!list.some((s) => s.id === slotId.value)) slotId.va
 
 const index = computed(() => slot.value.options.findIndex((o) => o.value === slot.value.get(draft.value)))
 const current = computed(() => slot.value.options[index.value])
+/** champ du look réglé par l'élément choisi (aucun pour « Modèle ») */
+const field = computed(() => (slot.value.id === 'modele' ? null : slot.value.id as keyof AvatarLook))
+/** nom affiché : nom de la couleur (catalogue du serveur) plutôt que « Teinte n » */
+const currentLabel = computed(() => {
+  const c = current.value
+  if (!c) return 'Personnalisé'
+  return c.color && field.value ? colorLabel(field.value, c.color, c.label) : c.label
+})
+/** la variante affichée est verrouillée : comment la débloquer */
+const currentLock = computed(() => (field.value ? lockHint(field.value, slot.value.get(draft.value)) : null))
 
 function step(dir: 1 | -1) {
   const opts = slot.value.options
@@ -57,7 +70,7 @@ onBeforeUnmount(() => { document.documentElement.style.overflow = '' })
     <header class="flex items-center gap-2 px-3 pt-[max(.75rem,env(safe-area-inset-top))]">
       <button type="button" class="round" aria-label="Fermer" @click="close"><VIcon name="close" /></button>
       <h2 class="flex-1 text-center font-luckiest text-xl tracking-wide text-gold-300">Votre personnage</h2>
-      <button type="button" class="cst-btn min-h-11 px-4" :disabled="!dirty && !savedFlash" @click="save">
+      <button type="button" class="cst-btn min-h-11 px-4" :disabled="(!dirty && !savedFlash) || blocked.length > 0" @click="save">
         <template v-if="savedFlash"><VIcon name="check" /> Enregistré</template>
         <template v-else>Enregistrer</template>
       </button>
@@ -78,16 +91,20 @@ onBeforeUnmount(() => { document.documentElement.style.overflow = '' })
     <!-- valeur affichée pour l'élément choisi ; à gauche, le tirage au hasard (à l'écart de la
          barre des éléments pour ne pas être pris pour « la suite ») -->
     <div class="value-row grid items-center px-3">
-      <button type="button" class="dice" aria-label="Personnage au hasard" title="Personnage au hasard" @click="setAll(randomLook())">
+      <button type="button" class="dice" aria-label="Personnage au hasard" title="Personnage au hasard" @click="setAll(randomLook(allowed))">
         <VIcon name="dice" />
       </button>
       <div class="flex flex-col items-center gap-1" aria-live="polite">
         <span class="text-xs font-bold uppercase tracking-[.14em] text-gold-300">{{ slot.label }}</span>
         <span class="flex items-center gap-2 text-lg font-semibold text-parchment-50">
+          <VIcon v-if="currentLock" name="lock" class="text-gold-300" aria-label="Verrouillé" />
           <span v-if="current?.color" class="dot" :style="{ background: current.color }" />
-          {{ current?.label ?? 'Personnalisé' }}
+          {{ currentLabel }}
           <span class="cst-muted text-sm font-normal">{{ index + 1 > 0 ? `${index + 1} / ${slot.options.length}` : '' }}</span>
         </span>
+        <!-- verrouillé : on peut l'essayer, voici comment l'obtenir -->
+        <span v-if="currentLock" class="lock-hint">{{ currentLock }}</span>
+        <span v-else-if="blocked.length" class="lock-hint">{{ blockedMessage }}</span>
       </div>
     </div>
 
@@ -104,7 +121,7 @@ onBeforeUnmount(() => { document.documentElement.style.overflow = '' })
       <div class="cst-panel w-full max-w-sm p-5 text-center">
         <p class="mb-4 font-semibold">Quitter sans enregistrer vos changements ?</p>
         <div class="flex flex-col gap-2">
-          <button type="button" class="cst-btn min-h-11" @click="save(); emit('close')">Enregistrer et quitter</button>
+          <button v-if="!blocked.length" type="button" class="cst-btn min-h-11" @click="save(); emit('close')">Enregistrer et quitter</button>
           <button type="button" class="cst-btn-ghost min-h-11" @click="emit('close')">Quitter sans enregistrer</button>
           <button type="button" class="cst-link min-h-11" @click="confirmQuit = false">Continuer</button>
         </div>
@@ -147,6 +164,7 @@ onBeforeUnmount(() => { document.documentElement.style.overflow = '' })
   -webkit-tap-highlight-color: transparent;
 }
 .dice:active { transform: scale(.92); }
+.lock-hint { max-width: 16rem; text-align: center; font-size: .75rem; line-height: 1.3; color: var(--color-gold-300); }
 .dot { width: 1.1rem; height: 1.1rem; border-radius: 9999px; border: 2px solid color-mix(in srgb, var(--color-white) 35%, transparent); }
 
 .bar { scrollbar-width: none; }
