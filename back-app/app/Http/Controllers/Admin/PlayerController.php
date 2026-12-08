@@ -102,6 +102,19 @@ class PlayerController extends Controller
             ])->all();
     }
 
+    /**
+     * Réinitialise le mot de passe à « password » (pas d'envoi de mail pour l'instant) : le joueur se
+     * reconnecte avec, puis le change dans son compte. Ses jetons d'accès sont révoqués.
+     */
+    public function resetPassword(User $player)
+    {
+        abort_if($player->is_guest, 404);
+        $player->forceFill(['password' => 'password', 'remember_token' => null])->save(); // haché par le cast
+        $player->tokens()->delete();
+
+        return response()->noContent();
+    }
+
     /** Rôle admin (on ne peut pas se le retirer à soi-même). */
     public function update(Request $request, User $player)
     {

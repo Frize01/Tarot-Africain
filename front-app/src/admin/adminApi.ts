@@ -83,4 +83,8 @@ export default {
   setAdmin(id: number, isAdmin: boolean) {
     return apiHandler('patch', `/api/admin/players/${id}`, { is_admin: isAdmin })
   },
+  /** mot de passe remis à « password » */
+  resetPassword(id: number) {
+    return apiHandler('post', `/api/admin/players/${id}/reset-password`)
+  },
 }
