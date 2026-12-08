@@ -2,18 +2,24 @@
 
 namespace App\Http\Controllers;
 
-use App\Cosmetics\AvatarLook;
+use App\Cosmetics\{AvatarLook, PlayerCosmetics};
 use Illuminate\Http\Request;
 
-/** Apparence du personnage 3D du joueur connecté (compte ou invité). */
+/** Apparence du personnage 3D et éléments de personnalisation du joueur. */
 class LookController extends Controller
 {
-    public function update(Request $request)
+    /** Catalogue pour le miroir, avec ce qui est verrouillé pour ce joueur (route publique). */
+    public function cosmetics(Request $request, PlayerCosmetics $player)
     {
-        $data = $request->validate(['look' => ['required', 'array'], ...AvatarLook::rules('look.')]);
+        return response()->json(['items' => $player->forPlayer($request->user('sanctum'))]);
+    }
 
-        $user = $request->user();
-        $user->look = AvatarLook::normalize($data['look']);
+    public function update(Request $request, AvatarLook $looks)
+    {
+        $request->validate(['look' => ['required', 'array']]);
+
+        $user       = $request->user();
+        $user->look = $looks->validateFor($user, $request->input('look'));
         $user->save();
 
         return response()->json(['look' => $user->look]);

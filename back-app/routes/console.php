@@ -190,6 +190,30 @@ Artisan::command('titles:revoke {email} {code}', function (\App\Rewards\TitleSer
     $this->info($removed ? "Titre retiré à {$user->firstname}." : "{$user->firstname} n'avait pas ce titre.");
 })->purpose('Retire un titre à un joueur');
 
+/* Éléments de personnalisation attribués à la main (ceux déclarés ->manual() ou en cadeau). */
+Artisan::command('cosmetics:grant {email} {code}', function (\App\Cosmetics\CosmeticCatalog $catalog) {
+    $user = User::where('email', $this->argument('email'))->first();
+    if (!$user || !$catalog->get($this->argument('code'))) {
+        $this->error(!$user ? 'Aucun joueur avec cet email.' : 'Élément inconnu (ex. hat.hautdeforme, color.or).');
+        return 1;
+    }
+    $catalog->ensureSynced();
+    $id    = \App\Models\Cosmetic::where('code', $this->argument('code'))->value('id');
+    $added = DB::table('user_cosmetics')->insertOrIgnore(['user_id' => $user->id, 'cosmetic_id' => $id, 'granted_at' => now()]);
+    $this->info($added ? "Élément attribué à {$user->firstname}." : "{$user->firstname} l'avait déjà.");
+})->purpose('Attribue un élément de personnalisation à un joueur');
+
+Artisan::command('cosmetics:revoke {email} {code}', function () {
+    $user = User::where('email', $this->argument('email'))->first();
+    $id   = \App\Models\Cosmetic::where('code', $this->argument('code'))->value('id');
+    if (!$user || !$id) {
+        $this->error('Joueur ou élément introuvable.');
+        return 1;
+    }
+    $removed = DB::table('user_cosmetics')->where(['user_id' => $user->id, 'cosmetic_id' => $id])->delete();
+    $this->info($removed ? "Élément retiré à {$user->firstname}." : "{$user->firstname} ne l'avait pas.");
+})->purpose('Retire un élément de personnalisation attribué à la main');
+
 /*
  | Accès à l'interface d'administration (/admin).
  |   php artisan users:admin moi@mail.fr            → admin

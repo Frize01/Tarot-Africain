@@ -14,7 +14,7 @@ export const SKINS: Record<SkinId, { label: string; base: string; lip: string }>
 export const SKIN_IDS = Object.keys(SKINS) as SkinId[]
 
 export type Hair = 'court' | 'plaque' | 'chignon' | 'macarons' | 'afro' | 'long' | 'chauve'
-export type Hat = 'aucun' | 'feutre' | 'casquette' | 'beret' | 'kufi' | 'toque'
+export type Hat = 'aucun' | 'feutre' | 'casquette' | 'beret' | 'kufi' | 'toque' | 'hautdeforme'
 export type Beard = 'aucune' | 'courte' | 'pleine' | 'bouc'
 export type Glasses = 'aucunes' | 'rondes' | 'monocle'
 export type Neck = 'rien' | 'cravate' | 'noeud' | 'foulard' | 'collier'
@@ -53,6 +53,7 @@ export const HAIR_OPTIONS: Option<Hair>[] = [
 export const HAT_OPTIONS: Option<Hat>[] = [
   { value: 'aucun', label: 'Aucun' }, { value: 'feutre', label: 'Feutre' }, { value: 'casquette', label: 'Casquette' },
   { value: 'beret', label: 'Béret' }, { value: 'kufi', label: 'Kufi' }, { value: 'toque', label: 'Toque' },
+  { value: 'hautdeforme', label: 'Haut-de-forme' },
 ]
 export const BEARD_OPTIONS: Option<Beard>[] = [
   { value: 'aucune', label: 'Aucune' }, { value: 'courte', label: 'Courte' }, { value: 'pleine', label: 'Pleine' }, { value: 'bouc', label: 'Bouc' },
@@ -71,12 +72,15 @@ export const BUILD_OPTIONS: Option<number>[] = [
   { value: .92, label: 'Fine' }, { value: 1, label: 'Normale' }, { value: 1.12, label: 'Large' },
 ]
 
-/** Palettes de couleurs (teintes de la scène 3D, pas de l'interface). */
+/**
+ * Palettes de couleurs (teintes de la scène 3D, pas de l'interface). Noms, et couleurs à débloquer
+ * (or, pourpre) : catalogue du serveur, back-app/app/Cosmetics/Catalog/Colors.php (cf. useCosmetics).
+ */
 export const HAIR_COLORS = ['#17110d', '#2a1c14', '#3b2418', '#7a4a24', '#b5782f', '#d9b56a', '#8c2f1c', '#cfcac4', '#e6e2dc']
-export const HAT_COLORS = ['#24211f', '#1c2436', '#a3262a', '#e9d6a6', '#fbfaf6', '#1f5a46', '#5a1d24', '#6b4a2a']
-export const OUTFIT_COLORS = ['#5a1d24', '#1f2c45', '#1f5a46', '#1d1d22', '#8b78a8', '#d07a2a', '#e3b23c', '#f2eee6', '#6b4a2a', '#3a6f8f', '#7d8a3c', '#a3262a']
+export const HAT_COLORS = ['#24211f', '#1c2436', '#a3262a', '#e9d6a6', '#fbfaf6', '#1f5a46', '#5a1d24', '#6b4a2a', '#d4a72c', '#5b2a6e']
+export const OUTFIT_COLORS = ['#5a1d24', '#1f2c45', '#1f5a46', '#1d1d22', '#8b78a8', '#d07a2a', '#e3b23c', '#f2eee6', '#6b4a2a', '#3a6f8f', '#7d8a3c', '#a3262a', '#d4a72c', '#5b2a6e']
 export const SHIRT_COLORS = ['#efe6d6', '#f2eee6', '#f3ece0', '#e8e2d4', '#1d1d22', '#1f6f6a', '#c9d8e6', '#e8c8c8', '#f4efe4']
-export const ACCENT_COLORS = ['#c9a24a', '#d8b24c', '#8c1d1d', '#a3262a', '#b3282d', '#1f6f6a', '#efe6d6', '#2a2a2a', '#3a6f8f', '#f4efe6']
+export const ACCENT_COLORS = ['#c9a24a', '#d8b24c', '#8c1d1d', '#a3262a', '#b3282d', '#1f6f6a', '#efe6d6', '#2a2a2a', '#3a6f8f', '#f4efe6', '#d4a72c']
 
 /* ------------------------------------------------------------------ */
 /*  Modèles                                                            */
@@ -109,8 +113,26 @@ export function avatarForSeat(seat: number): AvatarLook {
   return presetLook(PRESETS[((seat % n) + n) % n]!.id, SKIN_IDS[((seat % 3) + 3) % 3])
 }
 
-/** Look tiré au hasard parmi les choix proposés. */
-export function randomLook(): AvatarLook {
+/**
+ * Look tiré au hasard parmi les choix proposés. `allowed` écarte ce que le joueur n'a pas
+ * débloqué (champ du look, valeur) ; sans lui, tout est permis.
+ */
+export function randomLook(allowed: (field: keyof AvatarLook, value: unknown) => boolean = () => true): AvatarLook {
+  const look = rollLook()
+  // un élément verrouillé est retiré au profit du premier choix permis de son champ
+  const fallback: Partial<Record<keyof AvatarLook, readonly unknown[]>> = {
+    hat: HAT_OPTIONS.map((o) => o.value), hatColor: HAT_COLORS, hatBand: ACCENT_COLORS, coat: OUTFIT_COLORS,
+    buttons: ACCENT_COLORS, neckColor: ACCENT_COLORS, hairColor: HAIR_COLORS, shirt: SHIRT_COLORS,
+  }
+  for (const key of Object.keys(look) as (keyof AvatarLook)[]) {
+    if (allowed(key, look[key])) continue
+    const ok = fallback[key]?.find((v) => allowed(key, v))
+    if (ok !== undefined) (look as Record<string, unknown>)[key] = ok
+  }
+  return look
+}
+
+function rollLook(): AvatarLook {
   const pick = <T,>(a: readonly T[]) => a[Math.floor(Math.random() * a.length)]!
   const beard = pick(BEARD_OPTIONS).value
   return {

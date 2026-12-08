@@ -185,6 +185,12 @@ function headGeometry(def: AvatarLook, skin: string) {
       parts.push([lathe([[.14, 0], [.15, .085], [.128, .1], [0, .103]], 32).translate(...at(0, .082, .008)), hat])
       parts.push([new CylinderGeometry(.146, .146, .026, 32, 1, true).translate(...at(0, .097, .008)), band])
       break
+    case 'hautdeforme':
+      // large bord légèrement relevé, haute calotte droite un peu évasée, ruban
+      parts.push([lathe([[.0, -.004], [.2, -.004], [.228, .006], [.23, .012], [.2, .008], [0, .008]], 40).scale(1, 1, .92).translate(...at(0, .085, .01)), hat])
+      parts.push([lathe([[.128, 0], [.126, .12], [.134, .2], [.128, .206], [0, .206]], 32).translate(...at(0, .085, .01)), hat])
+      parts.push([new CylinderGeometry(.1285, .1275, .035, 32, 1, true).translate(...at(0, .108, .01)), band])
+      break
     case 'toque':
       parts.push([new CylinderGeometry(.152, .142, .09, 32, 1, true).translate(...at(0, .127, .008)), hat])
       parts.push([sphere(.17, 1, .7, 1, at(0, .217, .008)), hat])
@@ -331,7 +337,7 @@ export class Avatar {
     this.fan.rotation.set(1.2, -.25, 0)
     this.root.add(this.restHand, this.fan)
 
-    const hatH = { aucun: 0, feutre: .14, casquette: .1, beret: .08, kufi: .07, toque: .22 }
+    const hatH = { aucun: 0, feutre: .14, casquette: .1, beret: .08, kufi: .07, toque: .22, hautdeforme: .23 }
     this.labelHeight = NECK_Y + HEAD_C.y + HEAD_R + (def.hat !== 'aucun' ? hatH[def.hat] : def.hair === 'afro' || def.hair === 'macarons' ? .06 : .02)
     this.setExpression(this.mood)
   }

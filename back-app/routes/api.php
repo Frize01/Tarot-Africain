@@ -93,6 +93,8 @@ Route::middleware('auth:sanctum')->group(function () {
 
 // Catalogue : un jeu est désigné par son slug (ex. tarot_africain), comme dans les URL du front
 Route::get('/games', [GameController::class, 'getAllGames']);
+// éléments de personnalisation (miroir de la crypte) ; verrouillés selon le joueur s'il est connecté
+Route::get('/cosmetics', [\App\Http\Controllers\LookController::class, 'cosmetics']);
 Route::get('/games/{game:slug}/rooms/{room:id?}', [RoomController::class, 'getAvailableRooms']);
 Route::get('/games/{game:slug}/leaderboard', [StatsController::class, 'leaderboard']);
 // anciennes adresses par id (front pas encore rechargé après un déploiement) — à retirer

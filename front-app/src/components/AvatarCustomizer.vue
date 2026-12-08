@@ -7,6 +7,7 @@
 import { computed, ref, watch } from 'vue'
 import VIcon from '@/components/VIcon.vue'
 import { useLookEditor } from '@/composables/useLookEditor'
+import { useCosmetics } from '@/composables/useCosmetics'
 import { matchingPreset } from '@/composables/lookSlots'
 import {
   ACCENT_COLORS, BEARD_OPTIONS, BUILD_OPTIONS, GLASSES_OPTIONS, HAIR_COLORS, HAIR_OPTIONS, HAT_COLORS, HAT_OPTIONS,
@@ -15,7 +16,8 @@ import {
 
 const emit = defineEmits<{ close: []; focus: [part: 'head' | 'bust'] }>()
 
-const { draft: look, dirty, savedFlash, set, setAll: setLook, save } = useLookEditor()
+const { draft: look, dirty, savedFlash, set, setAll: setLook, save, blocked, blockedMessage } = useLookEditor()
+const { lockHint: lk, colorLabel, allowed } = useCosmetics()
 const confirmQuit = ref(false)
 function close() {
   if (dirty.value) confirmQuit.value = true
@@ -73,19 +75,19 @@ const swatches = (list: string[]) => list.map((c) => ({ value: c, color: c, labe
         <fieldset class="group-f">
           <legend>Teint</legend>
           <div class="row">
-            <button v-for="s in skinSwatches" :key="s.value" type="button" class="swatch" :class="{ on: look.skin === s.value }" :style="{ background: s.color }" :aria-label="s.label" :aria-pressed="look.skin === s.value" @click="set('skin', s.value)" />
+            <button v-for="s in skinSwatches" :key="s.value" type="button" class="swatch" :class="{ on: look.skin === s.value, locked: !!lk('skin', s.value) }" :title="lk('skin', s.value) ?? undefined" :style="{ background: s.color }" :aria-label="colorLabel('skin', s.value, s.label)" :aria-pressed="look.skin === s.value" @click="set('skin', s.value)"><VIcon v-if="lk('skin', s.value)" name="lock" class="lock-badge" /></button>
           </div>
         </fieldset>
         <fieldset class="group-f">
           <legend>Humeur</legend>
           <div class="row">
-            <button v-for="o in MOOD_OPTIONS" :key="o.value" type="button" class="chip" :class="{ on: look.mood === o.value }" :aria-pressed="look.mood === o.value" @click="set('mood', o.value)">{{ o.label }}</button>
+            <button v-for="o in MOOD_OPTIONS" :key="o.value" type="button" class="chip" :class="{ on: look.mood === o.value, locked: !!lk('mood', o.value) }" :title="lk('mood', o.value) ?? undefined" :aria-pressed="look.mood === o.value" @click="set('mood', o.value)"><VIcon v-if="lk('mood', o.value)" name="lock" class="lock" />{{ o.label }}</button>
           </div>
         </fieldset>
         <fieldset class="group-f">
           <legend>Barbe</legend>
           <div class="row">
-            <button v-for="o in BEARD_OPTIONS" :key="o.value" type="button" class="chip" :class="{ on: look.beard === o.value }" :aria-pressed="look.beard === o.value" @click="set('beard', o.value)">{{ o.label }}</button>
+            <button v-for="o in BEARD_OPTIONS" :key="o.value" type="button" class="chip" :class="{ on: look.beard === o.value, locked: !!lk('beard', o.value) }" :title="lk('beard', o.value) ?? undefined" :aria-pressed="look.beard === o.value" @click="set('beard', o.value)"><VIcon v-if="lk('beard', o.value)" name="lock" class="lock" />{{ o.label }}</button>
           </div>
         </fieldset>
         <fieldset class="group-f">
@@ -98,7 +100,7 @@ const swatches = (list: string[]) => list.map((c) => ({ value: c, color: c, labe
         <fieldset class="group-f">
           <legend>Lunettes</legend>
           <div class="row">
-            <button v-for="o in GLASSES_OPTIONS" :key="o.value" type="button" class="chip" :class="{ on: look.glasses === o.value }" :aria-pressed="look.glasses === o.value" @click="set('glasses', o.value)">{{ o.label }}</button>
+            <button v-for="o in GLASSES_OPTIONS" :key="o.value" type="button" class="chip" :class="{ on: look.glasses === o.value, locked: !!lk('glasses', o.value) }" :title="lk('glasses', o.value) ?? undefined" :aria-pressed="look.glasses === o.value" @click="set('glasses', o.value)"><VIcon v-if="lk('glasses', o.value)" name="lock" class="lock" />{{ o.label }}</button>
           </div>
         </fieldset>
       </template>
@@ -107,13 +109,13 @@ const swatches = (list: string[]) => list.map((c) => ({ value: c, color: c, labe
         <fieldset class="group-f">
           <legend>Coiffure</legend>
           <div class="row">
-            <button v-for="o in HAIR_OPTIONS" :key="o.value" type="button" class="chip" :class="{ on: look.hair === o.value }" :aria-pressed="look.hair === o.value" @click="set('hair', o.value)">{{ o.label }}</button>
+            <button v-for="o in HAIR_OPTIONS" :key="o.value" type="button" class="chip" :class="{ on: look.hair === o.value, locked: !!lk('hair', o.value) }" :title="lk('hair', o.value) ?? undefined" :aria-pressed="look.hair === o.value" @click="set('hair', o.value)"><VIcon v-if="lk('hair', o.value)" name="lock" class="lock" />{{ o.label }}</button>
           </div>
         </fieldset>
         <fieldset class="group-f">
           <legend>Couleur (cheveux et barbe)</legend>
           <div class="row">
-            <button v-for="s in swatches(HAIR_COLORS)" :key="s.value" type="button" class="swatch" :class="{ on: look.hairColor === s.value }" :style="{ background: s.color }" :aria-label="`Couleur ${s.label}`" :aria-pressed="look.hairColor === s.value" @click="set('hairColor', s.value)" />
+            <button v-for="s in swatches(HAIR_COLORS)" :key="s.value" type="button" class="swatch" :class="{ on: look.hairColor === s.value, locked: !!lk('hairColor', s.value) }" :title="lk('hairColor', s.value) ?? undefined" :style="{ background: s.color }" :aria-label="`Couleur ${colorLabel('hairColor', s.value, s.value)}`" :aria-pressed="look.hairColor === s.value" @click="set('hairColor', s.value)"><VIcon v-if="lk('hairColor', s.value)" name="lock" class="lock-badge" /></button>
           </div>
         </fieldset>
       </template>
@@ -122,20 +124,20 @@ const swatches = (list: string[]) => list.map((c) => ({ value: c, color: c, labe
         <fieldset class="group-f">
           <legend>Couvre-chef</legend>
           <div class="row">
-            <button v-for="o in HAT_OPTIONS" :key="o.value" type="button" class="chip" :class="{ on: look.hat === o.value }" :aria-pressed="look.hat === o.value" @click="set('hat', o.value)">{{ o.label }}</button>
+            <button v-for="o in HAT_OPTIONS" :key="o.value" type="button" class="chip" :class="{ on: look.hat === o.value, locked: !!lk('hat', o.value) }" :title="lk('hat', o.value) ?? undefined" :aria-pressed="look.hat === o.value" @click="set('hat', o.value)"><VIcon v-if="lk('hat', o.value)" name="lock" class="lock" />{{ o.label }}</button>
           </div>
         </fieldset>
         <template v-if="look.hat !== 'aucun'">
           <fieldset class="group-f">
             <legend>Couleur</legend>
             <div class="row">
-              <button v-for="s in swatches(HAT_COLORS)" :key="s.value" type="button" class="swatch" :class="{ on: look.hatColor === s.value }" :style="{ background: s.color }" :aria-label="`Couleur ${s.label}`" :aria-pressed="look.hatColor === s.value" @click="set('hatColor', s.value)" />
+              <button v-for="s in swatches(HAT_COLORS)" :key="s.value" type="button" class="swatch" :class="{ on: look.hatColor === s.value, locked: !!lk('hatColor', s.value) }" :title="lk('hatColor', s.value) ?? undefined" :style="{ background: s.color }" :aria-label="`Couleur ${colorLabel('hatColor', s.value, s.value)}`" :aria-pressed="look.hatColor === s.value" @click="set('hatColor', s.value)"><VIcon v-if="lk('hatColor', s.value)" name="lock" class="lock-badge" /></button>
             </div>
           </fieldset>
           <fieldset v-if="look.hat !== 'beret'" class="group-f">
             <legend>Ruban</legend>
             <div class="row">
-              <button v-for="s in swatches(ACCENT_COLORS)" :key="s.value" type="button" class="swatch" :class="{ on: look.hatBand === s.value }" :style="{ background: s.color }" :aria-label="`Ruban ${s.label}`" :aria-pressed="look.hatBand === s.value" @click="set('hatBand', s.value)" />
+              <button v-for="s in swatches(ACCENT_COLORS)" :key="s.value" type="button" class="swatch" :class="{ on: look.hatBand === s.value, locked: !!lk('hatBand', s.value) }" :title="lk('hatBand', s.value) ?? undefined" :style="{ background: s.color }" :aria-label="`Ruban ${colorLabel('hatBand', s.value, s.value)}`" :aria-pressed="look.hatBand === s.value" @click="set('hatBand', s.value)"><VIcon v-if="lk('hatBand', s.value)" name="lock" class="lock-badge" /></button>
             </div>
           </fieldset>
         </template>
@@ -145,44 +147,44 @@ const swatches = (list: string[]) => list.map((c) => ({ value: c, color: c, labe
         <fieldset class="group-f">
           <legend>Veste</legend>
           <div class="row">
-            <button v-for="s in swatches(OUTFIT_COLORS)" :key="s.value" type="button" class="swatch" :class="{ on: look.coat === s.value }" :style="{ background: s.color }" :aria-label="`Veste ${s.label}`" :aria-pressed="look.coat === s.value" @click="set('coat', s.value)" />
+            <button v-for="s in swatches(OUTFIT_COLORS)" :key="s.value" type="button" class="swatch" :class="{ on: look.coat === s.value, locked: !!lk('coat', s.value) }" :title="lk('coat', s.value) ?? undefined" :style="{ background: s.color }" :aria-label="`Veste ${colorLabel('coat', s.value, s.value)}`" :aria-pressed="look.coat === s.value" @click="set('coat', s.value)"><VIcon v-if="lk('coat', s.value)" name="lock" class="lock-badge" /></button>
           </div>
         </fieldset>
         <fieldset class="group-f">
           <legend>Chemise</legend>
           <div class="row">
-            <button v-for="s in swatches(SHIRT_COLORS)" :key="s.value" type="button" class="swatch" :class="{ on: look.shirt === s.value }" :style="{ background: s.color }" :aria-label="`Chemise ${s.label}`" :aria-pressed="look.shirt === s.value" @click="set('shirt', s.value)" />
+            <button v-for="s in swatches(SHIRT_COLORS)" :key="s.value" type="button" class="swatch" :class="{ on: look.shirt === s.value, locked: !!lk('shirt', s.value) }" :title="lk('shirt', s.value) ?? undefined" :style="{ background: s.color }" :aria-label="`Chemise ${colorLabel('shirt', s.value, s.value)}`" :aria-pressed="look.shirt === s.value" @click="set('shirt', s.value)"><VIcon v-if="lk('shirt', s.value)" name="lock" class="lock-badge" /></button>
           </div>
         </fieldset>
         <fieldset class="group-f">
           <legend>Boutons</legend>
           <div class="row">
             <button type="button" class="chip" :class="{ on: look.buttons === null }" :aria-pressed="look.buttons === null" @click="set('buttons', null)">Sans</button>
-            <button v-for="s in swatches(ACCENT_COLORS)" :key="s.value" type="button" class="swatch" :class="{ on: look.buttons === s.value }" :style="{ background: s.color }" :aria-label="`Boutons ${s.label}`" :aria-pressed="look.buttons === s.value" @click="set('buttons', s.value)" />
+            <button v-for="s in swatches(ACCENT_COLORS)" :key="s.value" type="button" class="swatch" :class="{ on: look.buttons === s.value, locked: !!lk('buttons', s.value) }" :title="lk('buttons', s.value) ?? undefined" :style="{ background: s.color }" :aria-label="`Boutons ${colorLabel('buttons', s.value, s.value)}`" :aria-pressed="look.buttons === s.value" @click="set('buttons', s.value)"><VIcon v-if="lk('buttons', s.value)" name="lock" class="lock-badge" /></button>
           </div>
         </fieldset>
         <fieldset class="group-f">
           <legend>Au cou</legend>
           <div class="row">
-            <button v-for="o in NECK_OPTIONS" :key="o.value" type="button" class="chip" :class="{ on: look.neck === o.value }" :aria-pressed="look.neck === o.value" @click="set('neck', o.value)">{{ o.label }}</button>
+            <button v-for="o in NECK_OPTIONS" :key="o.value" type="button" class="chip" :class="{ on: look.neck === o.value, locked: !!lk('neck', o.value) }" :title="lk('neck', o.value) ?? undefined" :aria-pressed="look.neck === o.value" @click="set('neck', o.value)"><VIcon v-if="lk('neck', o.value)" name="lock" class="lock" />{{ o.label }}</button>
           </div>
           <div v-if="look.neck !== 'rien'" class="row mt-3">
-            <button v-for="s in swatches(ACCENT_COLORS)" :key="s.value" type="button" class="swatch" :class="{ on: look.neckColor === s.value }" :style="{ background: s.color }" :aria-label="`Couleur ${s.label}`" :aria-pressed="look.neckColor === s.value" @click="set('neckColor', s.value)" />
+            <button v-for="s in swatches(ACCENT_COLORS)" :key="s.value" type="button" class="swatch" :class="{ on: look.neckColor === s.value, locked: !!lk('neckColor', s.value) }" :title="lk('neckColor', s.value) ?? undefined" :style="{ background: s.color }" :aria-label="`Couleur ${colorLabel('neckColor', s.value, s.value)}`" :aria-pressed="look.neckColor === s.value" @click="set('neckColor', s.value)"><VIcon v-if="lk('neckColor', s.value)" name="lock" class="lock-badge" /></button>
           </div>
         </fieldset>
         <fieldset class="group-f">
           <legend>Carrure</legend>
           <div class="row">
-            <button v-for="o in BUILD_OPTIONS" :key="o.value" type="button" class="chip" :class="{ on: look.build === o.value }" :aria-pressed="look.build === o.value" @click="set('build', o.value)">{{ o.label }}</button>
+            <button v-for="o in BUILD_OPTIONS" :key="o.value" type="button" class="chip" :class="{ on: look.build === o.value, locked: !!lk('build', o.value) }" :title="lk('build', o.value) ?? undefined" :aria-pressed="look.build === o.value" @click="set('build', o.value)"><VIcon v-if="lk('build', o.value)" name="lock" class="lock" />{{ o.label }}</button>
           </div>
         </fieldset>
       </template>
     </div>
 
     <footer class="mt-auto flex flex-wrap items-center gap-3 border-t border-gold-300/25 px-4 py-4 sm:px-5">
-      <button type="button" class="cst-btn-ghost min-h-11" @click="setLook(randomLook())">Au hasard</button>
-      <span class="cst-muted flex-1 text-xs">{{ savedFlash ? 'Enregistré !' : dirty ? 'Modifications non enregistrées' : '' }}</span>
-      <button type="button" class="cst-btn min-h-11" :disabled="!dirty" @click="save">
+      <button type="button" class="cst-btn-ghost min-h-11" @click="setLook(randomLook(allowed))">Au hasard</button>
+      <span class="cst-muted flex-1 text-xs">{{ savedFlash ? 'Enregistré !' : blocked.length ? blockedMessage : dirty ? 'Modifications non enregistrées' : '' }}</span>
+      <button type="button" class="cst-btn min-h-11" :disabled="!dirty || blocked.length > 0" @click="save">
         <VIcon v-if="savedFlash" name="check" /> {{ savedFlash ? 'Enregistré' : 'Enregistrer' }}
       </button>
     </footer>
@@ -192,7 +194,7 @@ const swatches = (list: string[]) => list.map((c) => ({ value: c, color: c, labe
       <div class="cst-panel w-full max-w-sm p-5 text-center">
         <p class="mb-4 font-semibold">Quitter sans enregistrer vos changements ?</p>
         <div class="flex flex-col gap-2">
-          <button type="button" class="cst-btn min-h-11" @click="save(); emit('close')">Enregistrer et quitter</button>
+          <button v-if="!blocked.length" type="button" class="cst-btn min-h-11" @click="save(); emit('close')">Enregistrer et quitter</button>
           <button type="button" class="cst-btn-ghost min-h-11" @click="emit('close')">Quitter sans enregistrer</button>
           <button type="button" class="cst-link min-h-11" @click="confirmQuit = false">Continuer</button>
         </div>
@@ -228,6 +230,17 @@ const swatches = (list: string[]) => list.map((c) => ({ value: c, color: c, labe
 .swatch:hover { transform: scale(1.06); }
 .swatch.on {
   box-shadow: 0 0 0 2px var(--color-ink-975), 0 0 0 4px var(--color-gold-300), inset 0 -4px 8px color-mix(in srgb, var(--color-black) 30%, transparent);
+}
+
+/* verrouillé : on peut l'essayer (cadenas, indice au survol), pas l'enregistrer */
+.chip.locked:not(.on) { border-style: dashed; color: color-mix(in srgb, var(--color-parchment-50) 70%, transparent); }
+.chip .lock { margin-right: .35rem; font-size: .85em; color: var(--color-gold-300); }
+.chip.on .lock { color: var(--color-ink-900); }
+.swatch { position: relative; }
+.swatch.locked { border-style: dashed; border-color: var(--color-gold-300); }
+.lock-badge {
+  position: absolute; right: -.3rem; bottom: -.3rem; padding: .15rem; font-size: .7rem; border-radius: 9999px;
+  color: var(--color-gold-300); background: var(--color-ink-975);
 }
 
 .group-f legend { margin-bottom: .6rem; color: var(--color-gold-300); font-size: .8rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
