@@ -192,6 +192,26 @@ Artisan::command('achievements:revoke {email} {code}', function (\App\Rewards\Ac
 })->purpose('Retire un succès à un joueur');
 
 /*
+ | Pièces d'or à la main (tests, dépannage) : montant positif = crédit, négatif = retrait (après --).
+ |   php artisan gold:adjust joueur@mail.fr 50 --note="Compensation bug"
+ |   php artisan gold:adjust joueur@mail.fr -- -20
+ */
+Artisan::command('gold:adjust {email} {amount} {--note=}', function (\App\Gold\GoldWallet $wallet) {
+    $user = User::where('email', $this->argument('email'))->first();
+    if (!$user) {
+        $this->error('Aucun joueur avec cet email.');
+        return 1;
+    }
+    try {
+        $tx = $wallet->adjust($user, (int) $this->argument('amount'), null, $this->option('note'));
+    } catch (\InvalidArgumentException $e) {
+        $this->error($e->getMessage());
+        return 1;
+    }
+    $this->info(sprintf('%s%d pièce(s) pour %s : solde %d.', $tx->amount > 0 ? '+' : '', $tx->amount, $user->firstname, $tx->balance));
+})->purpose("Crédite ou retire des pièces d'or à un joueur");
+
+/*
  | Accès à l'interface d'administration (/admin).
  |   php artisan users:admin moi@mail.fr            → admin
  |   php artisan users:admin moi@mail.fr --remove   → plus admin
