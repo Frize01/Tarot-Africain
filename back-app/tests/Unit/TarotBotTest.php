@@ -90,3 +90,40 @@ it("tient compte d'une excuse adverse jouée à 22", function () {
     // rien ne bat l'excuse à 22 : il se défausse du 3
     expect((new TarotBot())->chooseCard($hand, [play('a', card(0), 22)], 1)['cardId'])->toBe(3);
 });
+
+// ── Marge d'erreur (IA ajoutée dans un lobby) ─────────────────────────────────
+
+it("sans marge d'erreur, joue exactement comme l'IA de base", function () {
+    $hand  = [card(3), card(9), card(17)];
+    $trick = [play('a', card(10))];
+    $bot   = (new TarotBot())->withMistakes(0);
+
+    foreach (range(1, 20) as $_) {
+        expect($bot->chooseCard($hand, $trick, 1))->toBe((new TarotBot())->chooseCard($hand, $trick, 1))
+            ->and($bot->announce($hand, 2, 3))->toBe((new TarotBot())->announce($hand, 2, 3));
+    }
+});
+
+it("avec erreurs systématiques, joue une autre carte et décale son annonce d'un pli", function () {
+    mt_srand(42);
+    $hand  = [card(3), card(9), card(17)];
+    $trick = [play('a', card(10))];
+    $best  = (new TarotBot())->chooseCard($hand, $trick, 1);
+    $clean = (new TarotBot())->announce($hand, 2, 3);
+    $bot   = (new TarotBot())->withMistakes(1);
+
+    foreach (range(1, 20) as $_) {
+        expect($bot->chooseCard($hand, $trick, 1)['cardId'])->not->toBe($best['cardId'])
+            ->and(abs($bot->announce($hand, 2, 3) - $clean))->toBe(1);
+    }
+});
+
+it("l'erreur d'annonce reste dans les bornes et respecte la valeur interdite", function () {
+    mt_srand(7);
+    $bot = (new TarotBot())->withMistakes(1);
+
+    foreach (range(1, 30) as $_) {
+        $count = $bot->announce([card(1)], 2, 1, forbidden: 1);
+        expect($count)->toBe(0);
+    }
+});

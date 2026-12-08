@@ -94,6 +94,34 @@ async function saveSettings() {
   }
 }
 
+/* ───────── IA (hôte) : ajoutée à une place vide, retirée d'un clic ───────── */
+const seated = computed(() => lobbyStore.players.length + lobbyStore.bots.length)
+const botBusy = ref(false)
+
+async function addBot() {
+  if (botBusy.value) return
+  botBusy.value = true
+  try {
+    const res = await roomsApi.addBot(lobbyStore.roomId)
+    if (res.success) lobbyStore.setBots(res.data.bots)
+    else toast.error(res.message || "Impossible d'ajouter une IA.")
+  } finally {
+    botBusy.value = false
+  }
+}
+
+async function removeBot(id: number) {
+  if (botBusy.value) return
+  botBusy.value = true
+  try {
+    const res = await roomsApi.removeBot(lobbyStore.roomId, id)
+    if (res.success) lobbyStore.setBots(res.data.bots)
+    else toast.error(res.message || "Impossible de retirer l'IA.")
+  } finally {
+    botBusy.value = false
+  }
+}
+
 let navigated = false
 const goToGame = () => {
   if (navigated) return
@@ -336,7 +364,7 @@ onUnmounted(async () => {
           <div class="px-5 py-3 border-b border-gold-300/15 flex justify-between items-center min-h-[3.75rem]">
             <h3 class="font-luckiest text-gold-300 text-[16px] tracking-[0.3em] uppercase">Joueurs</h3>
             <span class="rounded-full border border-gold-300/30 bg-gold-300/10 px-3 py-0.5 text-sm font-bold tabular-nums text-gold-200">
-              {{ lobbyStore.players.length }} / {{ maxPlayers || '…' }}
+              {{ seated }} / {{ maxPlayers || '…' }}
             </span>
           </div>
 
@@ -359,6 +387,24 @@ onUnmounted(async () => {
               </span>
             </div>
 
+            <!-- IA ajoutées par l'hôte -->
+            <div v-for="bot in lobbyStore.bots" :key="'bot-' + bot.id"
+              class="flex items-center justify-between gap-3 px-4 py-3 rounded-lg border border-gold-300/10 bg-gold-300/[0.03]">
+              <span class="flex min-w-0 items-center gap-2 font-semibold text-parchment-50/90">
+                <VIcon name="robot" class="h-4 w-4 shrink-0 text-gold-300/70" />
+                <span class="truncate">{{ bot.firstname }}</span>
+              </span>
+              <span class="flex shrink-0 items-center gap-2">
+                <span class="rounded-full border border-gold-300/25 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-parchment-50/55">IA</span>
+                <button v-if="lobbyStore.isHost" type="button" :disabled="botBusy"
+                        class="grid h-7 w-7 place-items-center rounded-md text-parchment-50/45 transition-colors hover:bg-ruby-500/15 hover:text-ruby-300 disabled:opacity-40"
+                        :aria-label="`Retirer l'IA ${bot.firstname}`" :title="`Retirer ${bot.firstname}`"
+                        @click="removeBot(bot.id)">
+                  <VIcon name="close" class="h-3.5 w-3.5" />
+                </button>
+              </span>
+            </div>
+
             <!-- Connexion au salon en cours (on y est toujours une fois connecté) : squelettes -->
             <template v-if="lobbyStore.players.length === 0">
               <div v-for="i in 2" :key="'sk-' + i"
@@ -369,9 +415,15 @@ onUnmounted(async () => {
             </template>
 
             <!-- (2 = nombre de squelettes affichés tant que la liste est vide) -->
-            <div v-for="i in Math.max(0, maxPlayers - (lobbyStore.players.length || 2))" :key="'empty-' + i"
-                class="flex items-center justify-center px-4 py-3 rounded-lg border border-dashed border-gold-300/20 text-parchment-50/35 italic text-sm">
+            <div v-for="i in Math.max(0, maxPlayers - (lobbyStore.players.length || 2) - lobbyStore.bots.length)" :key="'empty-' + i"
+                class="relative flex items-center justify-center px-4 py-3 rounded-lg border border-dashed border-gold-300/20 text-parchment-50/35 italic text-sm">
               En attente de connexion...
+              <!-- hôte : remplir cette place avec une IA -->
+              <button v-if="lobbyStore.isHost && lobbyStore.players.length" type="button" :disabled="botBusy"
+                      class="absolute right-2 top-1/2 flex -translate-y-1/2 items-center gap-1 rounded-md border border-gold-300/30 px-2 py-1 text-[10px] font-bold not-italic uppercase tracking-wider text-gold-200/80 transition-colors hover:bg-gold-300/10 hover:text-gold-100 disabled:opacity-40"
+                      title="Ajouter une IA à cette place" @click="addBot()">
+                <VIcon name="robot" class="h-3.5 w-3.5" />
+              </button>
             </div>
 
             <div v-if="lobbyStore.isHost" class="mt-auto pt-4">

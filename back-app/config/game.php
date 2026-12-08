@@ -6,8 +6,12 @@ return [
     'turn_seconds' => 20,
     // Joueur absent (écran quitté, onglet fermé) : l'IA joue à sa place au bout de ce délai.
     'away_turn_seconds' => 5,
-    // Absent passé en IA par un vote des autres joueurs : l'IA joue presque aussitôt.
-    'autoplay_turn_seconds' => 1,
+    // IA (ajoutée dans le lobby, ou absent passé en IA par un vote) : temps de « réflexion »
+    // tiré au hasard à chaque tour entre ces deux bornes (secondes), comme un joueur humain.
+    'ai_think_seconds' => [2, 7],
+    // IA ajoutée dans le lobby : part de ses décisions prises « de travers » (0 = jeu parfait de l'IA),
+    // pour rester battable. Un absent passé en IA joue, lui, sans erreur volontaire.
+    'bot_mistake_rate' => 0.15,
     // Durée d'un vote (arrêter la partie, passer un absent en IA) ; pas de réponse = « non ».
     'vote_seconds' => 30,
     // Pause décidée par l'hôte : la partie est gardée tant de jours, même si tout le monde est parti.

@@ -161,6 +161,10 @@ class TarotAfricainEngine implements GameEngine
 
                 $playerId = $players[$state['currentPlayerIndex']]['id'];
                 $hand     = $state['hands'][$playerId] ?? [];
+                // IA ajoutée dans le lobby : se trompe de temps en temps ; un humain absent est joué sans erreur
+                $bot      = $room->players->firstWhere('id', (int) $playerId)?->is_bot
+                    ? $this->bot->withMistakes((float) config('game.bot_mistake_rate', 0))
+                    : $this->bot;
                 $alive    = $this->alivePlayers($players, $state['lives']);
 
                 $this->log($roomId, $playerId, 'turn_timeout', ['phase' => $state['phase']]);
@@ -173,8 +177,8 @@ class TarotAfricainEngine implements GameEngine
                     $forbidden = $isLast ? $state['cardsPerPlayer'] - array_sum($state['announcements']) : null;
                     // manche à 1 carte : l'IA ne connaît pas sa carte, seulement celles des autres
                     $count     = $this->isBlindRound($state)
-                        ? $this->bot->announceBlind($this->visibleCards($state, $playerId), $state['announcements'], $forbidden)
-                        : $this->bot->announce($hand, count($alive) - 1, $state['cardsPerPlayer'], $forbidden);
+                        ? $bot->announceBlind($this->visibleCards($state, $playerId), $state['announcements'], $forbidden)
+                        : $bot->announce($hand, count($alive) - 1, $state['cardsPerPlayer'], $forbidden);
 
                     $this->doAnnounce($roomId, $playerId, $count);
                     return;
@@ -187,7 +191,7 @@ class TarotAfricainEngine implements GameEngine
                 }
 
                 $needed = ($state['announcements'][$playerId] ?? 0) - ($state['tricksWon'][$playerId] ?? 0);
-                $choice = $this->bot->chooseCard($hand, $state['trick'] ?? [], $needed);
+                $choice = $bot->chooseCard($hand, $state['trick'] ?? [], $needed);
 
                 $this->doPlayCard($roomId, $playerId, $choice['cardId'], $choice['excuseValue']);
             });

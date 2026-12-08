@@ -44,6 +44,16 @@ export default {
     return apiHandler('put', `/api/rooms/${roomId}/settings`, settings)
   },
 
+  /** (host, lobby) assied une IA à une place libre ; renvoie la liste des IA du salon */
+  addBot(roomId: string) {
+    return apiHandler('post', `/api/rooms/${roomId}/bots`)
+  },
+
+  /** (host, lobby) retire une IA du salon */
+  removeBot(roomId: string, botId: number) {
+    return apiHandler('delete', `/api/rooms/${roomId}/bots/${botId}`)
+  },
+
   /** (host) lance la partie : tout le monde part vers la table */
   startGame(roomId: string) {
     return apiHandler('post', `/api/rooms/${roomId}/start`)

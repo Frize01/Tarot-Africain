@@ -66,20 +66,23 @@ class Votes
             $isOut   = fn (string $id) => $members[$id]?->pivot->abandoned_at !== null;
 
             abort_unless($members->has($proposerId), 403, "Vous ne faites pas partie de cette partie.");
+            abort_if($members[$proposerId]->is_bot, 403, 'Une IA ne vote pas.');
             abort_if($isOut($proposerId), 403, 'Vous avez abandonné cette partie.');
 
             if ($type === 'ai') {
                 abort_unless($targetId !== null && $members->has($targetId), 422, 'Joueur inconnu.');
                 abort_if($targetId === $proposerId, 422, 'Vous ne pouvez pas viser vous-même.');
+                abort_if($members[$targetId]->is_bot, 422, "C'est déjà une IA.");
                 abort_if($isOut($targetId), 422, 'Ce joueur a abandonné : l\'IA joue déjà à sa place.');
                 abort_unless($this->presence->isAway($room->id, $targetId), 422, "Ce joueur est présent.");
                 abort_if($this->presence->isAutoplay($room->id, $targetId), 422, "L'IA joue déjà à sa place.");
             }
 
-            // votants : présents au lancement, sauf la cible (le proposant est forcément présent)
+            // votants : humains présents au lancement, sauf la cible (le proposant est forcément présent) ;
+            // une IA du lobby ne vote jamais, même si sa marque « absente » a expiré du cache
             // (clés numériques → entiers en PHP : on repasse en chaînes, comme les ids reçus)
             $voters = $members->keys()->map(fn ($id) => (string) $id)
-                ->filter(fn ($id) => $id !== $targetId && !$isOut($id)
+                ->filter(fn ($id) => $id !== $targetId && !$isOut($id) && !$members[$id]->is_bot
                     && ($id === $proposerId || !$this->presence->isAway($room->id, $id)))
                 ->values()->all();
 
