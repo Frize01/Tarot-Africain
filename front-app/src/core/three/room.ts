@@ -1,6 +1,6 @@
 /**
  * Salon de jeu nocturne autour de la table : parquet, tapis rond, boiseries et papier peint,
- * grande fenêtre sur la ville, bibliothèques, lampes, affiches, carte, globe et plante.
+ * grande fenêtre sur la ville, bibliothèques, lampes, tableaux, globe et plante.
  * La table est au centre (origine), le joueur local du côté +Z, la fenêtre au fond (−Z).
  */
 import {
@@ -9,7 +9,7 @@ import {
   TorusGeometry, Vector3, type BufferGeometry, type Material,
 } from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
-import { canvasTexture, sceneTextures, type Quality } from './textures'
+import { canvasTexture, PAINTINGS_ASPECT, sceneTextures, type Quality } from './textures'
 import { lathe, paint, type Profile } from './shapes'
 import { seeded } from './math'
 import { FLOOR_Y } from './table'
@@ -260,16 +260,23 @@ export function buildRoom(quality: Quality = 'standard') {
     }
   }
 
-  /* ---- Murs latéraux : carte (gauche), affiches + horloge + globe (droite), plante ---- */
+  /* ---- Murs latéraux : brocoli (gauche), loup + furet + horloge + globe (droite), plante ---- */
   if (!low) {
-    const mapMesh = new Mesh(new PlaneGeometry(1.5, 1.0), new MeshStandardMaterial({ map: tex.map, roughness: .9 }))
-    mapMesh.rotation.y = Math.PI / 2
-    mapMesh.position.set(-ROOM.x + .02, y0 + 1.85, -1.1)
-    g.add(mapMesh)
-    const posters = new Mesh(new PlaneGeometry(2.1, 1.05), new MeshStandardMaterial({ map: tex.posters, roughness: .7 }))
-    posters.rotation.y = -Math.PI / 2
-    posters.position.set(ROOM.x - .02, y0 + 1.85, -1.1)
-    g.add(posters)
+    // nature morte au brocoli (à la place de l'ancienne carte)
+    const stillLife = new Mesh(new PlaneGeometry(1.0 * PAINTINGS_ASPECT.stillLife, 1.0), new MeshStandardMaterial({ map: tex.stillLife, roughness: .7 }))
+    stillLife.rotation.y = Math.PI / 2
+    stillLife.position.set(-ROOM.x + .02, y0 + 1.85, -1.1)
+    g.add(stillLife)
+    // tableaux du mur de droite : loup (côté fenêtre) puis furet, hauteur .9 m, 20 cm de mur entre eux
+    const GAP = .2, PH = .9
+    const wolfW = PH * PAINTINGS_ASPECT.wolf, ferretW = PH * PAINTINGS_ASPECT.ferret
+    const start = -1.1 - (wolfW + GAP + ferretW) / 2 // ensemble centré là où étaient les affiches
+    for (const [map, w, z] of [[tex.wolf, wolfW, start + wolfW / 2], [tex.ferret, ferretW, start + wolfW + GAP + ferretW / 2]] as const) {
+      const painting = new Mesh(new PlaneGeometry(w, PH), new MeshStandardMaterial({ map, roughness: .7 }))
+      painting.rotation.y = -Math.PI / 2
+      painting.position.set(ROOM.x - .02, y0 + 1.85, z)
+      g.add(painting)
+    }
     // horloge
     const clockTex = canvasTexture(256, 256, (ctx, w) => {
       ctx.fillStyle = '#efe6cf'; ctx.beginPath(); ctx.arc(w / 2, w / 2, w / 2, 0, Math.PI * 2); ctx.fill()

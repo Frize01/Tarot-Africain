@@ -1,9 +1,13 @@
 /**
- * Textures procédurales de la scène 3D, dessinées sur canvas (aucune image à télécharger).
+ * Textures procédurales de la scène 3D, dessinées sur canvas. Seules images téléchargées : les
+ * tableaux des murs latéraux (quelques dizaines de Ko, peints dans leur texture une fois chargés).
  * Chaque texture est créée une seule fois puis partagée ; le tirage aléatoire est reproductible.
  */
 import { CanvasTexture, RepeatWrapping, SRGBColorSpace, type Texture } from 'three'
 import { fbm, seeded, valueNoise } from './math'
+import wolfUrl from '@/asset/portrait_loup.webp'
+import broccoliUrl from '@/asset/nature_morte_brocoli.webp'
+import ferretUrl from '@/asset/portrait_furet.webp'
 
 export type Quality = 'low' | 'standard'
 
@@ -227,51 +231,71 @@ function drawBooks(ctx: CanvasRenderingContext2D, w: number, h: number) {
 }
 
 /* ------------------------------------------------------------------ */
-/*  Affiches Art déco (3 côte à côte) et carte ancienne                */
+/*  Tableaux (3 côte à côte) et carte ancienne                          */
 /* ------------------------------------------------------------------ */
-function drawPosters(ctx: CanvasRenderingContext2D, w: number, h: number) {
-  const pw = w / 3
-  const panels: ((x: number) => void)[] = [
-    (x) => { // soleil couchant en rayons
-      ctx.fillStyle = '#e4d3a8'; ctx.fillRect(x, 0, pw, h)
-      ctx.fillStyle = '#7a2a1e'
-      for (let i = 0; i < 9; i++) {
-        const a0 = Math.PI + i * Math.PI / 9, a1 = a0 + Math.PI / 18
-        ctx.beginPath(); ctx.moveTo(x + pw / 2, h * .62)
-        ctx.arc(x + pw / 2, h * .62, pw * .6, a0, a1); ctx.closePath(); ctx.fill()
-      }
-      ctx.fillStyle = '#c7862e'; ctx.beginPath(); ctx.arc(x + pw / 2, h * .62, pw * .18, Math.PI, 0); ctx.fill()
-      ctx.fillStyle = '#1d2a2a'; ctx.fillRect(x, h * .62, pw, h * .38)
-    },
-    (x) => { // pyramide à gradins
-      ctx.fillStyle = '#1f3a36'; ctx.fillRect(x, 0, pw, h)
-      ctx.fillStyle = '#d9b65c'
-      for (let i = 0; i < 5; i++) {
-        const sw = pw * (.7 - i * .12)
-        ctx.fillRect(x + (pw - sw) / 2, h * (.78 - i * .09), sw, h * .07)
-      }
-      ctx.beginPath(); ctx.arc(x + pw / 2, h * .2, pw * .08, 0, Math.PI * 2); ctx.fill()
-    },
-    (x) => { // grande lune et vagues
-      ctx.fillStyle = '#e9dfc4'; ctx.fillRect(x, 0, pw, h)
-      ctx.fillStyle = '#c99a32'; ctx.beginPath(); ctx.arc(x + pw / 2, h * .32, pw * .28, 0, Math.PI * 2); ctx.fill()
-      ctx.strokeStyle = '#26405a'; ctx.lineWidth = pw * .035
-      for (let i = 0; i < 5; i++) {
-        ctx.beginPath()
-        for (let k = 0; k <= 20; k++) {
-          const px = x + pw * .08 + k * pw * .042, py = h * (.62 + i * .07) + Math.sin(k * .9) * h * .012
-          if (k === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py)
-        }
-        ctx.stroke()
-      }
-    },
-  ]
-  panels.forEach((draw, i) => {
-    const x = i * pw
-    draw(x)
-    ctx.strokeStyle = '#151515'; ctx.lineWidth = pw * .06
-    ctx.strokeRect(x + pw * .03, h * .02, pw * .94, h * .96)
-  })
+/**
+ * Tableaux accrochés côte à côte, de gauche à droite : chaque cadre a le format de son image
+ * (portrait 3:4, paysage 4:3) pour ne rien rogner. Hauteur commune PAINTING_H (px).
+ */
+const PAINTING_H = 480
+type Painting = { url: string; w: number; bg: string }
+/** un tableau par texture (accrochés séparément, avec du mur entre eux) */
+const PAINTINGS = {
+  wolf: [{ url: wolfUrl, w: 360, bg: '#2e2418' }],
+  ferret: [{ url: ferretUrl, w: 360, bg: '#26301c' }],
+  stillLife: [{ url: broccoliUrl, w: 640, bg: '#2a2116' }],
+} satisfies Record<string, Painting[]>
+
+const widthOf = (list: Painting[]) => list.reduce((sum, p) => sum + p.w, 0)
+/** largeur / hauteur de chaque tableau (pour les maillages de la pièce) */
+export const PAINTINGS_ASPECT = {
+  wolf: widthOf(PAINTINGS.wolf) / PAINTING_H,
+  ferret: widthOf(PAINTINGS.ferret) / PAINTING_H,
+  stillLife: widthOf(PAINTINGS.stillLife) / PAINTING_H,
+}
+
+function paintingsTexture(list: Painting[]) {
+  return withPaintings(canvasTexture(widthOf(list), PAINTING_H, (ctx) => drawPaintings(ctx, list)), list)
+}
+
+/** Fond sombre + cadre doré de chaque tableau ; les images arrivent ensuite (cf. withPaintings). */
+function drawPaintings(ctx: CanvasRenderingContext2D, list: Painting[]) {
+  let x = 0
+  for (const p of list) {
+    ctx.fillStyle = p.bg; ctx.fillRect(x, 0, p.w, PAINTING_H)
+    paintingFrame(ctx, x, p.w)
+    x += p.w
+  }
+}
+
+function paintingFrame(ctx: CanvasRenderingContext2D, x: number, w: number) {
+  const b = PAINTING_H * .045
+  ctx.strokeStyle = '#a07a3c'; ctx.lineWidth = b
+  ctx.strokeRect(x + b / 2, b / 2, w - b, PAINTING_H - b)
+  ctx.strokeStyle = '#5a3d1c'; ctx.lineWidth = b * .25
+  ctx.strokeRect(x + b, b, w - b * 2, PAINTING_H - b * 2)
+}
+
+/** Peint chaque tableau dans la texture dès que son image est chargée (quelques Ko chacune). */
+function withPaintings(texture: CanvasTexture, list: Painting[]) {
+  const canvas = texture.image as HTMLCanvasElement
+  let x = 0
+  for (const p of list) {
+    const at = x
+    const img = new Image()
+    img.decoding = 'async'
+    img.onload = () => {
+      const ctx = canvas.getContext('2d')
+      if (!ctx) return
+      // l'image a le format du cadre : elle le remplit, le cadre doré se repeint par-dessus
+      ctx.drawImage(img, at, 0, p.w, PAINTING_H)
+      paintingFrame(ctx, at, p.w)
+      texture.needsUpdate = true
+    }
+    img.src = p.url
+    x += p.w
+  }
+  return texture
 }
 
 function drawMap(ctx: CanvasRenderingContext2D, w: number, h: number) {
@@ -319,7 +343,9 @@ export function sceneTextures(quality: Quality = 'standard') {
     ceiling: canvasTexture(256, 256, drawCeiling, true),
     night: canvasTexture(s * 2, s, drawNight),
     books: canvasTexture(64, 256, drawBooks),
-    posters: canvasTexture(768, 384, drawPosters),
+    wolf: paintingsTexture(PAINTINGS.wolf),
+    ferret: paintingsTexture(PAINTINGS.ferret),
+    stillLife: paintingsTexture(PAINTINGS.stillLife),
     map: canvasTexture(512, 340, drawMap),
   }
   shared = t
@@ -328,7 +354,7 @@ export function sceneTextures(quality: Quality = 'standard') {
 }
 export type SceneTextures = {
   wood: Texture; darkWood: Texture; felt: Texture; parquet: Texture; wallpaper: Texture; rug: Texture
-  ceiling: Texture; night: Texture; books: Texture; posters: Texture; map: Texture
+  ceiling: Texture; night: Texture; books: Texture; wolf: Texture; ferret: Texture; stillLife: Texture; map: Texture
 }
 
 /** Texte centré (inscriptions sur le tapis, plaques…). */
