@@ -604,7 +604,7 @@ onBeforeUnmount(() => {
       >
         <div class="plate" :class="{ away: p.away }">
           <span class="dot" :style="{ background: p.away ? 'var(--color-mist-700)' : p.color }"><VIcon v-if="p.away" name="robot" /><template v-else>{{ initials(p.name) }}</template></span>
-          <span class="name">{{ p.name }}<span v-if="p.away" class="ai-tag">IA</span></span>
+          <span class="name">{{ p.name }}<span v-if="p.away && !p.isBot" class="ai-tag">IA</span></span>
           <span class="lives">{{ p.lives }} <VIcon name="heart" /></span>
           <span v-if="game.dealer === i" class="dealer">D</span>
         </div>
