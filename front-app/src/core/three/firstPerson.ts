@@ -14,7 +14,8 @@ import { paint, taperedCapsule } from './shapes'
 
 /** Éventail levé (notre tour) et abaissé (on laisse voir le pli au centre). */
 export const HELD_FAN: Transform = { position: [0, .3, 1.24], rotation: [1.15, 0, 0] }
-export const LOW_FAN: Transform = { position: [0, .12, 1.42], rotation: [.6, 0, 0] }
+// (assez haut pour que la main et la manche restent au-dessus du rebord de la table)
+export const LOW_FAN: Transform = { position: [0, .2, 1.38], rotation: [.6, 0, 0] }
 /** Mains posées sur la table quand elles ne tiennent rien. */
 const REST: Record<Side, Transform> = {
   [-1]: { position: [-.4, .055, 1.5], rotation: [0, -.2, 0] },
