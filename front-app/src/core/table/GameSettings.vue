@@ -73,6 +73,8 @@ async function copyCode() {
 const alive = computed(() => props.players.filter((p) => !p.eliminated).length)
 const me = computed(() => props.players.find((p) => p.isMe))
 // proposer un vote : il faut être à table (pas après un abandon), un seul vote à la fois
+// éliminé : plus de tour à jouer (pas d'IA à sa place) ni rien à abandonner
+const meOut = computed(() => !!me.value?.eliminated || !!me.value?.abandoned)
 const canPropose = computed(() => !!me.value && !me.value.abandoned && !props.votePending)
 // absents qu'on peut passer en IA (ceux qui ont abandonné y sont déjà)
 const canTargetAi = (p: TablePlayer) => !!p.away && !p.isBot && !p.isMe && !p.abandoned && !p.eliminated && !!p.userId
@@ -163,7 +165,7 @@ function propose(type: 'stop' | 'ai', target?: string) {
 
               <!-- Quitter : on sort, l'IA joue à notre place, partie reprenable depuis l'accueil -->
               <div v-if="confirming === 'quit'" class="gs-confirm" role="alertdialog" aria-label="Quitter la partie">
-                <p>L'IA jouera à ta place, tu pourras revenir depuis l'accueil.</p>
+                <p>{{ meOut ? "Tu es éliminé : tu pourras revenir voir la fin de la partie depuis l'accueil." : "L'IA jouera à ta place, tu pourras revenir depuis l'accueil." }}</p>
                 <div class="gs-confirm-actions">
                   <button class="gs-btn" @click="confirming = null">Annuler</button>
                   <button class="gs-btn primary" @click="emit('quit')">Quitter</button>
@@ -171,7 +173,7 @@ function propose(type: 'stop' | 'ai', target?: string) {
               </div>
               <button v-else class="gs-btn wide" @click="confirming = 'quit'">
                 Quitter la partie
-                <small>L'IA joue à ta place, tu peux revenir</small>
+                <small>{{ meOut ? 'Tu peux revenir voir la fin' : "L'IA joue à ta place, tu peux revenir" }}</small>
               </button>
 
               <!-- Arrêter : proposé au vote des joueurs présents -->
@@ -195,7 +197,7 @@ function propose(type: 'stop' | 'ai', target?: string) {
                   <button class="gs-btn danger" @click="emit('abandon')">Abandonner définitivement</button>
                 </div>
               </div>
-              <button v-else-if="!me?.abandoned" class="gs-btn wide danger-ghost" @click="confirming = 'abandon'">
+              <button v-else-if="!meOut" class="gs-btn wide danger-ghost" @click="confirming = 'abandon'">
                 Abandonner
                 <small>Définitif : tu es éliminé</small>
               </button>
