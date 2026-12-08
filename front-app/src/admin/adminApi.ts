@@ -37,9 +37,38 @@ export default {
     return apiHandler('delete', `/api/admin/titles/${titleId}/holders/${userId}`)
   },
 
-  // ---- succès (consultation : ils se définissent dans le code) ----
+  // ---- succès (ils se définissent dans le code ; attribuer / retirer, avec leur titre) ----
   getAchievements() {
     return apiHandler('get', '/api/admin/achievements')
+  },
+  getAchievement(id: number) {
+    return apiHandler('get', `/api/admin/achievements/${id}`)
+  },
+  getAchievementHolders(id: number) {
+    return apiHandler('get', `/api/admin/achievements/${id}/holders`)
+  },
+  grantAchievement(id: number, userId: number) {
+    return apiHandler('post', `/api/admin/achievements/${id}/holders`, { user_id: userId })
+  },
+  revokeAchievement(id: number, userId: number) {
+    return apiHandler('delete', `/api/admin/achievements/${id}/holders/${userId}`)
+  },
+
+  // ---- cosmétiques (définis dans le code ; attribution à la main de ceux qui ne sont pas gratuits) ----
+  getCosmetics() {
+    return apiHandler('get', '/api/admin/cosmetics')
+  },
+  getCosmetic(id: number) {
+    return apiHandler('get', `/api/admin/cosmetics/${id}`)
+  },
+  getCosmeticHolders(id: number) {
+    return apiHandler('get', `/api/admin/cosmetics/${id}/holders`)
+  },
+  grantCosmetic(id: number, userId: number) {
+    return apiHandler('post', `/api/admin/cosmetics/${id}/holders`, { user_id: userId })
+  },
+  revokeCosmetic(id: number, userId: number) {
+    return apiHandler('delete', `/api/admin/cosmetics/${id}/holders/${userId}`)
   },
 
   // ---- joueurs inscrits ----

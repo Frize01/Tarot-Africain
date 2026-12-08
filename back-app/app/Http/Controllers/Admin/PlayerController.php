@@ -6,15 +6,18 @@ use App\Http\Controllers\Controller;
 use App\Http\Resources\Admin\{AdminAchievementResource, AdminTitleResource, AdminUserResource};
 use App\Models\{Achievement, GameResult, PlayerStat, Title, User};
 use App\Rewards\RewardCatalog;
+use App\Cosmetics\{Cosmetic as CatalogItem, CosmeticCatalog};
+use Illuminate\Support\Facades\DB;
 use Illuminate\Http\Request;
 
 /**
  * Joueurs inscrits (les invités n'apparaissent pas) : recherche, fiche (stats, succès, titres,
- * dernières parties), rôle admin. Les titres s'attribuent via TitleHolderController.
+ * dernières parties, cosmétiques à débloquer), rôle admin. Titres, succès et cosmétiques
+ * s'attribuent via TitleHolderController, AchievementHolderController et CosmeticController.
  */
 class PlayerController extends Controller
 {
-    public function __construct(private readonly RewardCatalog $catalog) {}
+    public function __construct(private readonly RewardCatalog $catalog, private readonly CosmeticCatalog $cosmetics) {}
 
     /** Recherche par prénom, nom ou email (2 caractères minimum) ; sans recherche : les derniers inscrits. */
     public function index(Request $request)
@@ -67,6 +70,7 @@ class PlayerController extends Controller
             ],
             'achievements'  => AdminAchievementResource::collection($achievements->values()),
             'titles'        => AdminTitleResource::collection($titles->values()),
+            'cosmetics'     => $this->lockedCosmetics($player),
             'recentGames'   => GameResult::with('game:id,name')->where('user_id', $player->id)
                 ->orderByDesc('finished_at')->orderByDesc('id')->limit(10)->get()
                 ->map(fn (GameResult $r) => [
@@ -77,6 +81,34 @@ class PlayerController extends Controller
                     'won'        => $r->is_winner,
                 ]),
         ]);
+    }
+
+    /**
+     * Cosmétiques à débloquer (les gratuits, tout le monde les a) et comment ce joueur les a :
+     * via = achievement (par son succès), grant (attribué à la main), null (pas encore).
+     */
+    private function lockedCosmetics(User $player): array
+    {
+        $this->cosmetics->ensureSynced();
+        $ids     = \App\Models\Cosmetic::pluck('id', 'code');
+        $granted = DB::table('user_cosmetics')->where('user_id', $player->id)->pluck('granted_at', 'cosmetic_id');
+        $earned  = $player->achievements()->pluck('achievements.code')->flip();
+
+        return $this->cosmetics->all()->reject(fn (CatalogItem $c) => $c->isFree())->values()
+            ->map(function (CatalogItem $c) use ($ids, $granted, $earned) {
+                $id        = $ids[$c->code];
+                $byAchieve = $c->getAchievement() && isset($earned[$c->getAchievement()]);
+
+                return [
+                    'id'        => $id,
+                    'code'      => $c->code,
+                    'category'  => $c->category,
+                    'label'     => $c->getLabel(),
+                    'hex'       => $c->getHex(),
+                    'via'       => isset($granted[$id]) ? 'grant' : ($byAchieve ? 'achievement' : null),
+                    'grantedAt' => isset($granted[$id]) ? \Illuminate\Support\Carbon::parse($granted[$id])->toIso8601String() : null,
+                ];
+            })->all();
     }
 
     /** Rôle admin (on ne peut pas se le retirer à soi-même). */

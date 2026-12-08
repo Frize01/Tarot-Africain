@@ -103,7 +103,7 @@ it('liste les succès avec leur jeu, leur objectif et leur titre (consultation s
         ->and($list['ta_metronome']['goal'])->toBe(50)
         ->and($list['first_win']['game'])->toBeNull();
 
-    $this->patchJson("/api/admin/achievements/{$list['first_win']['id']}", ['label' => 'X'])->assertNotFound(); // pas de route de modification
+    $this->patchJson("/api/admin/achievements/{$list['first_win']['id']}", ['label' => 'X'])->assertMethodNotAllowed(); // pas de route de modification
 });
 
 it('affiche la fiche d\'un joueur et gère son rôle admin', function () {
@@ -152,4 +152,41 @@ it('gère les effets des titres : déclarés dans le code, choisis pour un titre
     $this->postJson("/api/admin/titles/{$id}/holders", ['user_id' => $admin->id])->assertOk();
     $mine = collect($this->getJson('/api/me/achievements')->json('titles'))->firstWhere('id', $id);
     expect($mine['effect'])->toBe('shimmer');
+});
+
+it("attribue et retire un succès à la main, avec son titre", function () {
+    as_(admin());
+    $bob = makeUsers(2)[1];
+    app(RewardCatalog::class)->ensureSynced();
+    $veteran = \App\Models\Achievement::where('code', 'veteran')->firstOrFail();
+
+    $this->getJson("/api/admin/achievements/{$veteran->id}")->assertOk()->assertJsonPath('title.label', 'Vétéran');
+    $this->postJson("/api/admin/achievements/{$veteran->id}/holders", ['user_id' => $bob->id])
+        ->assertOk()->assertJsonPath('0.id', $bob->id);
+    expect($bob->titles()->where('code', 'veteran')->exists())->toBeTrue();
+
+    $this->deleteJson("/api/admin/achievements/{$veteran->id}/holders/{$bob->id}")->assertOk()->assertJsonCount(0);
+    expect($bob->achievements()->count())->toBe(0)
+        ->and($bob->titles()->where('code', 'veteran')->exists())->toBeFalse();
+});
+
+it("liste les cosmétiques et attribue à la main ceux qui ne sont pas gratuits", function () {
+    as_(admin());
+    $bob   = makeUsers(2)[1];
+    $items = collect($this->getJson('/api/admin/cosmetics')->assertOk()->json())->keyBy('code');
+    expect($items['hat.feutre']['source'])->toBe('free')
+        ->and($items['hat.hautdeforme']['source'])->toBe('achievement')
+        ->and($items['hat.hautdeforme']['achievement']['label'])->toBe('Vétéran');
+
+    $free = $items['hat.feutre']['id'];
+    $this->postJson("/api/admin/cosmetics/{$free}/holders", ['user_id' => $bob->id])->assertStatus(422);
+
+    $or = $items['color.or']['id'];
+    $this->postJson("/api/admin/cosmetics/{$or}/holders", ['user_id' => $bob->id])->assertOk()->assertJsonPath('0.id', $bob->id);
+    $card = collect($this->getJson("/api/admin/players/{$bob->id}")->json('cosmetics'))->keyBy('code');
+    expect($card['color.or']['via'])->toBe('grant')
+        ->and($card['hat.hautdeforme']['via'])->toBeNull()
+        ->and($card)->not->toHaveKey('hat.feutre');
+
+    $this->deleteJson("/api/admin/cosmetics/{$or}/holders/{$bob->id}")->assertOk()->assertJsonCount(0);
 });

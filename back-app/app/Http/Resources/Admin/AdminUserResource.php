@@ -24,7 +24,11 @@ class AdminUserResource extends JsonResource
             'email'     => $this->email,
             'isAdmin'   => (bool) $this->is_admin,
             'createdAt' => $this->created_at?->toIso8601String(),
-            'earnedAt'  => $this->whenPivotLoaded('user_titles', fn () => Carbon::parse($this->pivot->earned_at)->toIso8601String()),
+            // date d'obtention : titre, succès ou cosmétique attribué (selon la liste de détenteurs chargée)
+            'earnedAt'  => $this->when(
+                $this->pivot && ($this->pivot->earned_at ?? $this->pivot->granted_at ?? null),
+                fn () => Carbon::parse($this->pivot->earned_at ?? $this->pivot->granted_at)->toIso8601String(),
+            ),
             'active'    => $this->whenPivotLoaded('user_titles', fn () => $this->active_title_id === $this->pivot->title_id),
         ];
     }
