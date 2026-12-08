@@ -296,6 +296,8 @@ class RoomController extends Controller
                     'pivot'     => ['is_host' => (bool) $u->pivot->is_host],
                     // a abandonné la partie (définitif) : l'IA joue à sa place
                     'abandoned' => $u->pivot->abandoned_at !== null,
+                    // IA ajoutée dans le lobby : jamais visée par un vote « passer en IA »
+                    'isBot'     => (bool) $u->is_bot,
                     // apparence 3D choisie dans le miroir (null : personnage attribué selon le siège)
                     'look'      => $u->look,
                 ]),

@@ -12,6 +12,8 @@ export interface TablePlayer {
   eliminated?: boolean
   /** a abandonné la partie (définitif) */
   abandoned?: boolean
+  /** IA ajoutée dans le lobby : le robot suffit, pas de badge « IA » ni de vote « passer en IA » */
+  isBot?: boolean
   /** info propre au jeu, affichée à droite (Tarot : « 7 » + icône cœur) */
   detail?: string
   /** icône affichée après `detail` (src/assets/icons), ex. 'heart' */

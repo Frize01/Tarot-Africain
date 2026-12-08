@@ -105,6 +105,7 @@ export function useTarotStoreGame() {
       isHost: !!p.isHost,
       userId: String(p.id),
       abandoned: !!p.abandoned,
+      isBot: !!p.isBot,
       look: p.look ?? null,
     }))
     state.trick = store.trick.map((t: any) => {

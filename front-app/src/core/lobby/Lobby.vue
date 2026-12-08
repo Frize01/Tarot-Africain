@@ -292,7 +292,7 @@ onUnmounted(async () => {
 <template>
   <!-- <AppNavbar /> -->
   <DungeonSection>
-    <div class="flex items-center justify-center px-4 mt-24 mb-10 sm:mt-32 sm:mb-16">
+    <div class="flex items-center justify-center px-4 mt-12 mb-10 sm:mt-32 sm:mb-16">
       <div class="grid md:grid-cols-2 gap-8 max-w-4xl w-full items-stretch">
 
         <!-- Invitation / réglages -->
@@ -414,7 +414,6 @@ onUnmounted(async () => {
                 <span class="truncate">{{ bot.firstname }}</span>
               </span>
               <span class="flex shrink-0 items-center gap-2">
-                <span class="rounded-full border border-gold-300/25 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-parchment-50/55">IA</span>
                 <button v-if="lobbyStore.isHost" type="button" :disabled="botBusy"
                         class="grid h-7 w-7 place-items-center rounded-md text-parchment-50/45 transition-colors hover:bg-ruby-500/15 hover:text-ruby-300 disabled:opacity-40"
                         :aria-label="`Retirer l'IA ${bot.firstname}`" :title="`Retirer ${bot.firstname}`"

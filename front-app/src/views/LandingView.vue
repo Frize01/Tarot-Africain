@@ -276,7 +276,8 @@ onMounted(() => {
 }
 
 .resume-bubble {
-  position: fixed;
+  /* absolute (comme la navbar) : la bulle défile avec elle au lieu de rester à l'écran */
+  position: absolute;
   transition: right 0.3s cubic-bezier(0.2, 0.9, 0.3, 1);
   top: 6.4rem;      /* sous la plaque du joueur (navbar) */
   right: 0.625rem;

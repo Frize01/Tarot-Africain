@@ -75,7 +75,7 @@ const me = computed(() => props.players.find((p) => p.isMe))
 // proposer un vote : il faut être à table (pas après un abandon), un seul vote à la fois
 const canPropose = computed(() => !!me.value && !me.value.abandoned && !props.votePending)
 // absents qu'on peut passer en IA (ceux qui ont abandonné y sont déjà)
-const canTargetAi = (p: TablePlayer) => !!p.away && !p.isMe && !p.abandoned && !p.eliminated && !!p.userId
+const canTargetAi = (p: TablePlayer) => !!p.away && !p.isBot && !p.isMe && !p.abandoned && !p.eliminated && !!p.userId
 
 /** Lance le vote puis referme le panneau : le bandeau du vote s'affiche au-dessus de la table. */
 function propose(type: 'stop' | 'ai', target?: string) {
@@ -141,7 +141,7 @@ function propose(type: 'stop' | 'ai', target?: string) {
                   <span v-if="p.isMe" class="gs-tag">Toi</span>
                   <span v-if="p.isHost" class="gs-tag gold">Host</span>
                   <span v-if="p.abandoned" class="gs-tag red">Abandon</span>
-                  <span v-else-if="p.away && !p.eliminated" class="gs-tag grey" title="A quitté l'écran : l'IA joue à sa place">IA</span>
+                  <span v-else-if="p.away && !p.isBot && !p.eliminated" class="gs-tag grey" title="A quitté l'écran : l'IA joue à sa place">IA</span>
                   <span v-if="p.eliminated && !p.abandoned" class="gs-tag red">Éliminé</span>
                   <span v-if="p.detail" class="gs-detail">{{ p.detail }}<VIcon v-if="p.detailIcon" :name="p.detailIcon" class="gs-detail-icon" /></span>
                   <button
