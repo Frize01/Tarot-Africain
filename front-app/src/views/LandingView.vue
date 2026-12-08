@@ -12,6 +12,7 @@ import CryptMirror from '@/components/CryptMirror.vue'
 import AvatarCustomizer from '@/components/AvatarCustomizer.vue'
 import MobileLookEditor from '@/components/MobileLookEditor.vue'
 import { useLookEditor } from '@/composables/useLookEditor'
+import { useAvatarLook } from '@/composables/useAvatarLook'
 import VSkeleton from '@/components/VSkeleton.vue'
 
 import bushCastle from '@/asset/bushCastle.webp'
@@ -27,6 +28,7 @@ import VIcon from '@/components/VIcon.vue'
 /* Miroir de la crypte : le buste 3D (et three.js) n'est téléchargé qu'à la 1re ouverture */
 const MirrorBust = defineAsyncComponent(() => import('@/components/MirrorBust.vue'))
 const { draft, begin } = useLookEditor()
+const { look: savedLook } = useAvatarLook()
 const mirrorOpen = ref(false)
 const bustReady = ref(false)
 /* grand écran : panneau à droite du miroir ; mobile / tablette portrait : éditeur plein écran */
@@ -204,7 +206,7 @@ onMounted(() => {
                s'ouvre à droite sur grand écran (le miroir glisse à gauche et grandit), dessous sur mobile -->
           <div class="crypt-stage" :class="{ open: mirrorOpen }">
             <div class="mirror-col">
-              <CryptMirror :active="mirrorOpen" :loaded="bustReady" @open="openMirror">
+              <CryptMirror :active="mirrorOpen" :loaded="bustReady" :look="mirrorOpen ? draft : savedLook" @open="openMirror">
                 <MirrorBust v-if="mirrorOpen" :look="draft" :focus="bustFocus" @ready="bustReady = true" />
               </CryptMirror>
             </div>
