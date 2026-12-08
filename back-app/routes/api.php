@@ -76,6 +76,16 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::delete('/titles/{title}/holders/{user}', [Admin\TitleHolderController::class, 'destroy']);
 
         Route::get('/achievements', [Admin\AchievementController::class, 'index']);
+        Route::get('/achievements/{achievement}', [Admin\AchievementController::class, 'show']);
+        Route::get('/achievements/{achievement}/holders', [Admin\AchievementHolderController::class, 'index']);
+        Route::post('/achievements/{achievement}/holders', [Admin\AchievementHolderController::class, 'store']);
+        Route::delete('/achievements/{achievement}/holders/{user}', [Admin\AchievementHolderController::class, 'destroy']);
+
+        Route::get('/cosmetics', [Admin\CosmeticController::class, 'index']);
+        Route::get('/cosmetics/{cosmetic}', [Admin\CosmeticController::class, 'show']);
+        Route::get('/cosmetics/{cosmetic}/holders', [Admin\CosmeticController::class, 'holders']);
+        Route::post('/cosmetics/{cosmetic}/holders', [Admin\CosmeticController::class, 'grant']);
+        Route::delete('/cosmetics/{cosmetic}/holders/{user}', [Admin\CosmeticController::class, 'revoke']);
 
         Route::get('/players', [Admin\PlayerController::class, 'index']);
         Route::get('/players/{player}', [Admin\PlayerController::class, 'show']);

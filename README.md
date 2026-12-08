@@ -73,7 +73,8 @@ docker exec tarot-backend-prod php artisan cosmetics:grant moi@mail.fr color.or 
 Premier admin : `docker exec tarot-backend-prod php artisan users:admin moi@mail.fr`, puis bouton « Admin » dans le menu.
 
 - **Titres** : créer / modifier / supprimer des titres attribués à la main, attribuer ou retirer n'importe quel titre.
-- **Succès** : consultation.
-- **Joueurs** : fiche (stats, titres, succès, parties) et accès admin.
+- **Succès** : attribuer ou retirer (son titre suit).
+- **Cosmétiques** : voir comment chacun s'obtient, attribuer ou retirer ceux qui ne sont pas gratuits.
+- **Joueurs** : fiche (stats, titres, succès, cosmétiques, parties) et accès admin.
 
-Le texte des succès et titres du code se modifie uniquement dans le code.
+Le texte des succès, titres et cosmétiques du code se modifie uniquement dans le code.

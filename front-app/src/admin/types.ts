@@ -41,6 +41,34 @@ export interface AdminAchievement {
   earnedAt?: string | null
 }
 
+/** Élément de personnalisation (GET /api/admin/cosmetics) */
+export interface AdminCosmetic {
+  id: number
+  code: string
+  /** skin, mood, hair, hat, beard, mustache, glasses, neck, build, color */
+  category: string
+  label: string
+  /** couleurs seulement */
+  hex: string | null
+  /** free = tout le monde l'a ; achievement = débloqué par un succès ; manual = attribué à la main seulement */
+  source: 'free' | 'achievement' | 'manual'
+  achievement: { id: number; label: string; description: string } | null
+  /** attribué à la main à N joueurs (en plus des détenteurs du succès) */
+  holders: number
+}
+
+/** Cosmétique à débloquer, sur la fiche d'un joueur */
+export interface AdminPlayerCosmetic {
+  id: number
+  code: string
+  category: string
+  label: string
+  hex: string | null
+  /** achievement = par son succès ; grant = attribué à la main ; null = pas encore */
+  via: 'achievement' | 'grant' | null
+  grantedAt: string | null
+}
+
 export interface AdminUser {
   id: number
   firstname: string
@@ -66,6 +94,7 @@ export interface AdminPlayer {
   }
   achievements: AdminAchievement[]
   titles: AdminTitle[]
+  cosmetics: AdminPlayerCosmetic[]
   recentGames: { game: string; finishedAt: string; rank: number; players: number; won: boolean }[]
 }
 

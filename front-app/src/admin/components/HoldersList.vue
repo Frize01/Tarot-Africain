@@ -1,15 +1,17 @@
 <script setup lang="ts">
-/** Détenteurs d'un titre : nom (lien vers la fiche), email, date d'obtention, titre affiché ; bouton « Retirer ». */
+/** Détenteurs (titre, succès, cosmétique) : nom (lien vers la fiche), email, date d'obtention, titre affiché ; bouton « Retirer ». */
 import { type AdminUser, fullName } from '../types'
 import { dateFmt, ui } from '../ui'
 import VIcon from '@/components/VIcon.vue'
 
-defineProps<{ holders: AdminUser[]; busyId?: number | null }>()
+withDefaults(defineProps<{ holders: AdminUser[]; busyId?: number | null; emptyText?: string }>(), {
+  busyId: null, emptyText: 'Personne n’a encore ce titre.',
+})
 const emit = defineEmits<{ revoke: [user: AdminUser] }>()
 </script>
 
 <template>
-  <p v-if="!holders.length" :class="ui.muted">Personne n’a encore ce titre.</p>
+  <p v-if="!holders.length" :class="ui.muted">{{ emptyText }}</p>
   <ul v-else>
     <li v-for="h in holders" :key="h.id" class="flex items-center gap-2 border-b border-mist-50/5 py-2 last:border-0">
       <span class="min-w-0 flex-1">

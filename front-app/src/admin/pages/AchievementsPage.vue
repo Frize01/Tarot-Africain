@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Succès, regroupés par jeu (consultation) : jeu, objectif, titre débloqué, nombre de détenteurs. Ils se définissent dans le code. */
+/** Succès, regroupés par jeu : jeu, objectif, titre débloqué, nombre de détenteurs (lien vers la page du succès pour l'attribuer). */
 import { computed, onMounted, ref } from 'vue'
 import { useToast } from 'vue-toastification'
 import { AchievementShield, type Achievement } from '@/rewards'
@@ -48,7 +48,7 @@ const asShield = (a: AdminAchievement): Achievement => ({
           <AchievementShield :achievement="asShield(a)" class="!mx-0 !w-12 shrink-0" tabindex="-1" />
           <div class="min-w-0 flex-1">
             <p class="flex flex-wrap items-center gap-2">
-              <span class="font-bold text-parchment-100">{{ a.label }}</span>
+              <RouterLink :to="{ name: 'admin-achievement', params: { id: a.id } }" class="font-bold text-parchment-100 hover:text-ember-200">{{ a.label }}</RouterLink>
               <span v-if="a.hidden" :class="ui.tag" class="bg-mist-50/10 text-mist-300">Secret</span>
             </p>
             <p class="mt-0.5 text-sm text-mist-300">{{ a.description }}</p>
