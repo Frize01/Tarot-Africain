@@ -9,6 +9,8 @@ export type AuthUser = {
   is_guest: boolean
   /** accès à l'administration (/admin) */
   is_admin?: boolean
+  /** apparence du personnage 3D (miroir de la crypte), null si jamais enregistrée ; cf. useAvatarLook */
+  look?: unknown
   created_at?: string
   updated_at?: string
 }

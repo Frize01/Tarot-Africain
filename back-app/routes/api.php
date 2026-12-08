@@ -31,6 +31,8 @@ Route::middleware('auth:sanctum')->group(function () {
     // Succès et titres (tous les jeux)
     Route::get('/me/achievements', [StatsController::class, 'achievements']);
     Route::put('/me/title', [StatsController::class, 'setTitle']);
+    // apparence du personnage 3D (miroir de la crypte)
+    Route::put('/me/look', [\App\Http\Controllers\LookController::class, 'update']);
 
     Route::post('/rooms', [RoomController::class, 'create']);
     Route::post('/rooms/{room}/open-room', [RoomController::class, 'makeRoomPublic']);
