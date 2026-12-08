@@ -15,6 +15,10 @@ tarot.tom-bury.fr, vps123931.serveur-vps.net {
         reverse_proxy 127.0.0.1:8081
     }
 
+    # fichiers du build (nom unique à chaque version) : gardés un an par le navigateur, sans revalidation
+    @hashed path /assets/*
+    header @hashed Cache-Control "public, max-age=31536000, immutable"
+
     # SPA : tout le reste → index.html
     handle {
         try_files {path} /index.html

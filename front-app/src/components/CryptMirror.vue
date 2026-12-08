@@ -9,10 +9,12 @@
  * Une fois ouvert, le miroir n'est plus un bouton (le personnage se manipule au doigt / à la souris) ;
  * la brume reste jusqu'à ce que le personnage soit chargé (`loaded`). Sa largeur est celle du parent.
  */
+import { ref } from 'vue'
 import frame from '@/asset/crypt_mirror.webp'
 import glass from '@/asset/crypt_mirror_glass.webp'
 import MirrorGhost from '@/components/MirrorGhost.vue'
 import type { AvatarLook } from '@/core/three/characters'
+import { useNearViewport } from '@/composables/useNearViewport'
 
 defineProps<{
   /** look du joueur : sa silhouette se devine dans la vitre avant le chargement de la 3D */
@@ -23,11 +25,16 @@ defineProps<{
   loaded?: boolean
 }>()
 defineEmits<{ open: [] }>()
+
+/** cadre et masque de la vitre téléchargés seulement à l'approche du miroir */
+const root = ref<Element | null>(null)
+const near = useNearViewport(root)
 </script>
 
 <template>
   <component
     :is="active ? 'div' : 'button'"
+    ref="root"
     :type="active ? undefined : 'button'"
     class="mirror group relative block aspect-[800/1167] w-full select-none"
     :class="{ 'is-active': active, 'cursor-pointer': !active }"
@@ -35,7 +42,7 @@ defineEmits<{ open: [] }>()
     @click="!active && $emit('open')"
   >
     <!-- la vitre, découpée à la forme intérieure du cadre -->
-    <div class="mirror-glass absolute inset-0" :style="{ '--glass-mask': `url(${glass})` }" aria-hidden="true">
+    <div class="mirror-glass absolute inset-0" :style="near ? { '--glass-mask': `url(${glass})` } : undefined" aria-hidden="true">
       <slot />
       <Transition name="mist">
         <MirrorGhost v-if="look && !loaded" :look="look" class="ghost-look pointer-events-none absolute inset-0 h-full w-full" />
@@ -55,7 +62,7 @@ defineEmits<{ open: [] }>()
       </span>
     </div>
     <!-- le cadre en pierre, par-dessus -->
-    <img :src="frame" alt="" class="pointer-events-none absolute inset-0 h-full w-full" draggable="false" />
+    <img v-if="near" :src="frame" alt="" class="pointer-events-none absolute inset-0 h-full w-full" draggable="false" />
   </component>
 </template>
 
