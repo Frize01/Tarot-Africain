@@ -1,30 +1,27 @@
 <script setup lang="ts">
 /**
- * Zone latérale ouverte depuis la navbar (useSidePanel) : Paramètres ou Blasons.
- * Ordinateur : colonne pleine hauteur à droite, qui pousse la navbar vers la gauche (--side-panel-w).
- * Mobile : feuille qui remonte par le bas, sous la navbar. La tuile allumée de la navbar indique la zone ouverte ;
- * Échap ou un clic à côté la ferment.
+ * Zone latérale ouverte depuis la navbar (useSidePanel) : Paramètres ou Inventaire.
+ * Ordinateur : colonne pleine hauteur à droite ; la page (navbar comprise) se resserre à sa gauche
+ * (classe side-open sur <html>, largeur --side-panel-w, cf. main.css) et reste utilisable.
+ * Mobile : feuille qui remonte par le bas, sous la navbar, sur un voile ; un clic sur le voile la ferme.
+ * Au-dessus des pages (rochers de la crypte en z-40 compris), sous la navbar (z-50).
+ * La tuile allumée de la navbar indique la zone ouverte ; Échap, la croix ou la tuile la ferment.
  */
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, watch, watchEffect } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useSidePanel } from '@/composables/useSidePanel'
 import { useAuth } from '@/composables/useAuth'
-import { AchievementDetail, AchievementGrid, useMyRewards, type Achievement } from '@/rewards'
 import PlayerPreferences from '@/core/settings/PlayerPreferences.vue'
-import VSkeleton from '@/components/VSkeleton.vue'
+import InventoryPanel from '@/components/InventoryPanel.vue'
 import VIcon from '@/components/VIcon.vue'
 
 const { current, open, close } = useSidePanel()
 const { isLoggedIn, isGuest } = useAuth()
-const rewards = useMyRewards()
 const route = useRoute()
 const router = useRouter()
 
 const isMember = computed(() => isLoggedIn.value && !isGuest.value)
-const title = computed(() => (current.value === 'badges' ? 'Mes blasons' : 'Paramètres'))
-
-const selected = ref<Achievement | null>(null)
-watch(current, () => { selected.value = null })
+const title = computed(() => (current.value === 'inventory' ? 'Inventaire' : 'Paramètres'))
 
 // changer de page referme la zone (la tuile de la page reprend la main)
 watch(() => route.path, close)
@@ -35,8 +32,12 @@ watch(() => route.query.parametres, (q) => {
   const { parametres: _, ...query } = route.query
   router.replace({ query })
 }, { immediate: true })
-// les blasons ne concernent que les membres (déconnexion : on referme)
-watch(isMember, (m) => { if (!m && current.value === 'badges') close() })
+// l'inventaire ne concerne que les membres (déconnexion : on referme)
+watch(isMember, (m) => { if (!m && current.value === 'inventory') close() })
+
+// ordinateur : la page se resserre à gauche de la zone (main.css)
+watchEffect(() => document.documentElement.classList.toggle('side-open', !!current.value))
+onBeforeUnmount(() => document.documentElement.classList.remove('side-open'))
 
 const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape' && current.value) close() }
 onMounted(() => window.addEventListener('keydown', onKey))
@@ -45,21 +46,19 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
 
 <template>
   <Transition name="side-dim">
-    <div v-if="current" class="fixed inset-0 z-40 bg-black/40 sm:bg-black/15" aria-hidden="true" @click="close" />
+    <div v-if="current" class="fixed inset-0 z-[45] bg-black/40 sm:hidden" aria-hidden="true" @click="close" />
   </Transition>
 
   <Transition name="side">
     <aside
       v-if="current"
-      class="side-panel cst-panel fixed z-40 flex flex-col overflow-hidden backdrop-blur-md"
+      class="side-panel cst-panel fixed z-[45] flex flex-col overflow-hidden backdrop-blur-md"
+      :class="{ 'is-tall': current === 'inventory' }"
       role="dialog" :aria-label="title"
     >
       <div class="flex items-center justify-between gap-3 border-b border-gold-300/15 px-5 py-3">
         <h2 class="min-w-0 font-luckiest text-[16px] uppercase tracking-[0.25em] text-gold-300">
           {{ title }}
-          <span v-if="current === 'badges' && rewards.loaded" class="ml-1 font-sans text-sm font-bold tabular-nums tracking-normal text-gold-200">
-            {{ rewards.unlockedCount }} / {{ rewards.achievements.length }}
-          </span>
         </h2>
         <button
           type="button" class="grid h-9 w-9 shrink-0 place-items-center rounded-full text-parchment-50/50 transition hover:bg-gold-300/10 hover:text-gold-200"
@@ -69,19 +68,10 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
         </button>
       </div>
 
-      <div class="min-h-0 flex-1 overflow-y-auto px-4 py-5 sm:px-5">
-        <PlayerPreferences v-if="current === 'settings'" />
-
-        <template v-else>
-          <AchievementGrid v-if="rewards.loaded" v-model:selected="selected" :achievements="rewards.achievements" class="!grid-cols-4 !gap-x-4 !gap-y-3" />
-          <div v-else class="grid grid-cols-4 gap-x-4 gap-y-3" aria-busy="true" aria-label="Chargement des blasons">
-            <VSkeleton v-for="i in 12" :key="i" class="shield-sk mx-auto aspect-[54/67] w-full max-w-[62px]" />
-          </div>
-        </template>
+      <div v-if="current === 'settings'" class="min-h-0 flex-1 overflow-y-auto px-4 py-5 sm:px-5">
+        <PlayerPreferences />
       </div>
-
-      <!-- détail du blason sélectionné, toujours visible en bas -->
-      <AchievementDetail v-if="current === 'badges'" class="border-t border-gold-300/15 px-5 py-3" :achievement="selected" />
+      <InventoryPanel v-else />
     </aside>
   </Transition>
 </template>
@@ -93,6 +83,8 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
   max-height: 80vh;
   border-bottom-left-radius: 0; border-bottom-right-radius: 0; border-bottom: none;
 }
+/* inventaire : hauteur fixe, la feuille ne saute pas d'un onglet à l'autre */
+@media (max-width: 639.98px) { .side-panel.is-tall { height: 80vh; } }
 /* Ordinateur : colonne pleine hauteur à droite (la navbar se décale d'autant, cf. AppNavbar) */
 @media (min-width: 640px) {
   .side-panel {
@@ -114,7 +106,4 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
 @media (prefers-reduced-motion: reduce) {
   .side-enter-active, .side-leave-active, .side-dim-enter-active, .side-dim-leave-active { transition: none; }
 }
-
-/* même silhouette que les blasons (AchievementShield) */
-.shield-sk { clip-path: polygon(0 0, 100% 0, 100% 64.5%, 50% 100%, 0 64.5%); }
 </style>

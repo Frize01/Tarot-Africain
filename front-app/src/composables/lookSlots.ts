@@ -8,7 +8,7 @@ import {
   MOOD_OPTIONS, NECK_OPTIONS, OUTFIT_COLORS, PRESETS, SHIRT_COLORS, SKINS, SKIN_IDS, presetLook, type AvatarLook,
 } from '@/core/three/characters'
 
-export type MirrorFocus = 'head' | 'bust'
+export type MirrorFocus = 'head' | 'bust' | 'torso'
 export type SlotOption = { value: unknown; label: string; color?: string }
 export type LookSlot = {
   id: string

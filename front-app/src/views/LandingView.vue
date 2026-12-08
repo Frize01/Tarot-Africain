@@ -13,6 +13,7 @@ import AvatarCustomizer from '@/components/AvatarCustomizer.vue'
 import MobileLookEditor from '@/components/MobileLookEditor.vue'
 import { useLookEditor } from '@/composables/useLookEditor'
 import { useAvatarLook } from '@/composables/useAvatarLook'
+import type { MirrorFocus } from '@/composables/lookSlots'
 import VSkeleton from '@/components/VSkeleton.vue'
 
 import bushCastle from '@/asset/bushCastle.webp'
@@ -33,7 +34,7 @@ const mirrorOpen = ref(false)
 const bustReady = ref(false)
 /* grand écran : panneau à droite du miroir ; mobile / tablette portrait : éditeur plein écran */
 const mobileEditor = ref(false)
-const bustFocus = ref<'head' | 'bust'>('bust')
+const bustFocus = ref<MirrorFocus>('bust')
 /* le panneau reste monté après la 1re ouverture : il peut se replier en douceur */
 const customizerMounted = ref(false)
 function openMirror() {
@@ -198,7 +199,7 @@ onMounted(() => {
       <CryptSection bottom-fade left-fade right-fade lazy>
         <!-- pt : le haut de la crypte est couvert par la base des rochers et leur ombre (CryptRocks :
              ≈ 0,5 × leur hauteur, elle-même = largeur ≥ 1050 px × 0,4) ; le titre commence à la fin de l'ombre -->
-        <div class="relative z-10 px-4 pt-[calc(max(100%,1050px)*0.18)] pb-24 sm:px-8 md:px-16">
+        <div class="crypt-wrap relative z-10 px-4 pt-[calc(max(100%,1050px)*0.18)] pb-24 sm:px-8 md:px-16">
           <h2 class="font-luckiest mb-12 text-center text-4xl text-parchment-50 sm:text-5xl [text-shadow:0_5px_0_var(--color-ink-975),0_10px_30px_var(--color-black)]">
             Personnalisation
           </h2>
@@ -230,6 +231,9 @@ onMounted(() => {
 
 <style scoped>
 /* ---- Miroir + panneau de personnalisation ---- */
+/* tailles prises sur la largeur disponible (cqw), pas sur la fenêtre : la page se resserre quand
+   la zone latérale (Inventaire, Paramètres) est ouverte sur ordinateur */
+.crypt-wrap { container-type: inline-size; }
 .crypt-stage { display: flex; flex-direction: column; align-items: center; }
 .mirror-col { width: min(70vw, 340px); transition: width .7s cubic-bezier(.2, .8, .2, 1); }
 .crypt-stage.open .mirror-col { width: min(62vw, 300px); }
@@ -241,14 +245,15 @@ onMounted(() => {
 .custo-slot > div { min-height: 0; overflow: hidden; }
 .custo-panel { margin-top: 1.5rem; }
 .crypt-stage.open .custo-slot { grid-template-rows: 1fr; opacity: 1; }
-@media (min-width: 1024px) {
+/* côte à côte dès que le miroir et le panneau tiennent (panneau latéral ouvert compris) */
+@container (min-width: 780px) {
   .crypt-stage { flex-direction: row; justify-content: center; }
-  .crypt-stage.open .mirror-col { width: min(36vw, 460px); }
+  .crypt-stage.open .mirror-col { width: min(36cqw, 460px); }
   /* sur grand écran, c'est la largeur qui s'ouvre : le miroir glisse vers la gauche */
   .custo-slot { grid-template-rows: 1fr; grid-template-columns: 0fr; width: auto; max-width: none; transition: grid-template-columns .7s cubic-bezier(.2, .8, .2, 1), opacity .5s ease; }
   .custo-slot > div { min-width: 0; }
   .crypt-stage.open .custo-slot { grid-template-columns: 1fr; }
-  .custo-panel { margin: 0 0 0 3rem; width: min(520px, 44vw); }
+  .custo-panel { margin: 0 0 0 3rem; width: min(520px, calc(64cqw - 3rem)); }
 }
 @media (prefers-reduced-motion: reduce) {
   .mirror-col, .custo-slot { transition: none; }
@@ -272,6 +277,7 @@ onMounted(() => {
 
 .resume-bubble {
   position: fixed;
+  transition: right 0.3s cubic-bezier(0.2, 0.9, 0.3, 1);
   top: 6.4rem;      /* sous la plaque du joueur (navbar) */
   right: 0.625rem;
   z-index: 50;
@@ -303,4 +309,8 @@ onMounted(() => {
 
 .resume-fade-enter-active, .resume-fade-leave-active { transition: opacity 0.3s ease, transform 0.3s ease; }
 .resume-fade-enter-from, .resume-fade-leave-to { opacity: 0; transform: translateY(-8px); }
+/* zone latérale ouverte (ordinateur) : la bulle suit la navbar, à gauche de la zone */
+@media (min-width: 640px) {
+  :global(html.side-open) .resume-bubble { right: calc(var(--side-panel-w) + 0.625rem); }
+}
 </style>

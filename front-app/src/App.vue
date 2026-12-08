@@ -23,7 +23,7 @@ watchEffect(() => document.documentElement.classList.toggle('scroll-always', !!r
     <CastleBackdrop v-if="route.meta.backdrop === 'castle'" />
   </Transition>
   <AppNavbar v-if="route.meta.navbar" />
-  <!-- Paramètres / Blasons : zone ouverte depuis la navbar -->
+  <!-- Paramètres / Inventaire : zone ouverte depuis la navbar -->
   <SidePanel v-if="route.meta.navbar" />
 
   <!-- entre les autres pages : fondu doux (pas pendant la transition spéciale). Clé = section (1er niveau

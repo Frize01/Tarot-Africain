@@ -80,5 +80,7 @@ export function useCosmetics() {
         .filter((x): x is { field: keyof AvatarLook; item: CosmeticItem } => !!x.item?.locked)
     },
     loaded: computed(() => items.value.length > 0),
+    /** tout le catalogue, dans l'ordre du serveur (inventaire) */
+    items: computed(() => items.value),
   }
 }

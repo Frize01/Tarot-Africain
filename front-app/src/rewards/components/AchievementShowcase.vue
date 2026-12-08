@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * Mes blasons : un aperçu (les derniers obtenus, puis les plus avancés) ; « Voir tout » ouvre la zone Blasons de la navbar.
+ * Mes blasons : un aperçu (les derniers obtenus, puis les plus avancés) ; « Voir tout » ouvre l'Inventaire de la navbar.
  * Données : useMyRewards (chargées par la page).
  */
 import { computed, ref } from 'vue'
@@ -30,12 +30,12 @@ const previewList = computed(() => {
   <section>
     <div class="mb-4 flex items-baseline justify-between text-parchment-100">
       <h3 class="font-luckiest text-[15px] uppercase tracking-[0.25em] text-gold-300">Blasons</h3>
-      <!-- tous les blasons : zone « Mes blasons » -->
+      <!-- tous les blasons : Inventaire, onglet Succès -->
       <button
         v-if="rewards.loaded" type="button"
         class="shrink-0 text-xs font-bold uppercase tabular-nums tracking-wider text-gold-200 transition hover:text-gold-100"
         :aria-label="`Voir tous les blasons (${rewards.unlockedCount} obtenus sur ${rewards.achievements.length})`"
-        @click="panel.open('badges')"
+        @click="panel.open('inventory')"
       >{{ rewards.unlockedCount }}/{{ rewards.achievements.length }} &gt;</button>
       <VSkeleton v-else class="h-4 w-14" />
     </div>

@@ -2,9 +2,9 @@ import { ref } from 'vue'
 
 /**
  * Zone latérale (à droite sur ordinateur, par le bas sur mobile) ouverte depuis la navbar :
- * Paramètres ou Blasons. Une seule à la fois ; la tuile correspondante de la navbar s'allume.
+ * Paramètres ou Inventaire. Une seule à la fois ; la tuile correspondante de la navbar s'allume.
  */
-export type SidePanelKind = 'settings' | 'badges'
+export type SidePanelKind = 'settings' | 'inventory'
 
 const current = ref<SidePanelKind | null>(null)
 

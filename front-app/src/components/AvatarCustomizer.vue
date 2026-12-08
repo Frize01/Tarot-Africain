@@ -8,13 +8,13 @@ import { computed, ref, watch } from 'vue'
 import VIcon from '@/components/VIcon.vue'
 import { useLookEditor } from '@/composables/useLookEditor'
 import { useCosmetics } from '@/composables/useCosmetics'
-import { matchingPreset } from '@/composables/lookSlots'
+import { matchingPreset, type MirrorFocus } from '@/composables/lookSlots'
 import {
   ACCENT_COLORS, BEARD_OPTIONS, BUILD_OPTIONS, GLASSES_OPTIONS, HAIR_COLORS, HAIR_OPTIONS, HAT_COLORS, HAT_OPTIONS,
   MOOD_OPTIONS, NECK_OPTIONS, OUTFIT_COLORS, PRESETS, SHIRT_COLORS, SKINS, SKIN_IDS, presetLook, randomLook,
 } from '@/core/three/characters'
 
-const emit = defineEmits<{ close: []; focus: [part: 'head' | 'bust'] }>()
+const emit = defineEmits<{ close: []; focus: [part: MirrorFocus] }>()
 
 const { draft: look, dirty, savedFlash, set, setAll: setLook, save, blocked, blockedMessage } = useLookEditor()
 const { lockHint: lk, colorLabel, allowed } = useCosmetics()
@@ -33,8 +33,8 @@ const TABS = [
 ] as const
 type TabId = typeof TABS[number]['id']
 const tab = ref<TabId>('modeles')
-/* la caméra du miroir se rapproche de la tête pour les onglets du visage */
-watch(tab, (t) => emit('focus', t === 'visage' || t === 'cheveux' || t === 'chapeau' ? 'head' : 'bust'))
+/* la caméra du miroir se rapproche de la tête pour les onglets du visage, recule pour la tenue */
+watch(tab, (t) => emit('focus', t === 'visage' || t === 'cheveux' || t === 'chapeau' ? 'head' : t === 'tenue' ? 'torso' : 'bust'))
 
 /** modèle dont le look actuel est une copie exacte (aucun si le joueur a retouché) */
 const currentPreset = computed(() => matchingPreset(look.value))
