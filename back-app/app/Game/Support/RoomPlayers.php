@@ -65,6 +65,36 @@ class RoomPlayers
             ->update(['abandoned_at' => now()]);
     }
 
+    /**
+     * L'hôte s'en va (abandon) : l'hôte passe au joueur à sa gauche, c'est-à-dire le suivant dans
+     * l'ordre de jeu (sens horaire), en sautant les IA et ceux qui ont abandonné.
+     * Renvoie l'id du nouvel hôte, null s'il n'y a personne pour reprendre (rien ne change).
+     */
+    public static function passHost(string $roomId, string $fromId): ?string
+    {
+        $seats = DB::table('room_player')->join('users', 'users.id', '=', 'room_player.user_id')
+            ->where('room_id', $roomId)->orderBy('position')
+            ->get(['user_id', 'abandoned_at', 'users.is_bot'])->values();
+        $from = $seats->search(fn ($s) => (string) $s->user_id === $fromId);
+        if ($from === false) {
+            return null;
+        }
+
+        for ($k = 1; $k < $seats->count(); $k++) {
+            $next = $seats[($from + $k) % $seats->count()];
+            if (!$next->is_bot && $next->abandoned_at === null) {
+                DB::transaction(function () use ($roomId, $next) {
+                    DB::table('room_player')->where('room_id', $roomId)->update(['is_host' => false]);
+                    DB::table('room_player')->where('room_id', $roomId)->where('user_id', $next->user_id)->update(['is_host' => true]);
+                });
+
+                return (string) $next->user_id;
+            }
+        }
+
+        return null;
+    }
+
     public static function hostId(string $roomId): ?string
     {
         $id = DB::table('room_player')->where('room_id', $roomId)->where('is_host', true)->value('user_id');

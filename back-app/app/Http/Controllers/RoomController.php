@@ -11,6 +11,7 @@ use App\Game\Events\PlayerPresenceChanged;
 use App\Game\Events\RoomSettingsUpdated;
 use App\Game\Events\LobbyBotsChanged;
 use App\Game\Events\PlayerKicked;
+use App\Game\Events\HostChanged;
 use App\Game\Support\{Bots, GameSummaries, Presence, RoomPlayers, Votes};
 use App\Models\User;
 use App\Models\GameLog;
@@ -405,7 +406,13 @@ class RoomController extends Controller
     {
         abort_unless($room->players()->where('user_id', $request->user()->id)->exists(), 403, "Vous ne faites pas partie de cette partie.");
 
-        $this->games->forRoom($room)->abandon($room->id, (string) $request->user()->id);
+        $userId = (string) $request->user()->id;
+        $this->games->forRoom($room)->abandon($room->id, $userId);
+
+        // l'hôte qui abandonne passe la main au joueur à sa gauche (suivant dans l'ordre de jeu)
+        if ($room->isHost($userId) && ($newHost = RoomPlayers::passHost($room->id, $userId)) !== null) {
+            broadcast(new HostChanged($room->id, $newHost));
+        }
 
         return response()->json(['message' => 'Partie abandonnée.']);
     }

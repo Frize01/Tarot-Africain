@@ -3,7 +3,7 @@
 // IA ajoutées par l'hôte dans le lobby (App\Game\Support\Bots), testées sur le Tarot.
 // Helpers (makeUsers, setupRoom, as_, state, orderedPlayers, dealAll, expireTurn) : TarotGameFlowTest.php
 
-use App\Game\Events\{LobbyBotsChanged, PlayerKicked};
+use App\Game\Events\{HostChanged, LobbyBotsChanged, PlayerKicked};
 use App\Game\Support\Presence;
 use App\Games\TarotAfricain\Events\{AllPlayersAnnounced, CardPlayed, CardsDealt, DealerSet, RoundScored, TrickResolved};
 use App\Models\{Game, Room, User};
@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\Event;
 uses(RefreshDatabase::class);
 
 beforeEach(function () {
-    Event::fake([LobbyBotsChanged::class, PlayerKicked::class, DealerSet::class, CardsDealt::class, AllPlayersAnnounced::class, CardPlayed::class, TrickResolved::class, RoundScored::class]);
+    Event::fake([HostChanged::class, LobbyBotsChanged::class, PlayerKicked::class, DealerSet::class, CardsDealt::class, AllPlayersAnnounced::class, CardPlayed::class, TrickResolved::class, RoundScored::class]);
 
     Game::create([
         'name' => 'Tarot Africain', 'slug' => 'tarot_africain',
@@ -179,4 +179,27 @@ it("laisse l'hôte expulser un humain du lobby (places resserrées), pas lui-mê
     expect(array_map(fn ($u) => [$u->id, $u->pivot->position], orderedPlayers($room)))
         ->toBe([[$host->id, 0], [$b->id, 1]]);
     Event::assertDispatched(PlayerKicked::class, fn ($e) => $e->roomId === $room->id && $e->userId === $a->id);
+});
+
+it("passe l'hôte au joueur à sa gauche (suivant dans l'ordre de jeu) quand il abandonne, en sautant les IA", function () {
+    [$host, $room] = lobbyWithHost();
+    as_($host);
+    $this->postJson("/api/rooms/{$room->id}/bots");          // place 1 : IA
+    $next = makeUsers(1)[0];
+    as_($next);
+    $this->postJson("/api/rooms/{$room->code}/join")->assertOk(); // place 2 : humain
+    as_($host);
+    $this->postJson("/api/rooms/{$room->id}/start")->assertOk();
+    $this->postJson("/api/rooms/{$room->id}/game/init")->assertOk();
+
+    $this->postJson("/api/rooms/{$room->id}/abandon")->assertOk();
+
+    expect($room->fresh()->isHost($next->id))->toBeTrue()
+        ->and($room->fresh()->isHost($host->id))->toBeFalse();
+    Event::assertDispatched(HostChanged::class, fn ($e) => $e->roomId === $room->id && $e->hostId === (string) $next->id);
+
+    // le nouvel hôte peut mettre en pause (pas pendant la distribution)
+    dealAll($room, [$next]);
+    as_($next);
+    $this->postJson("/api/rooms/{$room->id}/pause")->assertOk();
 });
