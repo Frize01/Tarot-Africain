@@ -160,7 +160,8 @@ export function useTarotStoreGame() {
 
   // Annonce interdite pour le dernier annonceur (total = nb de cartes)
   const forbiddenBet = computed<number>(() => {
-    const players = store.players as any[]
+    // seuls les joueurs encore en vie annoncent : un éliminé ne doit pas compter dans « suis-je le dernier ? »
+    const players = (store.players as any[]).filter((p) => p.isAlive !== false)
     const announced = players.filter((p) => p.announced !== null && p.announced !== undefined)
     const isLast = announced.length === players.length - 1
     const myTurn = sameId((store.currentPlayer as any)?.id, lobby.myId)
