@@ -19,12 +19,21 @@ class AuthController extends Controller
             'password' => 'required|string|min:8',
         ]);
 
-        $user = User::create([
+        $fields = [
             'firstname' => $request->firstname,
             'lastname' => $request->lastname,
             'email' => $request->email,
             'password' => Hash::make($request->password),
-        ]);
+        ];
+        
+        // Si un invité est déjà connecté, on transforme son compte en compte inscrit.
+        $current = Auth::guard('web')->user();
+        if ($current?->is_guest) {
+            $current->forceFill($fields + ['is_guest' => false])->save();
+            $user = $current;
+        } else {
+            $user = User::create($fields);
+        }
 
         Auth::login($user);
         // Nouvel identifiant de session après connexion (anti fixation de session)

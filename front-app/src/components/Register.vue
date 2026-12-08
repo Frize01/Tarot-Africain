@@ -12,9 +12,12 @@ const inkInput = 'h-11 w-full rounded-md border border-gold-300/30 bg-ink-975/50
 const btnGold = 'h-11 rounded-md border border-gold-300 bg-gold-300 px-6 text-sm font-bold uppercase tracking-wider text-ink-900 transition hover:bg-gold-200 disabled:pointer-events-none disabled:opacity-40'
 const inkError = 'flex items-center gap-2.5 rounded-md border border-ruby-500/40 bg-ruby-900/30 px-3 py-2 text-sm font-semibold text-ruby-300'
 
-const { loginUser } = useAuth()
+const inkNote = 'flex items-start gap-2.5 rounded-md border border-gold-300/30 bg-gold-300/10 px-3 py-2 text-sm text-parchment-50/85'
 
-const firstName = ref('')
+const { loginUser, isGuest, user } = useAuth()
+
+// Invité : son compte invité devient ce compte (côté serveur) → pièces et parties conservées
+const firstName = ref(isGuest.value ? (user.value?.firstname ?? '') : '')
 const lastName = ref('')
 const email = ref('')
 const password = ref('')
@@ -53,6 +56,11 @@ async function handleRegister() {
   <form class="grid gap-5" @submit.prevent="handleRegister">
     <!-- ── Register ── (commentaire DANS le form : un seul élément racine, sinon la <Transition> de AuthView
          ne sait pas l'animer en dev et le formulaire ne s'affiche jamais au changement d'onglet) -->
+    <p v-if="isGuest" :class="inkNote">
+      <VIcon name="user-plus" class="mt-0.5 h-4 w-4 shrink-0 text-gold-300" aria-hidden="true" />
+      <span>Tu joues en invité : en créant ton compte, tu gardes ta progression.</span>
+    </p>
+
     <div class="grid grid-cols-1 gap-5 sm:grid-cols-2">
       <div>
         <label for="reg-firstname" :class="inkLabel">Prénom</label>
