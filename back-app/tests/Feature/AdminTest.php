@@ -221,3 +221,16 @@ it('liste les cosmétiques : gratuits, ou donnés par des succès', function () 
         ->and($card)->not->toHaveKey('hat.feutre');
     expect($legend->cosmetics()->pluck('code')->all())->toBe(['color.or']);
 });
+
+it("réinitialise le mot de passe d'un joueur à « password »", function () {
+    [$bob] = makeUsers(1);
+    $guest = User::create(['firstname' => 'Invité', 'lastname' => '', 'email' => 'g3@guest.local', 'password' => 'x', 'is_guest' => true]);
+
+    as_($bob);
+    $this->postJson("/api/admin/players/{$bob->id}/reset-password")->assertForbidden();
+
+    as_(admin());
+    $this->postJson("/api/admin/players/{$bob->id}/reset-password")->assertNoContent();
+    expect(\Illuminate\Support\Facades\Hash::check('password', $bob->fresh()->password))->toBeTrue();
+    $this->postJson("/api/admin/players/{$guest->id}/reset-password")->assertNotFound();
+});

@@ -40,6 +40,18 @@ async function toggleAdmin(p: AdminPlayer) {
   toast.success(next ? 'Accès admin donné' : 'Accès admin retiré')
 }
 
+/* mot de passe oublié : remis à « password » */
+const resetting = ref(false)
+async function resetPassword(p: AdminPlayer) {
+  if (!confirm(`Remettre le mot de passe de ${fullName(p.player)} à « password » ?
+Il pourra se reconnecter avec, puis le changer dans son compte.`)) return
+  resetting.value = true
+  const res = await adminApi.resetPassword(p.player.id)
+  resetting.value = false
+  if (!res.success) return toast.error(res.message || 'Impossible')
+  toast.success(`Mot de passe de ${p.player.firstname} : « password »`)
+}
+
 /* succès : aperçu des blasons (l'admin voit aussi les secrets) */
 const selected = ref<Achievement | null>(null)
 const shields = computed<Achievement[]>(() => (data.value?.achievements ?? []).map((a) => ({
@@ -84,6 +96,7 @@ async function toggleAchievement() {
           {{ data.player.email }}<template v-if="data.player.createdAt"> · inscrit le {{ dateFmt.format(new Date(data.player.createdAt)) }}</template>
         </p>
       </div>
+      <button type="button" :class="ui.btnGhost" :disabled="resetting" @click="resetPassword(data)">Réinitialiser le mot de passe</button>
       <button
         type="button" :class="data.player.isAdmin ? ui.btnDanger : ui.btnGhost"
         :disabled="savingAdmin || (isMe && data.player.isAdmin)" :title="isMe && data.player.isAdmin ? 'Tu ne peux pas te retirer ton propre accès' : undefined"
