@@ -5,7 +5,6 @@
  */
 import { CanvasTexture, RepeatWrapping, SRGBColorSpace, type Texture } from 'three'
 import { fbm, seeded, valueNoise } from './math'
-import wolfUrl from '@/asset/portrait_loup.webp'
 import broccoliUrl from '@/asset/nature_morte_brocoli.webp'
 import ferretUrl from '@/asset/portrait_furet.webp'
 import boxerUrl from '@/asset/portrait_boxer_cheval.webp'
@@ -243,7 +242,6 @@ const PAINTING_H = 480
 type Painting = { url: string; w: number; bg: string }
 /** un tableau par texture (accrochés séparément, avec du mur entre eux) */
 const PAINTINGS = {
-  wolf: [{ url: wolfUrl, w: 360, bg: '#2e2418' }],
   ferret: [{ url: ferretUrl, w: 360, bg: '#26301c' }],
   stillLife: [{ url: broccoliUrl, w: 640, bg: '#2a2116' }],
   boxer: [{ url: boxerUrl, w: 360, bg: '#3a3426' }],
@@ -253,7 +251,6 @@ const PAINTINGS = {
 const widthOf = (list: Painting[]) => list.reduce((sum, p) => sum + p.w, 0)
 /** largeur / hauteur de chaque tableau (pour les maillages de la pièce) */
 export const PAINTINGS_ASPECT = {
-  wolf: widthOf(PAINTINGS.wolf) / PAINTING_H,
   ferret: widthOf(PAINTINGS.ferret) / PAINTING_H,
   stillLife: widthOf(PAINTINGS.stillLife) / PAINTING_H,
   boxer: widthOf(PAINTINGS.boxer) / PAINTING_H,
@@ -349,7 +346,6 @@ export function sceneTextures(quality: Quality = 'standard') {
     ceiling: canvasTexture(256, 256, drawCeiling, true),
     night: canvasTexture(s * 2, s, drawNight),
     books: canvasTexture(64, 256, drawBooks),
-    wolf: paintingsTexture(PAINTINGS.wolf),
     ferret: paintingsTexture(PAINTINGS.ferret),
     stillLife: paintingsTexture(PAINTINGS.stillLife),
     boxer: paintingsTexture(PAINTINGS.boxer),
@@ -362,7 +358,7 @@ export function sceneTextures(quality: Quality = 'standard') {
 }
 export type SceneTextures = {
   wood: Texture; darkWood: Texture; felt: Texture; parquet: Texture; wallpaper: Texture; rug: Texture
-  ceiling: Texture; night: Texture; books: Texture; wolf: Texture; ferret: Texture; stillLife: Texture; boxer: Texture; cat: Texture; map: Texture
+  ceiling: Texture; night: Texture; books: Texture; ferret: Texture; stillLife: Texture; boxer: Texture; cat: Texture; map: Texture
 }
 
 /** Texte centré (inscriptions sur le tapis, plaques…). */

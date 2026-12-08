@@ -211,7 +211,8 @@ export function buildRoom(quality: Quality = 'standard') {
   if (!low) {
     const CAT_H = 1.6
     const cat = new Mesh(new PlaneGeometry(CAT_H * PAINTINGS_ASPECT.cat, CAT_H), new MeshStandardMaterial({ map: tex.cat, roughness: .7 }))
-    cat.position.set(2.5, y0 + 1.9, ROOM.back + .02)
+    // centré sur le pan de mur libre : entre le bord du rideau (win.w / 2 + .3 + demi-largeur .31) et le coin
+    cat.position.set((win.w / 2 + .3 + .31 + ROOM.x) / 2, y0 + 1.9, ROOM.back + .02)
     g.add(cat)
   }
 
@@ -280,16 +281,12 @@ export function buildRoom(quality: Quality = 'standard') {
     stillLife.rotation.y = Math.PI / 2
     stillLife.position.set(-ROOM.x + .02, y0 + 1.9, 0)
     g.add(stillLife)
-    // tableaux du mur de droite : furet (côté fenêtre) puis loup, hauteur .9 m, 20 cm de mur entre eux
-    const GAP = .2, PH = .9
-    const wolfW = PH * PAINTINGS_ASPECT.wolf, ferretW = PH * PAINTINGS_ASPECT.ferret
-    const start = -(wolfW + GAP + ferretW) / 2 // ensemble centré sur l'axe de la table
-    for (const [map, w, z] of [[tex.ferret, ferretW, start + ferretW / 2], [tex.wolf, wolfW, start + ferretW + GAP + wolfW / 2]] as const) {
-      const painting = new Mesh(new PlaneGeometry(w, PH), new MeshStandardMaterial({ map, roughness: .7 }))
-      painting.rotation.y = -Math.PI / 2
-      painting.position.set(ROOM.x - .02, y0 + 1.85, z)
-      g.add(painting)
-    }
+    // mur de droite : un seul tableau, le furet en grand, centré sur l'axe de la table (un tableau par mur)
+    const FERRET_H = 1.4
+    const ferret = new Mesh(new PlaneGeometry(FERRET_H * PAINTINGS_ASPECT.ferret, FERRET_H), new MeshStandardMaterial({ map: tex.ferret, roughness: .7 }))
+    ferret.rotation.y = -Math.PI / 2
+    ferret.position.set(ROOM.x - .02, y0 + 1.8, 0)
+    g.add(ferret)
     // horloge
     const clockTex = canvasTexture(256, 256, (ctx, w) => {
       ctx.fillStyle = '#efe6cf'; ctx.beginPath(); ctx.arc(w / 2, w / 2, w / 2, 0, Math.PI * 2); ctx.fill()
@@ -303,9 +300,9 @@ export function buildRoom(quality: Quality = 'standard') {
     })
     const clock = new Mesh(new CircleGeometry(.2, 40), new MeshStandardMaterial({ map: clockTex, roughness: .6 }))
     clock.rotation.y = -Math.PI / 2
-    clock.position.set(ROOM.x - .05, y0 + 2.6, 0) // au-dessus de l'espace entre les deux tableaux
+    clock.position.set(ROOM.x - .05, y0 + 2.78, 0) // au-dessus du furet
     g.add(clock)
-    metal.add(new TorusGeometry(.2, .02, 10, 40).rotateY(Math.PI / 2), '#a07a3c', [ROOM.x - .05, y0 + 2.6, 0])
+    metal.add(new TorusGeometry(.2, .02, 10, 40).rotateY(Math.PI / 2), '#a07a3c', [ROOM.x - .05, y0 + 2.78, 0])
     // globe sur pied
     const globeTex = tex.map.clone(); globeTex.needsUpdate = true
     const globe = new Mesh(new SphereGeometry(.22, 32, 20), new MeshStandardMaterial({ map: globeTex, color: '#9fb0a0', roughness: .5 }))
