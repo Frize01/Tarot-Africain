@@ -112,7 +112,8 @@ let drag: { x: number; y: number; yaw: number; pitch: number; moved: boolean } |
 /* ------------------------------------------------------------------ */
 function seatAngle(i: number) {
   const n = props.game.players.length
-  return ((i - props.game.me + n) % n) / n * Math.PI * 2
+  // signe − : le joueur suivant est à MA GAUCHE → on joue dans le sens des aiguilles d'une montre
+  return -((i - props.game.me + n) % n) / n * Math.PI * 2
 }
 
 function init() {

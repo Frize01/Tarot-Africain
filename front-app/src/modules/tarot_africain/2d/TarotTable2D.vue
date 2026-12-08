@@ -34,7 +34,8 @@ function card(id: CardId): CardView {
 /* ---------------- Sièges : même angle que la scène 3D ---------------- */
 function seatAngle(i: number) {
   const n = props.game.players.length
-  return ((i - props.game.me + n) % n) / n * Math.PI * 2
+  // signe − : le joueur suivant est à MA GAUCHE → on joue dans le sens des aiguilles d'une montre
+  return -((i - props.game.me + n) % n) / n * Math.PI * 2
 }
 /** Position (en % de la zone de table) : angle 0 = joueur local, en bas ; l'angle croît vers la droite. */
 function seatPos(i: number, rx: number, ry: number) {

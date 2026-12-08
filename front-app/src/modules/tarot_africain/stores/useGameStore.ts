@@ -288,6 +288,13 @@ export const useGameStore = defineStore('game', {
         }
       })
 
+      // L'hôte a abandonné : le joueur à sa gauche devient hôte (pause, reprise…)
+      channel.listen('HostChanged', (data: { hostId: string }) => {
+        this.players.forEach((p: any) => { p.isHost = sameId(p.id, data.hostId) })
+        const lobby = useLobbyStore()
+        lobby.isHost = sameId(data.hostId, lobby.myId)
+      })
+
       // Minuteur du tour : l'IA prend le relais à l'échéance.
       // On ancre la deadline sur l'horloge CLIENT via la durée restante côté serveur.
       channel.listen('TurnStarted', (data: any) => {
