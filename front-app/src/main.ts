@@ -30,3 +30,11 @@ app.mount('#app')
 
 // verify session on app start to avoid showing expired session errors on first request
 verifySession(true)
+
+// Utilisateur à jour sans recharger la page (pièces créditées par l'admin, rôle admin…) :
+// on redemande /api/user à chaque changement de page et au retour sur l'onglet.
+// verifySession ne refait l'appel que si le dernier date de plus de 30 s.
+router.afterEach(() => { verifySession() })
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') verifySession()
+})
