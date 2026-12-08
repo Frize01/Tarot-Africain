@@ -2,6 +2,7 @@
 
 namespace App\Game\Support;
 
+use App\Gold\PlayGold;
 use App\Rewards\RewardEvaluator;
 use App\Models\{GameResult, Room};
 use DateTimeInterface;
@@ -13,7 +14,8 @@ use Illuminate\Support\Facades\{DB, Log};
  *  - le résultat de chaque joueur (game_results : historique, « Mon compte ») ;
  *  - le bilan de la partie (game_summaries : écran de fin) ;
  *  - les compteurs de chaque joueur (player_stats : stats, classements, succès) ;
- *  - les succès et titres obtenus.
+ *  - les succès et titres obtenus ;
+ *  - les pièces d'or gagnées au temps de jeu (App\Gold\PlayGold).
  */
 class GameResults
 {
@@ -21,6 +23,7 @@ class GameResults
         private readonly GameSummaries $summaries,
         private readonly PlayerStats $stats,
         private readonly RewardEvaluator $rewards,
+        private readonly PlayGold $gold,
     ) {}
 
     /**
@@ -65,6 +68,12 @@ class GameResults
                 $this->rewards->evaluateGame($roomId, $now);
             } catch (\Throwable $e) {
                 Log::error('Succès non évalués', ['room' => $roomId, 'error' => $e->getMessage()]);
+            }
+            // pièces d'or au temps de jeu : même principe, la fin de partie passe avant
+            try {
+                $this->gold->award($roomId);
+            } catch (\Throwable $e) {
+                Log::error('Pièces non créditées', ['room' => $roomId, 'error' => $e->getMessage()]);
             }
         }
     }

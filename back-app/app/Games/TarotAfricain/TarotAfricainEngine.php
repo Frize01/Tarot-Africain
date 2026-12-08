@@ -4,7 +4,7 @@ namespace App\Games\TarotAfricain;
 
 use App\Game\Contracts\GameEngine;
 use App\Game\Events\{GameOver, GamePaused, PlayerAbandoned, PlayerPresenceChanged};
-use App\Game\Support\{GameLock, GameResults, GameStateStore, Presence, RoomPlayers, TurnTimer};
+use App\Game\Support\{GameLock, GameResults, GameStateStore, PlayTime, Presence, RoomPlayers, TurnTimer};
 use App\Games\TarotAfricain\Events\{
     AllPlayersAnnounced, BlindRevealed, CardPlayed, CardsDealt, DealerSet,
     PlayerAnnounced, RoundScored, TrickResolved
@@ -40,6 +40,7 @@ class TarotAfricainEngine implements GameEngine
         private readonly GameResults $results,
         private readonly TarotDeck $deck,
         private readonly TarotBot $bot,
+        private readonly PlayTime $playTime,
     ) {}
 
     // =========================================================================
@@ -163,6 +164,9 @@ class TarotAfricainEngine implements GameEngine
                 $alive    = $this->alivePlayers($players, $state['lives']);
 
                 $this->log($roomId, $playerId, 'turn_timeout', ['phase' => $state['phase']]);
+                // chronomètre de jeu : 2 tours d'affilée joués par l'IA = il n'est plus là
+                $this->playTime->autoTurn($roomId, $playerId, isset($state['turnStartsAt'])
+                    ? \Illuminate\Support\Carbon::createFromTimestampMs($state['turnStartsAt']) : null);
 
                 if ($state['phase'] === 'announcing') {
                     $isLast    = (count($alive) - count($state['announcements'])) === 1;
@@ -296,6 +300,10 @@ class TarotAfricainEngine implements GameEngine
 
         $this->store->persist($roomId, $state);
         $this->log($roomId, $players[$dealerIndex]['id'], 'dealer_set', ['dealerIndex' => $dealerIndex]);
+
+        // chronomètre de jeu des joueurs présents (base des pièces d'or)
+        $away = array_merge($this->presence->awayIds($roomId), $this->presence->autoplayIds($roomId));
+        $this->playTime->startGame($roomId, array_diff(array_column($players, 'id'), $away));
 
         broadcast(new DealerSet($roomId, $dealerIndex, 1, $nextPlayerIndex, array_column($players, 'id')));
 
@@ -481,7 +489,10 @@ class TarotAfricainEngine implements GameEngine
 
     public function announce(string $roomId, string $playerId, int $count): bool
     {
-        return $this->lock->run($roomId, fn() => $this->doAnnounce($roomId, $playerId, $count));
+        $ok = $this->lock->run($roomId, fn() => $this->doAnnounce($roomId, $playerId, $count));
+        $this->playTime->humanAction($roomId, $playerId); // il joue lui-même : il est bien là
+
+        return $ok;
     }
 
     private function doAnnounce(string $roomId, string $playerId, int $count): bool
@@ -547,6 +558,7 @@ class TarotAfricainEngine implements GameEngine
     public function playCard(string $roomId, string $playerId, int $cardId, ?int $excuseValue): void
     {
         $this->lock->run($roomId, fn() => $this->doPlayCard($roomId, $playerId, $cardId, $excuseValue));
+        $this->playTime->humanAction($roomId, $playerId);
     }
 
     private function doPlayCard(string $roomId, string $playerId, int $cardId, ?int $excuseValue): void
@@ -647,7 +659,7 @@ class TarotAfricainEngine implements GameEngine
     private function scoreRound(string $roomId, array $state, array $players): void
     {
         $played  = []; // joueurs encore en vie au début de la manche (historique)
-        $results = collect($players)->map(function ($p) use (&$state, &$played) {
+        $results = collect($players)->map(function ($p) use (&$state, &$played, $roomId) {
             $announced  = $state['announcements'][$p['id']] ?? 0;
             $won        = $state['tricksWon'][$p['id']] ?? 0;
             $before     = $state['lives'][$p['id']] ?? 0;
@@ -670,6 +682,7 @@ class TarotAfricainEngine implements GameEngine
             }
             // manche d'élimination et écart à l'annonce : départagent les éliminés au classement final
             if ($before > 0 && $remaining === 0) {
+                $this->playTime->close($roomId, $p['id']); // éliminé : son chronomètre s'arrête
                 $state['eliminatedRound'][$p['id']] = $state['round'];
                 $state['eliminationMiss'][$p['id']] = !empty($state['abandoned'][$p['id']])
                     ? self::ABANDON_MISS
@@ -792,6 +805,7 @@ class TarotAfricainEngine implements GameEngine
             $state   = $this->store->get($roomId);
 
             RoomPlayers::markAbandoned($roomId, $playerId);
+            $this->playTime->close($roomId, $playerId); // il garde le temps déjà joué
             $this->presence->setAway($roomId, $playerId, true);
             $this->presence->setAutoplay($roomId, $playerId, true); // l'IA joue ses tours sans attendre
             $this->log($roomId, $playerId, 'abandoned', ['phase' => $state['phase']]);
@@ -886,6 +900,7 @@ class TarotAfricainEngine implements GameEngine
 
             $state['paused'] = ['at' => $now, 'remainingMs' => $remaining];
             $this->store->persist($roomId, $state);
+            $this->playTime->stopAll($roomId);
             $this->log($roomId, 'system', 'paused', ['phase' => $state['phase'], 'remainingMs' => $remaining]);
 
             broadcast(new GamePaused($roomId, true, $now));
@@ -904,6 +919,8 @@ class TarotAfricainEngine implements GameEngine
             unset($state['paused']);
             $this->store->persist($roomId, $state);
             $this->log($roomId, 'system', 'resumed', ['pausedMs' => $pausedMs]);
+
+            $this->playTime->resumeAll($roomId, array_merge($this->presence->awayIds($roomId), $this->presence->autoplayIds($roomId)));
 
             broadcast(new GamePaused($roomId, false));
 

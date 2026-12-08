@@ -29,6 +29,7 @@ class RoomController extends Controller
         private readonly Presence $presence,
         private readonly Votes $votes,
         private readonly GameSummaries $summaries,
+        private readonly \App\Game\Support\PlayTime $playTime,
     ) {}
 
 
@@ -294,6 +295,9 @@ class RoomController extends Controller
         $set  = $this->presence->setAway($room->id, $userId, $away);
 
         broadcast(new PlayerPresenceChanged((string) $room->id, $userId, $away));
+
+        // chronomètre de jeu (pièces d'or) : arrêté pendant l'absence, reprend au retour
+        $away ? $this->playTime->stop((string) $room->id, $userId) : $this->playTime->resumePlayer((string) $room->id, $userId);
 
         if ($away) {
             $this->games->forRoomId($room->id)?->onPlayerAway((string) $room->id, $userId);
