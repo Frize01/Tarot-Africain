@@ -5,7 +5,7 @@
 use App\Games\TarotAfricain\Http\TarotAfricainController;
 use Illuminate\Support\Facades\Route;
 
-Route::middleware('room.game:tarot_africain')->group(function () {
+Route::middleware(['room.game:tarot_africain', 'throttle:game-actions'])->group(function () {
     Route::prefix('/rooms/{room}/tarot-africain')->group(function () {
         Route::post('/deal', [TarotAfricainController::class, 'deal']);
         Route::post('/announce', [TarotAfricainController::class, 'announce']);

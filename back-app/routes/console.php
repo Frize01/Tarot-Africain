@@ -56,7 +56,8 @@ Schedule::command('guests:prune')->daily();
  | Si Reverb ne répond pas, on ne supprime RIEN (on ne sait pas qui est connecté).
  |  - salon d'attente : joueurs détachés puis room supprimée (comme quand l'hôte ferme) ;
  |  - partie en cours : suppression douce (SoftDeletes) → l'historique reste en base
- |    et l'IA s'arrête (les jobs ne trouvent plus la room).
+ |    et l'IA s'arrête (les jobs ne trouvent plus la room). Les pièces d'or du temps déjà
+ |    joué sont créditées avant (la partie ne passera jamais par la fin de partie).
  |  - partie en pause (rooms.paused_at) : gardée vide pendant config('game.pause_max_days') jours,
  |    puis supprimée comme une partie en cours.
  */
@@ -121,6 +122,13 @@ Artisan::command('rooms:prune-empty {--grace=120} {--dry-run}', function () {
 
             if ($room->status !== RoomStatus::Starting) {
                 $room->players()->detach();
+            } else {
+                // partie jamais terminée : le temps joué rapporte quand même (une erreur ne bloque pas le ménage)
+                try {
+                    app(\App\Gold\PlayGold::class)->award($room->id);
+                } catch (\Throwable $e) {
+                    Log::error('rooms:prune-empty : pièces non créditées', ['room' => $room->id, 'error' => $e->getMessage()]);
+                }
             }
             $room->delete();
             Cache::forget($key);

@@ -6,8 +6,10 @@ use App\Game\GameRegistry;
 use App\Game\Support\{GameLock, GameResults, GameStateStore, Presence, TurnTimer, Votes};
 use App\Rewards\RewardCatalog;
 use App\Models\User;
+use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
-use Illuminate\Support\Facades\{Event, Gate, Log};
+use Illuminate\Support\Facades\{Event, Gate, Log, RateLimiter};
 use Laravel\Reverb\Events\ConnectionPruned;
 use Illuminate\Support\ServiceProvider;
 
@@ -40,6 +42,11 @@ class AppServiceProvider extends ServiceProvider
 
         // Administration (/admin, routes /api/admin/* : middleware can:admin)
         Gate::define('admin', fn (User $user) => $user->is_admin);
+
+        // Limites d'appels par joueur (anti-script) : très au-dessus d'un vrai rythme de jeu
+        // (quelques coups par minute), mais un programme qui martèle le serveur reçoit des 429.
+        RateLimiter::for('game-actions', fn (Request $request) => Limit::perMinute(120)->by($request->user()?->id ?: $request->ip()));
+        RateLimiter::for('presence', fn (Request $request) => Limit::perMinute(60)->by($request->user()?->id ?: $request->ip()));
 
         // Reverb : une connexion websocket qui ne répond plus aux pings est coupée (« pruned »).
         // Reverb le journalise en info, filtré en prod (LOG_LEVEL=warning) : on le remonte en warning

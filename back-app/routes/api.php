@@ -44,18 +44,18 @@ Route::middleware('auth:sanctum')->group(function () {
 
     // Présence (tous les jeux) : away / retour
     Route::get('/rooms/{room}/presence', [RoomController::class, 'getPresence']);
-    Route::post('/rooms/{room}/presence', [RoomController::class, 'setPresence']);
+    Route::post('/rooms/{room}/presence', [RoomController::class, 'setPresence'])->middleware('throttle:presence');
 
     // Partie en cours (tous les jeux) : reprise après refresh, initialisation par l'host
     Route::get('/rooms/{room:code}/state', [RoomController::class, 'state']);
     Route::post('/rooms/{room}/game/init', [RoomController::class, 'initGame']);
     // Abandon définitif et votes des joueurs (arrêter la partie, passer un absent en IA)
-    Route::post('/rooms/{room}/abandon', [RoomController::class, 'abandon']);
-    Route::post('/rooms/{room}/votes', [RoomController::class, 'startVote']);
-    Route::post('/rooms/{room}/votes/current', [RoomController::class, 'castVote']);
+    Route::post('/rooms/{room}/abandon', [RoomController::class, 'abandon'])->middleware('throttle:game-actions');
+    Route::post('/rooms/{room}/votes', [RoomController::class, 'startVote'])->middleware('throttle:game-actions');
+    Route::post('/rooms/{room}/votes/current', [RoomController::class, 'castVote'])->middleware('throttle:game-actions');
     // Pause / reprise par l'hôte, et parties en cours du joueur (fiche du jeu)
-    Route::post('/rooms/{room}/pause', [RoomController::class, 'pause']);
-    Route::post('/rooms/{room}/resume', [RoomController::class, 'resume']);
+    Route::post('/rooms/{room}/pause', [RoomController::class, 'pause'])->middleware('throttle:game-actions');
+    Route::post('/rooms/{room}/resume', [RoomController::class, 'resume'])->middleware('throttle:game-actions');
     Route::get('/me/games/{game:slug}/running', [RoomController::class, 'myRunningGames']);
     // Bilan de fin de partie (tous les jeux)
     // DEV UNIQUEMENT : partie « moi + bots » pour tester la table (cf. Dev\BotGameController)

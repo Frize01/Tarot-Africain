@@ -229,3 +229,45 @@ it('applique le plafond du jour aux pièces de fin de partie, bonus en plus', fu
     expect($out[(string) $users[0]->id])->toBe(['minutes' => 40, 'coins' => 10, 'bonus' => true])
         ->and($users[0]->fresh()->gold)->toBe(110 + 10 + GoldWallet::DAILY_BONUS);
 });
+
+it('crédite le temps joué avant de supprimer une partie abandonnée par tous', function () {
+    $users = makeUsers(3);
+    $room  = playRoom($users);
+    dealAll($room, $users);
+
+    $this->travel(10)->minutes();
+    foreach ($users as $u) {                          // tout le monde s'en va
+        as_($u);
+        $this->postJson("/api/rooms/{$room->id}/presence", ['away' => true])->assertOk();
+    }
+
+    config(['broadcasting.default' => 'reverb']);
+    Illuminate\Support\Facades\Broadcast::shouldReceive('connection->getPusher->get')->andReturn(['channels' => []]);
+    $this->travel(3)->minutes();
+    $this->artisan('rooms:prune-empty')->assertSuccessful();
+    $this->travel(3)->minutes();
+    $this->artisan('rooms:prune-empty')->assertSuccessful();
+
+    expect(Room::find($room->id))->toBeNull();
+    foreach ($users as $u) {
+        expect($u->fresh()->gold)->toBe(10 + GoldWallet::DAILY_BONUS);
+    }
+});
+
+it('limite les appels de jeu et de présence par joueur', function () {
+    $users = makeUsers(3);
+    $room  = playRoom($users);
+
+    as_($users[1]);
+    for ($i = 0; $i < 60; $i++) {
+        $this->postJson("/api/rooms/{$room->id}/presence", ['away' => $i % 2 === 0])->assertOk();
+    }
+    $this->postJson("/api/rooms/{$room->id}/presence", ['away' => true])->assertStatus(429);
+
+    // un autre joueur n'est pas concerné, et la limite repart la minute suivante
+    as_($users[2]);
+    $this->postJson("/api/rooms/{$room->id}/presence", ['away' => true])->assertOk();
+    $this->travel(61)->seconds();
+    as_($users[1]);
+    $this->postJson("/api/rooms/{$room->id}/presence", ['away' => false])->assertOk();
+});
