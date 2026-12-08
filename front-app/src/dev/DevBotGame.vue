@@ -3,6 +3,7 @@
  * DEV UNIQUEMENT (route /dev/partie) : ouvre une vraie partie « moi + bots » et y entre.
  * Les bots sont joués par l'IA du serveur. Sans session, une session invitée est créée.
  *   ?bots=3   nombre de bots (1 à 4 ; il faut au moins 3 joueurs au total)
+ *   ?place=1  mon siège (0 = premier, par défaut) : voir la pièce depuis une autre place
  *   ?vue=2d   force la vue 2D (sinon : préférence enregistrée)
  */
 import { onMounted, ref } from 'vue'
@@ -28,7 +29,8 @@ onMounted(async () => {
     loginUser(guest.data.user)
   }
   const bots = Math.min(4, Math.max(2, Number(route.query.bots ?? 3)))
-  const res = await apiHandler('post', '/api/dev/bot-game', { bots })
+  const place = Math.min(bots, Math.max(0, Number(route.query.place ?? 0) || 0))
+  const res = await apiHandler('post', '/api/dev/bot-game', { bots, place })
   if (!res.success) { error.value = res.message; return }
   router.replace(getGameModule(res.data.game)!.playPath(res.data.code))
 })

@@ -8,6 +8,7 @@ import { fbm, seeded, valueNoise } from './math'
 import wolfUrl from '@/asset/portrait_loup.webp'
 import broccoliUrl from '@/asset/nature_morte_brocoli.webp'
 import ferretUrl from '@/asset/portrait_furet.webp'
+import boxerUrl from '@/asset/portrait_boxer_cheval.webp'
 
 export type Quality = 'low' | 'standard'
 
@@ -244,6 +245,7 @@ const PAINTINGS = {
   wolf: [{ url: wolfUrl, w: 360, bg: '#2e2418' }],
   ferret: [{ url: ferretUrl, w: 360, bg: '#26301c' }],
   stillLife: [{ url: broccoliUrl, w: 640, bg: '#2a2116' }],
+  boxer: [{ url: boxerUrl, w: 360, bg: '#3a3426' }],
 } satisfies Record<string, Painting[]>
 
 const widthOf = (list: Painting[]) => list.reduce((sum, p) => sum + p.w, 0)
@@ -252,6 +254,7 @@ export const PAINTINGS_ASPECT = {
   wolf: widthOf(PAINTINGS.wolf) / PAINTING_H,
   ferret: widthOf(PAINTINGS.ferret) / PAINTING_H,
   stillLife: widthOf(PAINTINGS.stillLife) / PAINTING_H,
+  boxer: widthOf(PAINTINGS.boxer) / PAINTING_H,
 }
 
 function paintingsTexture(list: Painting[]) {
@@ -346,6 +349,7 @@ export function sceneTextures(quality: Quality = 'standard') {
     wolf: paintingsTexture(PAINTINGS.wolf),
     ferret: paintingsTexture(PAINTINGS.ferret),
     stillLife: paintingsTexture(PAINTINGS.stillLife),
+    boxer: paintingsTexture(PAINTINGS.boxer),
     map: canvasTexture(512, 340, drawMap),
   }
   shared = t
@@ -354,7 +358,7 @@ export function sceneTextures(quality: Quality = 'standard') {
 }
 export type SceneTextures = {
   wood: Texture; darkWood: Texture; felt: Texture; parquet: Texture; wallpaper: Texture; rug: Texture
-  ceiling: Texture; night: Texture; books: Texture; wolf: Texture; ferret: Texture; stillLife: Texture; map: Texture
+  ceiling: Texture; night: Texture; books: Texture; wolf: Texture; ferret: Texture; stillLife: Texture; boxer: Texture; map: Texture
 }
 
 /** Texte centré (inscriptions sur le tapis, plaques…). */

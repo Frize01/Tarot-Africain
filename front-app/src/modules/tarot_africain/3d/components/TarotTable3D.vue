@@ -110,6 +110,17 @@ let hovered: CardObject | null = null
 let drag: { x: number; y: number; yaw: number; pitch: number; moved: boolean } | null = null
 
 /* ------------------------------------------------------------------ */
+/**
+ * Places réelles : chaque joueur se voit toujours de face (caméra fixe, autres joueurs placés
+ * par rapport à lui, cf. seatAngle), et c'est la PIÈCE qui tourne autour de la table selon son
+ * siège. Le décor (fenêtre, tableaux…) est donc au même endroit par rapport aux joueurs pour
+ * tout le monde : le siège 0 a la fenêtre en face, les autres l'ont de côté ou dans le dos.
+ */
+function roomTurn() {
+  const n = props.game.players.length
+  return n ? props.game.me / n * Math.PI * 2 : 0
+}
+
 function seatAngle(i: number) {
   const n = props.game.players.length
   // signe − : le joueur suivant est à MA GAUCHE → on joue dans le sens des aiguilles d'une montre
@@ -141,10 +152,13 @@ function init() {
   scene.add(new THREE.HemisphereLight(L.hemisphere.sky, L.hemisphere.ground, L.hemisphere.intensity * .35))
   const key = new THREE.DirectionalLight(L.key.color, L.key.intensity * .35)
   key.position.set(...L.key.position)
-  scene.add(key)
   const fill = new THREE.DirectionalLight(L.fill.color, L.fill.intensity * .4)
   fill.position.set(...L.fill.position)
-  scene.add(fill)
+  // tournent avec la pièce (cf. roomTurn) : la lumière bleutée vient toujours de la fenêtre
+  const roomLights = new THREE.Group()
+  roomLights.add(key, fill)
+  roomLights.rotation.y = roomTurn()
+  scene.add(roomLights)
   // Lampe au-dessus de la table : flaque de lumière chaude sur le tapis
   const pool = new THREE.SpotLight('#ffcf8f', 9, 6, .62, .55, 1.4)
   pool.position.set(0, 2.05, .2)
@@ -155,12 +169,14 @@ function init() {
   scene.add(pool, pool.target)
 
   const { group: roomGroup } = buildRoom(quality === 'low' ? 'low' : 'standard')
+  roomGroup.rotation.y = roomTurn()
   scene.add(roomGroup, buildTable())
 
   props.game.players.forEach((p, i) => {
     const a = seatAngle(i)
     const sx = Math.sin(a), sz = Math.cos(a)
-    const chair = new THREE.Vector3(sx * 2.64, FLOOR_Y, sz * 2.0)
+    // table ronde : toutes les chaises à la même distance du centre
+    const chair = new THREE.Vector3(sx * 2.0, FLOOR_Y, sz * 2.0)
     // look choisi par le joueur dans le miroir, sinon un personnage attribué selon le siège
     const look = p.look ? sanitizeLook(p.look) : avatarForSeat(i)
     const group = new THREE.Group()
@@ -296,13 +312,13 @@ function syncCards(dt: number, t: number) {
     if (loc.t === 'trick') {
       const lift = id === winning ? .03 : 0
       // Pli resserré vers le centre : les cartes posées forment un tas compact, lisible même en portrait
-      tmpV.set(Math.sin(a) * .46, .012 + loc.k * .003 + lift, Math.cos(a) * .34)
+      tmpV.set(Math.sin(a) * .38, .012 + loc.k * .003 + lift, Math.cos(a) * .38)
       tmpE.set(0, jitter(id, .5), 0)
       setGlow(c, id === winning, '#8fe0a0')
     } else {
       const trickIdx = Math.floor(loc.j / Math.max(1, alive))
       const side = a + .38
-      tmpV.set(Math.sin(side) * 1.52, .012 + loc.j * .0085, Math.cos(side) * 1.02)
+      tmpV.set(Math.sin(side) * 1.05, .012 + loc.j * .0085, Math.cos(side) * 1.05)
       tmpE.set(0, a + (trickIdx % 2) * .5 + jitter(id, .12), Math.PI)
       setGlow(c, false)
     }
