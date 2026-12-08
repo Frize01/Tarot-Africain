@@ -1,16 +1,22 @@
 <script setup lang="ts">
 /**
  * Miroir de la crypte (page d'accueil) : cadre en pierre, vitre sombre et brumeuse.
- * Avant le clic, aucune 3D n'est chargée : la vitre montre seulement de la brume, un reflet
- * et la silhouette floue d'un personnage. Le clic émet `open` (chargement du personnage 3D).
+ * Avant le clic, aucune 3D n'est chargée : la vitre montre de la brume, un reflet et la silhouette
+ * floue d'un personnage — aux couleurs du look du joueur si `look` est fourni (MirrorGhost, en SVG),
+ * sinon une ombre. Le clic émet `open` (chargement du personnage 3D) ; la silhouette reste le temps
+ * que le personnage apparaisse.
  * Le contenu de la vitre (slot) est découpé à sa forme exacte par un masque (crypt_mirror_glass).
  * Une fois ouvert, le miroir n'est plus un bouton (le personnage se manipule au doigt / à la souris) ;
  * la brume reste jusqu'à ce que le personnage soit chargé (`loaded`). Sa largeur est celle du parent.
  */
 import frame from '@/asset/crypt_mirror.webp'
 import glass from '@/asset/crypt_mirror_glass.webp'
+import MirrorGhost from '@/components/MirrorGhost.vue'
+import type { AvatarLook } from '@/core/three/characters'
 
 defineProps<{
+  /** look du joueur : sa silhouette se devine dans la vitre avant le chargement de la 3D */
+  look?: AvatarLook
   /** le personnage est affiché (ou en cours de chargement) : plus d'invitation à cliquer */
   active?: boolean
   /** le personnage 3D est affiché : la brume se dissipe */
@@ -31,7 +37,10 @@ defineEmits<{ open: [] }>()
     <!-- la vitre, découpée à la forme intérieure du cadre -->
     <div class="mirror-glass absolute inset-0" :style="{ '--glass-mask': `url(${glass})` }" aria-hidden="true">
       <slot />
-      <div v-if="!active" class="ghost absolute inset-0" />
+      <Transition name="mist">
+        <MirrorGhost v-if="look && !loaded" :look="look" class="ghost-look pointer-events-none absolute inset-0 h-full w-full" />
+        <div v-else-if="!look && !active" class="ghost absolute inset-0" />
+      </Transition>
       <Transition name="mist">
         <div v-if="!loaded" class="pointer-events-none absolute inset-0">
           <div class="fog fog-a absolute inset-0" />
@@ -84,6 +93,10 @@ defineEmits<{ open: [] }>()
   filter: blur(6px);
   opacity: .8;
 }
+
+/* le reflet du joueur, deviné à travers la buée */
+.ghost-look { filter: blur(5px) saturate(.7) brightness(.75); opacity: .6; transition: opacity .4s, filter .4s; }
+.mirror:not(.is-active):hover .ghost-look { filter: blur(3.5px) saturate(.8) brightness(.85); opacity: .75; }
 
 /* deux nappes de brume qui dérivent lentement en sens contraire */
 .fog {

@@ -79,7 +79,7 @@ onBeforeUnmount(() => { document.documentElement.style.overflow = '' })
     <!-- le miroir sur toute la hauteur disponible, flèches de part et d'autre -->
     <div class="relative flex min-h-0 flex-1 items-center justify-center px-2 py-2">
       <div class="mirror-box h-full">
-        <CryptMirror active :loaded="ready">
+        <CryptMirror active :loaded="ready" :look="draft">
           <!-- caméra plus reculée que sur grand écran : le miroir occupe tout l'écran -->
           <MirrorBust :look="draft" :focus="slot.focus" :distance="1.45" @ready="ready = true" />
         </CryptMirror>
