@@ -34,6 +34,8 @@ class User extends Authenticatable
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'is_guest' => 'boolean',
+            // IA ajoutée dans un lobby (cf. App\Game\Support\Bots)
+            'is_bot' => 'boolean',
             'is_admin' => 'boolean',
             // apparence du personnage 3D (App\Cosmetics\AvatarLook), null = jamais personnalisée
             'look' => 'array',

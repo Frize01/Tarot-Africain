@@ -5,6 +5,8 @@ namespace App\Games\TarotAfricain;
 /**
  * IA à règles du Tarot Africain : décide à la place d'un joueur absent (minuteur expiré).
  * Classe pure (aucun accès cache/DB) → réutilisable pour de futurs bots et testable seule.
+ * withMistakes() : variante qui se trompe de temps en temps (IA ajoutée dans un lobby), pour
+ * rester battable ; hasard via mt_rand (mt_srand dans les tests).
  *
  * Une carte = ['id' => int, 'value' => int|null, ...] ; value null = l'Excuse (0 ou 22 au choix).
  * Un pli   = [['playerId' => string, 'card' => carte, 'excuseValue' => 0|22|null], ...]
@@ -12,6 +14,24 @@ namespace App\Games\TarotAfricain;
 class TarotBot
 {
     private const MAX_VALUE = 21;
+
+    /** part des décisions prises « de travers » (0 : toujours la meilleure décision de l'IA) */
+    private float $mistakeRate = 0.0;
+
+    /** Copie de l'IA qui se trompe dans $rate des décisions (annonce décalée de 1, carte moins bonne). */
+    public function withMistakes(float $rate): static
+    {
+        $bot = clone $this;
+        $bot->mistakeRate = max(0.0, min(1.0, $rate));
+
+        return $bot;
+    }
+
+    /** Cette décision-ci est-elle une erreur ? */
+    private function slips(): bool
+    {
+        return $this->mistakeRate > 0 && mt_rand() / mt_getrandmax() < $this->mistakeRate;
+    }
 
     // =========================================================================
     // Annonce
@@ -28,6 +48,9 @@ class TarotBot
         $expected = collect($hand)->sum(fn($card) => $this->winChance($card, $opponents));
 
         $count = (int) round($expected);
+        if ($this->slips()) {
+            $count += mt_rand(0, 1) ? 1 : -1; // s'estime un pli de trop ou de moins
+        }
         $count = max(0, min($cardsPerPlayer, $count));
 
         if ($forbidden !== null && $count === $forbidden) {
@@ -66,6 +89,9 @@ class TarotBot
         // notre Excuse jouée à 22 bat tout (sauf une Excuse adverse… impossible, il n'y en a qu'une)
         $beats   = count(array_filter($pool, fn($v) => $v === null || $v > $best));
         $count   = count($pool) > 0 && $beats / count($pool) > 0.5 ? 1 : 0;
+        if ($this->slips()) {
+            $count = 1 - $count; // mauvais pari
+        }
 
         if ($forbidden !== null && $count === $forbidden) {
             $count = 1 - $count;
@@ -126,6 +152,11 @@ class TarotBot
             // sinon on gagne forcément : autant sacrifier la plus forte
             $pick = $options->filter(fn($o) => $o['value'] < $best)->sortByDesc('value')->first()
                 ?? $options->sortByDesc('value')->first();
+        }
+
+        // erreur : une autre carte de la main, au hasard (l'Excuse garde la valeur qui sert l'objectif)
+        if ($options->count() > 1 && $this->slips()) {
+            $pick = $options->reject(fn ($o) => $o['card']['id'] === $pick['card']['id'])->random();
         }
 
         return [

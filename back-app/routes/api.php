@@ -41,6 +41,9 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/rooms/{room:code}/join', [RoomController::class, 'join']);
     Route::post('/rooms/{room}/start', [RoomController::class, 'start']);
     Route::put('/rooms/{room}/settings', [RoomController::class, 'updateSettings']);
+    // IA ajoutées / retirées par l'hôte dans le lobby
+    Route::post('/rooms/{room}/bots', [RoomController::class, 'addBot'])->middleware('throttle:game-actions');
+    Route::delete('/rooms/{room}/bots/{bot}', [RoomController::class, 'removeBot'])->middleware('throttle:game-actions');
 
     // Présence (tous les jeux) : away / retour
     Route::get('/rooms/{room}/presence', [RoomController::class, 'getPresence']);

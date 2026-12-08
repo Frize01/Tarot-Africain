@@ -31,13 +31,13 @@ class TurnTimer
     {
         $now      = now()->getTimestampMs();
         $startsAt = $now + $delaySeconds * 1000;
-        $seconds  = match (true) {
-            $playerId === null                               => config('game.turn_seconds', 20),
-            $this->presence->isAutoplay($roomId, $playerId)  => config('game.autoplay_turn_seconds', 1),
-            $this->presence->isAway($roomId, $playerId)      => config('game.away_turn_seconds', 5),
-            default                                          => config('game.turn_seconds', 20),
+        $durationMs = match (true) {
+            $playerId === null                               => config('game.turn_seconds', 20) * 1000,
+            $this->presence->isAutoplay($roomId, $playerId)  => $this->aiThinkMs(),
+            $this->presence->isAway($roomId, $playerId)      => config('game.away_turn_seconds', 5) * 1000,
+            default                                          => config('game.turn_seconds', 20) * 1000,
         };
-        $deadline = $startsAt + ($maxMs === null ? $seconds * 1000 : min($seconds * 1000, $maxMs));
+        $deadline = $startsAt + ($maxMs === null ? $durationMs : min($durationMs, $maxMs));
 
         $state['turnSeq']      = ($state['turnSeq'] ?? 0) + 1;
         $state['turnStartsAt'] = $startsAt;
@@ -51,6 +51,14 @@ class TurnTimer
             ->delay(now()->addMilliseconds($deadline - $now + 1000));
 
         return $state;
+    }
+
+    /** Temps de réflexion d'une IA pour ce tour (ms), au hasard entre les bornes de config('game.ai_think_seconds'). */
+    private function aiThinkMs(): int
+    {
+        [$min, $max] = config('game.ai_think_seconds', [2, 7]);
+
+        return random_int((int) ($min * 1000), (int) ($max * 1000));
     }
 
     /**

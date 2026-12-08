@@ -6,6 +6,12 @@ import { gamePath } from '@/core/games/registry'
 
 const toast = useToast()
 
+/** IA assise dans le salon (ajoutée par l'hôte) : jamais connectée, donc absente du canal de présence. */
+export interface LobbyBot {
+  id: number
+  firstname: string
+}
+
 /** Réglage de partie déclaré par le jeu (back-app config('<slug>.settings')) : entier borné. */
 export interface SettingRule {
   label: string
@@ -26,6 +32,8 @@ export const useLobbyStore = defineStore('lobby', {
     roomId: '',
     roomCode: '',
     players: [] as any[],
+    // IA du salon, tenues par le serveur (LobbyBotsChanged) : comptent dans les places
+    bots: [] as LobbyBot[],
     myId: null as number | string | null,
     isHost: false,
     isPublic: false,
@@ -100,14 +108,23 @@ export const useLobbyStore = defineStore('lobby', {
           this.settings = { ...data.settings }
         })
 
+        .listen('.LobbyBotsChanged', (data: { bots: LobbyBot[] }) => {
+          this.setBots(data.bots)
+        })
+
         .listen('.GameStarted', () => {
           this.status = 'starting'
           toast.warning("La partie commence, préparez-vous !")
         })
     },
 
+    setBots(bots: LobbyBot[]) {
+      this.bots = bots.map(b => ({ id: b.id, firstname: b.firstname }))
+      this.checkStatus()
+    },
+
     checkStatus() {
-      if (this.players.length >= this.minPlayers) {
+      if (this.players.length + this.bots.length >= this.minPlayers) {
         this.status = 'ready'
       } else {
         this.status = 'waiting'
@@ -122,6 +139,8 @@ export const useLobbyStore = defineStore('lobby', {
       this.settings = { ...(roomData.settings ?? {}) }
       this.settingsSchema = roomData.settingsSchema ?? {}
       this.isInLobby = true
+      this.bots = (roomData.players ?? []).filter((p: any) => p.is_bot)
+        .map((p: any) => ({ id: p.id, firstname: p.firstname }))
 
       const me = roomData.players?.find((p: any) => p.id === currentUserId)
       this.isHost = me?.pivot?.is_host || false

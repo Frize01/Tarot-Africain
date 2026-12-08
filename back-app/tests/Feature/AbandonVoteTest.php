@@ -85,7 +85,8 @@ it("laisse l'IA finir la manche d'un joueur qui abandonne en cours de manche, pu
         $cur = (string) orderedPlayers($room)[$s['currentPlayerIndex']]->id;
 
         if ($cur === $quitter) {
-            expect($s['turnDeadline'] - $s['turnStartsAt'])->toBe(config('game.autoplay_turn_seconds') * 1000);
+            [$min, $max] = config('game.ai_think_seconds');
+            expect($s['turnDeadline'] - $s['turnStartsAt'])->toBeGreaterThanOrEqual($min * 1000)->toBeLessThanOrEqual($max * 1000);
             expireTurn($room);
             continue;
         }

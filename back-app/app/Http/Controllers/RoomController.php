@@ -9,7 +9,9 @@ use App\Game\GameRegistry;
 use App\Game\Events\GameStarted;
 use App\Game\Events\PlayerPresenceChanged;
 use App\Game\Events\RoomSettingsUpdated;
-use App\Game\Support\{GameSummaries, Presence, RoomPlayers, Votes};
+use App\Game\Events\LobbyBotsChanged;
+use App\Game\Support\{Bots, GameSummaries, Presence, RoomPlayers, Votes};
+use App\Models\User;
 use App\Models\GameLog;
 use App\Models\GameResult;
 use Illuminate\Http\Request;
@@ -30,6 +32,7 @@ class RoomController extends Controller
         private readonly Votes $votes,
         private readonly GameSummaries $summaries,
         private readonly \App\Game\Support\PlayTime $playTime,
+        private readonly Bots $bots,
     ) {}
 
 
@@ -130,6 +133,11 @@ class RoomController extends Controller
             return response()->json($this->lobbyPayload($room));
         }
 
+        $room->loadMissing('game');
+        if ($room->players()->count() >= $room->game->max_players) {
+            return response()->json(['message' => 'Le salon est complet.'], 409);
+        }
+
         $this->leaveOtherLobbies($user->id);
 
         $room->players()->attach($user->id, [
@@ -171,6 +179,39 @@ class RoomController extends Controller
         return response()->json(['settings' => $settings]);
     }
 
+    /** (hôte, dans le lobby) Assied une IA à une place libre ; tout le salon la voit arriver. */
+    public function addBot(Request $request, Room $room)
+    {
+        $this->assertHostInLobby($request, $room);
+        $room->loadMissing('game');
+        abort_if($room->players()->count() >= $room->game->max_players, 409, 'Le salon est complet.');
+
+        $this->bots->addTo($room);
+        $bots = $this->bots->in($room);
+        broadcast(new LobbyBotsChanged($room->id, $bots));
+
+        return response()->json(['bots' => $bots], 201);
+    }
+
+    /** (hôte, dans le lobby) Retire une IA du salon. */
+    public function removeBot(Request $request, Room $room, User $bot)
+    {
+        $this->assertHostInLobby($request, $room);
+        abort_unless($bot->is_bot && $room->players()->where('user_id', $bot->id)->exists(), 404, "Cette IA n'est pas dans le salon.");
+
+        $this->bots->removeFrom($room, $bot);
+        $bots = $this->bots->in($room);
+        broadcast(new LobbyBotsChanged($room->id, $bots));
+
+        return response()->json(['bots' => $bots]);
+    }
+
+    private function assertHostInLobby(Request $request, Room $room): void
+    {
+        abort_unless($room->isHost($request->user()->id), 403, "Seul l'hôte peut ajouter ou retirer une IA.");
+        abort_unless($room->status === RoomStatus::Waiting, 409, 'La partie est déjà lancée.');
+    }
+
     public function start(Request $request, Room $room) {
         if (!$room->isHost($request->user()->id)) {
             return response()->json(['message' => 'Seul le host peut lancer la partie.'], 403);
@@ -184,6 +225,8 @@ class RoomController extends Controller
         }
 
         $room->update(['status' => 'starting']);
+        // les IA du salon jouent leurs tours dès le premier (absentes + passées en IA)
+        $this->bots->seat($room);
 
         broadcast(new GameStarted($room->id));
 
