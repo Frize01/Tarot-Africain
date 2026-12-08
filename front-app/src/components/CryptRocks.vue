@@ -6,6 +6,7 @@
  */
 import { ref, onMounted, onBeforeUnmount } from 'vue'
 import { reducedMotion } from '@/core/settings/usePlayerSettings'
+import { useNearViewport } from '@/composables/useNearViewport'
 import rocks from '@/asset/crypt_rocks.webp'
 import rocksLarge from '@/asset/crypt_rocks_large.webp'
 import rocksRim from '@/asset/crypt_rocks_rim.webp'
@@ -13,6 +14,8 @@ import rocksRim from '@/asset/crypt_rocks_rim.webp'
 const zone = ref<HTMLElement | null>(null)
 const art = ref<HTMLElement | null>(null)
 const offset = ref(0) // décalage vertical des rochers, en px
+/** masques (ombre, reflet) téléchargés seulement à l'approche des rochers */
+const near = useNearViewport(zone)
 
 /*
  * Tout est proportionnel à la hauteur des rochers (et non à celle de l'écran), pour que la
@@ -79,9 +82,9 @@ onBeforeUnmount(() => {
           alt="" loading="lazy" decoding="async" class="block w-full"
         />
         <!-- ombre sur le haut des rochers, découpée à leur forme (masque = l'image elle-même) -->
-        <div class="rocks-shade absolute inset-0" :style="{ '--rocks-mask': `url(${rocksLarge})` }" />
+        <div v-if="near" class="rocks-shade absolute inset-0" :style="{ '--rocks-mask': `url(${rocksLarge})` }" />
         <!-- reflet orangé des torches le long du bord qui touche le cachot (masque = contour précalculé) -->
-        <div class="rocks-rim absolute inset-0" :style="{ '--rim-mask': `url(${rocksRim})` }" />
+        <div v-if="near" class="rocks-rim absolute inset-0" :style="{ '--rim-mask': `url(${rocksRim})` }" />
       </div>
       <!-- ombre entre les rochers et la crypte (hauteur via padding en %, proportionnelle aux rochers) -->
       <div class="rocks-cast w-full" :style="{ paddingTop: castHeight, marginTop: castOverlap }" />

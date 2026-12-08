@@ -12,6 +12,13 @@ export default defineConfig({
     VitePWA({
       registerType: 'autoUpdate',
       includeAssets: ['favicon.ico', 'apple-touch-icon.png'],
+      // Mise en cache dès la 1re visite (en parallèle du chargement de la page) : l'essentiel seulement.
+      // Les icônes de l'appli sont lues à l'installation ; la 3D (three.js, chunk « avatar », ~150 Ko
+      // compressé) seulement si le joueur ouvre le miroir ou une partie, puis gardée par le cache HTTP.
+      includeManifestIcons: false,
+      workbox: {
+        globIgnores: ['**/avatar-*.js'],
+      },
       manifest: {
         name: 'Cartes sur Table',
         short_name: 'Cartes sur Table',
