@@ -75,14 +75,20 @@ onBeforeUnmount(() => { document.documentElement.style.overflow = '' })
       <button type="button" class="arrow right-2" :aria-label="`${slot.label} suivant`" @click="step(1)"><VIcon name="chevron-right" /></button>
     </div>
 
-    <!-- valeur affichée pour l'élément choisi -->
-    <div class="flex flex-col items-center gap-1 px-4" aria-live="polite">
-      <span class="text-xs font-bold uppercase tracking-[.14em] text-gold-300">{{ slot.label }}</span>
-      <span class="flex items-center gap-2 text-lg font-semibold text-parchment-50">
-        <span v-if="current?.color" class="dot" :style="{ background: current.color }" />
-        {{ current?.label ?? 'Personnalisé' }}
-        <span class="cst-muted text-sm font-normal">{{ index + 1 > 0 ? `${index + 1} / ${slot.options.length}` : '' }}</span>
-      </span>
+    <!-- valeur affichée pour l'élément choisi ; à gauche, le tirage au hasard (à l'écart de la
+         barre des éléments pour ne pas être pris pour « la suite ») -->
+    <div class="value-row grid items-center px-3">
+      <button type="button" class="dice" aria-label="Personnage au hasard" title="Personnage au hasard" @click="setAll(randomLook())">
+        <VIcon name="dice" />
+      </button>
+      <div class="flex flex-col items-center gap-1" aria-live="polite">
+        <span class="text-xs font-bold uppercase tracking-[.14em] text-gold-300">{{ slot.label }}</span>
+        <span class="flex items-center gap-2 text-lg font-semibold text-parchment-50">
+          <span v-if="current?.color" class="dot" :style="{ background: current.color }" />
+          {{ current?.label ?? 'Personnalisé' }}
+          <span class="cst-muted text-sm font-normal">{{ index + 1 > 0 ? `${index + 1} / ${slot.options.length}` : '' }}</span>
+        </span>
+      </div>
     </div>
 
     <!-- choix de l'élément à modifier -->
@@ -91,7 +97,6 @@ onBeforeUnmount(() => { document.documentElement.style.overflow = '' })
         v-for="s in slots" :key="s.id" type="button" class="chip shrink-0" :class="{ on: s.id === slot.id }"
         :aria-pressed="s.id === slot.id" @click="slotId = s.id"
       >{{ s.label }}</button>
-      <button type="button" class="chip shrink-0" @click="setAll(randomLook())">Au hasard</button>
     </nav>
 
     <!-- fermeture avec des changements non enregistrés -->
@@ -132,6 +137,16 @@ onBeforeUnmount(() => { document.documentElement.style.overflow = '' })
   -webkit-tap-highlight-color: transparent;
 }
 .arrow:active { transform: translateY(-50%) scale(.92); }
+/* colonnes : dé | valeur centrée | vide de même largeur que le dé */
+.value-row { grid-template-columns: 3rem 1fr 3rem; }
+.dice {
+  display: grid; place-items: center; width: 3rem; height: 3rem; border-radius: .75rem;
+  font-size: 1.5rem; color: var(--color-gold-300);
+  background: color-mix(in srgb, var(--color-ink-975) 70%, transparent);
+  border: 1.5px solid color-mix(in srgb, var(--color-gold-300) 55%, transparent);
+  -webkit-tap-highlight-color: transparent;
+}
+.dice:active { transform: scale(.92); }
 .dot { width: 1.1rem; height: 1.1rem; border-radius: 9999px; border: 2px solid color-mix(in srgb, var(--color-white) 35%, transparent); }
 
 .bar { scrollbar-width: none; }
