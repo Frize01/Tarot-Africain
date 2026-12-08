@@ -19,6 +19,8 @@ import NavTile from '@/components/navbar/NavTile.vue'
 import { useSidePanel } from '@/composables/useSidePanel'
 import '@/components/account/theme.css'
 import logoEmblem from '@/asset/logo_emblem.webp'
+import goldCoin from '@/asset/gold_coin.webp'
+import { formatGold } from '@/core/gold'
 
 const { isLoggedIn, isGuest, isAdmin, user } = useAuth()
 const { logout, loggingOut } = useLogout()
@@ -62,12 +64,21 @@ const is = {
       </RouterLink>
 
       <div class="flex min-w-0 flex-col justify-between">
-        <!-- prénom + titre -->
-        <p class="acc-bg name-bar flex h-[30px] min-w-0 items-center gap-1.5 px-2.5 text-[15px] sm:h-[32px] sm:text-base">
+        <!-- prénom + titre à gauche (tronqués s'il le faut), pièces d'or à droite.
+             contain:inline-size : le bandeau prend la largeur des tuiles, son contenu ne l'élargit pas -->
+        <p class="acc-bg name-bar flex h-[30px] min-w-0 items-center gap-1.5 px-2.5 text-[15px] [contain:inline-size] sm:h-[32px] sm:text-base">
           <template v-if="isLoggedIn">
-            <span class="font-display truncate text-parchment-100">{{ user?.firstname }}</span>
-            <span v-if="isGuest" class="shrink-0 rounded bg-night-950/30 px-1.5 text-[10px] font-bold uppercase tracking-wide text-ember-200">Invité</span>
-            <TitleBadge v-else :title="rewards.activeTitle" subtle class="hidden truncate text-[11px] text-ember-200/80 sm:inline" />
+            <span class="flex min-w-0 items-center gap-1.5">
+              <span class="font-display truncate text-parchment-100">{{ user?.firstname }}</span>
+              <span v-if="isGuest" class="shrink-0 rounded bg-night-950/30 px-1.5 text-[10px] font-bold uppercase tracking-wide text-ember-200">Invité</span>
+              <TitleBadge v-else :title="rewards.activeTitle" subtle class="hidden truncate text-[11px] text-ember-200/80 sm:inline" />
+            </span>
+            <!-- pièces d'or ; la pièce, centrée sur la hauteur du bandeau, déborde un peu en haut et en bas -->
+            <span class="ml-auto flex shrink-0 items-center gap-1.5">
+              <img :src="goldCoin" alt="" aria-hidden="true" class="h-[36px] w-[36px] shrink-0 drop-shadow-[0_0_3px_var(--color-black)]" />
+              <!-- pt : la Luckiest Guy est dessinée haut dans sa boîte, on la recentre -->
+              <span class="gold font-luckiest text-parchment-100 shrink-0 pt-[0.12em] text-[13px] leading-none tabular-nums sm:text-sm" :aria-label="`${formatGold(user?.gold)} pièces d'or`">{{ formatGold(user?.gold) }}</span>
+            </span>
           </template>
           <span v-else class="font-display text-parchment-100">Bienvenue</span>
         </p>

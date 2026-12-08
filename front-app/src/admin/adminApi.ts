@@ -83,6 +83,10 @@ export default {
   setAdmin(id: number, isAdmin: boolean) {
     return apiHandler('patch', `/api/admin/players/${id}`, { is_admin: isAdmin })
   },
+  /** pièces d'or : crédit (montant positif) ou retrait (négatif), motif obligatoire ; renvoie le bloc gold */
+  adjustGold(id: number, amount: number, note: string) {
+    return apiHandler('post', `/api/admin/players/${id}/gold`, { amount, note })
+  },
   /** mot de passe remis à « password » */
   resetPassword(id: number) {
     return apiHandler('post', `/api/admin/players/${id}/reset-password`)

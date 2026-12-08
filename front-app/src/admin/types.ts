@@ -110,6 +110,28 @@ export interface AdminUser {
   active?: boolean
 }
 
+/** Pièces d'or d'un joueur : solde, gain au temps de jeu du jour, derniers mouvements */
+export interface AdminPlayerGold {
+  balance: number
+  /** pièces gagnées au temps de jeu aujourd'hui (plafond : dailyCap) */
+  today: number
+  dailyCap: number
+  transactions: {
+    id: number
+    amount: number
+    /** solde juste après */
+    balance: number
+    /** playtime, daily_bonus, admin, purchase… */
+    reason: string
+    note: string | null
+    /** ajustement : admin qui l'a fait */
+    admin: string | null
+    /** partie à l'origine du gain */
+    game: string | null
+    createdAt: string
+  }[]
+}
+
 /** Fiche joueur (GET /api/admin/players/{id}) */
 export interface AdminPlayer {
   player: AdminUser
@@ -124,6 +146,7 @@ export interface AdminPlayer {
   achievements: AdminAchievement[]
   titles: AdminTitle[]
   cosmetics: AdminPlayerCosmetic[]
+  gold: AdminPlayerGold
   recentGames: { game: string; finishedAt: string; rank: number; players: number; won: boolean }[]
 }
 

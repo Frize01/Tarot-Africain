@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
  * Fiche d'un joueur : stats, succès (attribuer / retirer), titres et cosmétiques qui en découlent,
- * dernières parties, rôle admin.
+ * dernières parties, pièces d'or (solde, historique, crédit / retrait), rôle admin.
  */
 import { computed, ref, watch } from 'vue'
 import { useToast } from 'vue-toastification'
@@ -12,6 +12,8 @@ import { type AdminPlayer, fullName } from '../types'
 import { COSMETIC_CATEGORIES, giversText } from '../labels'
 import { dateFmt, ui } from '../ui'
 import VIcon from '@/components/VIcon.vue'
+import goldCoin from '@/asset/gold_coin.webp'
+import { formatGold } from '@/core/gold'
 
 const props = defineProps<{ id: number }>()
 const toast = useToast()
@@ -50,6 +52,30 @@ Il pourra se reconnecter avec, puis le changer dans son compte.`)) return
   resetting.value = false
   if (!res.success) return toast.error(res.message || 'Impossible')
   toast.success(`Mot de passe de ${p.player.firstname} : « password »`)
+}
+
+/* pièces d'or : crédit / retrait à la main, avec un motif */
+const GOLD_REASONS: Record<string, string> = {
+  playtime: 'Temps de jeu', daily_bonus: 'Bonus du jour', admin: 'Ajustement', purchase: 'Achat',
+}
+const goldAmount = ref<number | null>(null)
+const goldNote = ref('')
+const savingGold = ref(false)
+const dateTimeFmt = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
+async function adjustGold(p: AdminPlayer) {
+  const amount = Math.trunc(goldAmount.value ?? 0)
+  const note = goldNote.value.trim()
+  if (!amount || !note) return
+  const what = amount > 0 ? `Créditer ${formatGold(amount)} pièce(s) à` : `Retirer ${formatGold(-amount)} pièce(s) à`
+  if (!confirm(`${what} ${fullName(p.player)} ?\nMotif : ${note}`)) return
+  savingGold.value = true
+  const res = await adminApi.adjustGold(p.player.id, amount, note)
+  savingGold.value = false
+  if (!res.success) return toast.error(res.message || 'Impossible')
+  p.gold = res.data
+  goldAmount.value = null
+  goldNote.value = ''
+  toast.success(`Solde de ${p.player.firstname} : ${formatGold(p.gold.balance)} pièces`)
 }
 
 /* succès : aperçu des blasons (l'admin voit aussi les secrets) */
@@ -114,6 +140,49 @@ async function toggleAchievement() {
         <dt class="text-[10px] font-bold uppercase tracking-wider text-mist-400">{{ s.k }}</dt>
       </div>
     </dl>
+
+    <!-- pièces d'or -->
+    <section :class="ui.card" aria-label="Pièces d'or">
+      <div class="mb-3 flex flex-wrap items-center gap-3">
+        <img :src="goldCoin" alt="" aria-hidden="true" class="size-9" />
+        <div class="min-w-0 flex-1">
+          <h2 :class="ui.label" class="!mb-0">Pièces d'or</h2>
+          <p class="font-luckiest text-2xl leading-none text-gold-200 tabular-nums">{{ formatGold(data.gold.balance) }}</p>
+        </div>
+        <p :class="ui.muted">Temps de jeu aujourd'hui : <span class="tabular-nums text-mist-50">{{ data.gold.today }} / {{ data.gold.dailyCap }}</span></p>
+      </div>
+
+      <!-- crédit / retrait -->
+      <form class="mb-4 flex flex-wrap gap-2" @submit.prevent="adjustGold(data)">
+        <input
+          v-model.number="goldAmount" type="number" step="1" :class="ui.input" class="!w-32"
+          placeholder="+50 ou -20" aria-label="Montant (négatif pour retirer)"
+        />
+        <input v-model="goldNote" :class="ui.input" class="!w-auto min-w-0 flex-1" maxlength="255" placeholder="Motif (obligatoire)" aria-label="Motif" />
+        <button
+          type="submit" :class="(goldAmount ?? 0) < 0 ? ui.btnDanger : ui.btnGold"
+          :disabled="savingGold || !goldAmount || !goldNote.trim()"
+        >{{ (goldAmount ?? 0) < 0 ? 'Retirer' : 'Créditer' }}</button>
+      </form>
+
+      <!-- derniers mouvements -->
+      <p v-if="!data.gold.transactions.length" :class="ui.muted">Aucun mouvement.</p>
+      <ul v-else>
+        <li v-for="t in data.gold.transactions" :key="t.id" class="flex items-center gap-3 border-b border-mist-50/5 py-2 text-sm last:border-0">
+          <span class="w-14 shrink-0 text-right font-bold tabular-nums" :class="t.amount > 0 ? 'text-jade-300' : 'text-ruby-300'">
+            {{ t.amount > 0 ? '+' : '−' }}{{ formatGold(Math.abs(t.amount)) }}
+          </span>
+          <span class="min-w-0 flex-1">
+            <span class="block truncate">{{ GOLD_REASONS[t.reason] ?? t.reason }}<template v-if="t.game"> · {{ t.game }}</template></span>
+            <span v-if="t.note || t.admin" class="block truncate text-[11px] text-mist-400">
+              {{ t.note }}<template v-if="t.admin"> — par {{ t.admin }}</template>
+            </span>
+          </span>
+          <span class="shrink-0 tabular-nums" :class="ui.muted">solde {{ formatGold(t.balance) }}</span>
+          <span class="w-28 shrink-0 text-right" :class="ui.muted">{{ dateTimeFmt.format(new Date(t.createdAt)) }}</span>
+        </li>
+      </ul>
+    </section>
 
     <div class="grid gap-6 lg:grid-cols-2">
       <!-- titres -->

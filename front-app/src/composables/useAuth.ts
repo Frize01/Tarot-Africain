@@ -11,6 +11,8 @@ export type AuthUser = {
   is_admin?: boolean
   /** apparence du personnage 3D (miroir de la crypte), null si jamais enregistrée ; cf. useAvatarLook */
   look?: unknown
+  /** pièces d'or (solde ; le détail des mouvements est côté serveur, gold_transactions) */
+  gold?: number
   created_at?: string
   updated_at?: string
 }
@@ -40,6 +42,12 @@ function setUser(userData: AuthUser) {
 export function clearUser() {
   userState.value = null
   try { localStorage.removeItem('user') } catch { /* ignore */ }
+}
+
+/** Nouveau solde de pièces d'or (fin de partie) : la navbar se met à jour sans attendre la session. */
+export function setGold(balance: number) {
+  if (!userState.value || userState.value.gold === balance) return
+  setUser({ ...userState.value, gold: balance })
 }
 
 /** Lecture hors composant (intercepteur axios…). */

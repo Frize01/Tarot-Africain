@@ -56,7 +56,8 @@ Schedule::command('guests:prune')->daily();
  | Si Reverb ne répond pas, on ne supprime RIEN (on ne sait pas qui est connecté).
  |  - salon d'attente : joueurs détachés puis room supprimée (comme quand l'hôte ferme) ;
  |  - partie en cours : suppression douce (SoftDeletes) → l'historique reste en base
- |    et l'IA s'arrête (les jobs ne trouvent plus la room).
+ |    et l'IA s'arrête (les jobs ne trouvent plus la room). Les pièces d'or du temps déjà
+ |    joué sont créditées avant (la partie ne passera jamais par la fin de partie).
  |  - partie en pause (rooms.paused_at) : gardée vide pendant config('game.pause_max_days') jours,
  |    puis supprimée comme une partie en cours.
  */
@@ -121,6 +122,13 @@ Artisan::command('rooms:prune-empty {--grace=120} {--dry-run}', function () {
 
             if ($room->status !== RoomStatus::Starting) {
                 $room->players()->detach();
+            } else {
+                // partie jamais terminée : le temps joué rapporte quand même (une erreur ne bloque pas le ménage)
+                try {
+                    app(\App\Gold\PlayGold::class)->award($room->id);
+                } catch (\Throwable $e) {
+                    Log::error('rooms:prune-empty : pièces non créditées', ['room' => $room->id, 'error' => $e->getMessage()]);
+                }
             }
             $room->delete();
             Cache::forget($key);
@@ -190,6 +198,26 @@ Artisan::command('achievements:revoke {email} {code}', function (\App\Rewards\Ac
     $removed = $achievements->revoke($user, $achievements->find($this->argument('code')));
     $this->info($removed ? "Succès retiré à {$user->firstname}." : "{$user->firstname} n'avait pas ce succès.");
 })->purpose('Retire un succès à un joueur');
+
+/*
+ | Pièces d'or à la main (tests, dépannage) : montant positif = crédit, négatif = retrait (après --).
+ |   php artisan gold:adjust joueur@mail.fr 50 --note="Compensation bug"
+ |   php artisan gold:adjust joueur@mail.fr -- -20
+ */
+Artisan::command('gold:adjust {email} {amount} {--note=}', function (\App\Gold\GoldWallet $wallet) {
+    $user = User::where('email', $this->argument('email'))->first();
+    if (!$user) {
+        $this->error('Aucun joueur avec cet email.');
+        return 1;
+    }
+    try {
+        $tx = $wallet->adjust($user, (int) $this->argument('amount'), null, $this->option('note'));
+    } catch (\InvalidArgumentException $e) {
+        $this->error($e->getMessage());
+        return 1;
+    }
+    $this->info(sprintf('%s%d pièce(s) pour %s : solde %d.', $tx->amount > 0 ? '+' : '', $tx->amount, $user->firstname, $tx->balance));
+})->purpose("Crédite ou retire des pièces d'or à un joueur");
 
 /*
  | Accès à l'interface d'administration (/admin).

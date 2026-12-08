@@ -234,3 +234,34 @@ it("réinitialise le mot de passe d'un joueur à « password »", function () {
     expect(\Illuminate\Support\Facades\Hash::check('password', $bob->fresh()->password))->toBeTrue();
     $this->postJson("/api/admin/players/{$guest->id}/reset-password")->assertNotFound();
 });
+
+it("crédite et retire des pièces d'or depuis la fiche joueur, avec un motif, jamais sous zéro", function () {
+    $admin  = admin();
+    $player = makeUsers(1)[0];
+    as_($admin);
+
+    $gold = $this->postJson("/api/admin/players/{$player->id}/gold", ['amount' => 50, 'note' => 'Compensation bug'])->assertOk()->json();
+    expect($gold['balance'])->toBe(50)
+        ->and($gold['transactions'][0])->toMatchArray(['amount' => 50, 'balance' => 50, 'reason' => 'admin', 'note' => 'Compensation bug', 'admin' => 'P1 T']);
+
+    $this->postJson("/api/admin/players/{$player->id}/gold", ['amount' => -80, 'note' => 'Erreur'])->assertStatus(422);
+    $this->postJson("/api/admin/players/{$player->id}/gold", ['amount' => 0, 'note' => 'x'])->assertStatus(422);
+    $this->postJson("/api/admin/players/{$player->id}/gold", ['amount' => -20])->assertStatus(422);   // motif obligatoire
+    $this->postJson("/api/admin/players/{$player->id}/gold", ['amount' => -20, 'note' => 'Retrait'])->assertOk();
+
+    $sheet = $this->getJson("/api/admin/players/{$player->id}")->assertOk()->json('gold');
+    expect($sheet['balance'])->toBe(30)
+        ->and($sheet['dailyCap'])->toBe(120)
+        ->and($sheet['today'])->toBe(0)                 // les ajustements ne comptent pas dans le plafond
+        ->and($sheet['transactions'])->toHaveCount(2)
+        ->and($sheet['transactions'][0]['amount'])->toBe(-20);
+
+    // gros montants acceptés, jusqu'au solde maximal
+    $this->postJson("/api/admin/players/{$player->id}/gold", ['amount' => 3_000_000, 'note' => 'Gros crédit'])->assertOk();
+    $this->postJson("/api/admin/players/{$player->id}/gold", ['amount' => \App\Gold\GoldWallet::MAX_BALANCE, 'note' => 'Trop'])
+        ->assertStatus(422)->assertJsonPath('message', fn ($m) => str_contains($m, 'Solde maximal'));
+    expect($player->fresh()->gold)->toBe(3_000_030);
+
+    as_($player);
+    $this->postJson("/api/admin/players/{$player->id}/gold", ['amount' => 1000, 'note' => 'triche'])->assertForbidden();
+});
