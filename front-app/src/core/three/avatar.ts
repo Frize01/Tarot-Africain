@@ -17,7 +17,11 @@ import { lathe, paint, taperedCapsule, type Profile } from './shapes'
 import { fanSlot } from './fan'
 import { FLOOR_Y } from './table'
 import { damp } from './math'
-import type { CardObject } from './cards'
+import { CARD, type CardObject } from './cards'
+
+/** Manche à une carte : carte tenue plus grande, et main abaissée pour ne pas cacher le chiffre. */
+const BLIND_SCALE = 1.6
+const BLIND_HAND_DROP = .07
 
 /* Gabarit (m) */
 const HIP_Y = -.27
@@ -423,13 +427,16 @@ export class Avatar {
     this.fan.visible = n > 0
     this.restRight.visible = n === 0
     const k = damp(9, dt)
+    const s = blind ? BLIND_SCALE : 1
+    // carte agrandie autour de son centre : on la remonte (vers −Z, son haut) pour que la main
+    // reste sur son bord bas au lieu de passer devant le chiffre
+    const shift = (s - 1) * CARD.h / 2
     cards.forEach((card, i) => {
       if (card.parent !== this.fan) this.fan.attach(card)
       const slot = fanSlot(i, n)
       card.position.x += (slot.position[0] - card.position.x) * k
       card.position.y += (slot.position[1] - card.position.y) * k
-      card.position.z += (slot.position[2] - card.position.z) * k
-      const s = blind ? 1.6 : 1
+      card.position.z += (slot.position[2] - shift - card.position.z) * k
       card.scale.x += (s - card.scale.x) * k; card.scale.y += (s - card.scale.y) * k; card.scale.z += (s - card.scale.z) * k
       card.rotation.x += (slot.rotation[0] - card.rotation.x) * k
       card.rotation.y += (slot.rotation[1] - card.rotation.y) * k
@@ -437,7 +444,8 @@ export class Avatar {
     })
     const bob = Math.sin(t * 1.3 + this.phase) * .004
     const lift = active && !blind ? .03 : 0
-    const want = blind ? { x: .2, y: .3, z: -.2, rx: 1.45, ry: -.1 } : { x: .13, y: .1 + lift, z: -.27, rx: 1.2 - (active ? .1 : 0), ry: -.25 }
+    // (main plus basse d'autant que la carte est remontée : la carte reste à côté du visage)
+    const want = blind ? { x: .2, y: .3 - BLIND_HAND_DROP, z: -.2, rx: 1.45, ry: -.1 } : { x: .13, y: .1 + lift, z: -.27, rx: 1.2 - (active ? .1 : 0), ry: -.25 }
     this.fan.position.x += (want.x - this.fan.position.x) * k
     this.fan.position.y += (want.y + bob - this.fan.position.y) * k
     this.fan.position.z += (want.z - this.fan.position.z) * k
