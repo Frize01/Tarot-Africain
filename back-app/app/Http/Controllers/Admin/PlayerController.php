@@ -4,19 +4,24 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Http\Resources\Admin\{AdminAchievementResource, AdminTitleResource, AdminUserResource};
-use App\Models\{Achievement, GameResult, PlayerStat, Title, User};
+use App\Gold\GoldWallet;
+use App\Models\{Achievement, GameResult, GoldTransaction, PlayerStat, Title, User};
 use App\Rewards\RewardCatalog;
 use App\Cosmetics\{Cosmetic as CatalogItem, CosmeticCatalog};
 use Illuminate\Http\Request;
 
 /**
  * Joueurs inscrits (les invités n'apparaissent pas) : recherche, fiche (stats, succès, titres,
- * dernières parties, cosmétiques à débloquer), rôle admin. Seuls les succès s'attribuent
+ * dernières parties, cosmétiques à débloquer, pièces d'or), rôle admin. Seuls les succès s'attribuent
  * (AchievementHolderController) : titres et cosmétiques en découlent.
  */
 class PlayerController extends Controller
 {
-    public function __construct(private readonly RewardCatalog $catalog, private readonly CosmeticCatalog $cosmetics) {}
+    public function __construct(
+        private readonly RewardCatalog $catalog,
+        private readonly CosmeticCatalog $cosmetics,
+        private readonly GoldWallet $wallet,
+    ) {}
 
     /** Recherche par prénom, nom ou email (2 caractères minimum) ; sans recherche : les derniers inscrits. */
     public function index(Request $request)
@@ -69,6 +74,7 @@ class PlayerController extends Controller
             'achievements'  => AdminAchievementResource::collection($achievements->values()),
             'titles'        => AdminTitleResource::collection($titles->values()),
             'cosmetics'     => $this->lockedCosmetics($player),
+            'gold'          => $this->gold($player),
             'recentGames'   => GameResult::with('game:id,name')->where('user_id', $player->id)
                 ->orderByDesc('finished_at')->orderByDesc('id')->limit(10)->get()
                 ->map(fn (GameResult $r) => [
@@ -100,6 +106,53 @@ class PlayerController extends Controller
                 'hex'      => $c->getHex(),
                 'via'      => $records[$c->code]->achievements->filter(fn ($a) => isset($earned[$a->id]))->pluck('label')->values(),
             ])->all();
+    }
+
+    /** Pièces d'or : solde, gain au temps de jeu du jour, derniers mouvements. */
+    private function gold(User $player): array
+    {
+        return [
+            'balance'      => (int) $player->gold,
+            'today'        => $this->wallet->playtimeToday($player),
+            'dailyCap'     => GoldWallet::DAILY_CAP,
+            'transactions' => $player->goldTransactions()->with('admin:id,firstname,lastname', 'room:id,code,game_id', 'room.game:id,name')
+                ->latest('id')->limit(30)->get()
+                ->map(fn (GoldTransaction $t) => [
+                    'id'        => $t->id,
+                    'amount'    => $t->amount,
+                    'balance'   => $t->balance,
+                    'reason'    => $t->reason,
+                    'note'      => $t->note,
+                    'admin'     => $t->admin ? trim("{$t->admin->firstname} {$t->admin->lastname}") : null,
+                    'game'      => $t->room?->game?->name,
+                    'createdAt' => $t->created_at->toIso8601String(),
+                ])->all(),
+        ];
+    }
+
+    /** Crédit (montant positif) ou retrait (négatif) à la main, avec un motif ; jamais sous 0. */
+    public function adjustGold(Request $request, User $player)
+    {
+        abort_if($player->is_guest, 404);
+        $data = $request->validate([
+            // bornes = capacité du solde ; le dépassement réel (solde + montant) est vérifié par GoldWallet
+            'amount' => ['required', 'integer', 'not_in:0', 'between:-' . GoldWallet::MAX_BALANCE . ',' . GoldWallet::MAX_BALANCE],
+            'note'   => 'required|string|max:255',
+        ], [
+            'amount.required' => 'Indique un montant.',
+            'amount.integer'  => 'Le montant doit être un nombre entier.',
+            'amount.not_in'   => 'Le montant ne peut pas être nul.',
+            'amount.between'  => 'Montant trop grand.',
+            'note.required'   => 'Indique le motif.',
+        ]);
+
+        try {
+            $this->wallet->adjust($player, (int) $data['amount'], $request->user(), trim($data['note']));
+        } catch (\InvalidArgumentException $e) {
+            abort(422, $e->getMessage());
+        }
+
+        return response()->json($this->gold($player->fresh()));
     }
 
     /**

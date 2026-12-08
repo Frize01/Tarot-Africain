@@ -27,6 +27,8 @@ class GoldWallet
     /** durée minimale (minutes jouées) d'une partie pour donner droit au bonus du jour */
     public const BONUS_MIN_MINUTES = 5;
     public const TIMEZONE = 'Europe/Paris';
+    /** solde maximal (users.gold et gold_transactions.balance : entiers non signés sur 32 bits) */
+    public const MAX_BALANCE = 4_294_967_295;
 
     /**
      * Gain au temps de jeu pour une partie, borné par ce qui reste du plafond du jour.
@@ -81,6 +83,9 @@ class GoldWallet
         return $this->locked($user, function (User $u) use ($amount, $admin, $note) {
             if ($u->gold + $amount < 0) {
                 throw new InvalidArgumentException("Solde insuffisant : {$u->gold} pièce(s), retrait de " . -$amount . '.');
+            }
+            if ($u->gold + $amount > self::MAX_BALANCE) {
+                throw new InvalidArgumentException('Solde maximal dépassé : ' . number_format(self::MAX_BALANCE, 0, ',', ' ') . ' pièces au plus.');
             }
 
             return $this->write($u, $amount, GoldTransaction::ADMIN, null, $admin, $note);

@@ -87,6 +87,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/players/{player}', [Admin\PlayerController::class, 'show']);
         Route::patch('/players/{player}', [Admin\PlayerController::class, 'update']);
         Route::post('/players/{player}/reset-password', [Admin\PlayerController::class, 'resetPassword']);
+        Route::post('/players/{player}/gold', [Admin\PlayerController::class, 'adjustGold']);
     });
 
     // Actions propres à chaque jeu : un fichier par jeu
