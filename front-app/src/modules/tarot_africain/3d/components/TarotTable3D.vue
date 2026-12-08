@@ -37,7 +37,7 @@ const emit = defineEmits<{ play: [id: string] }>()
 
 /* Bornes du regard du joueur local.
  * yaw volontairement réduit en vue assise : au-delà on verrait notre corps vide derrière. */
-const LOOK = { yaw: 0.62, pitchMin: -32 * Math.PI / 180, pitchMax: 12 * Math.PI / 180 }
+const LOOK = { yaw: 0.8, pitchMin: -32 * Math.PI / 180, pitchMax: 12 * Math.PI / 180 }
 const CENTER_LOOK = { yaw: 0, pitch: -.26 }
 const YAW_SPEED = 1.5
 /* Amplitude de regard vers le bas (depuis le centre) qui abaisse complètement l'éventail */

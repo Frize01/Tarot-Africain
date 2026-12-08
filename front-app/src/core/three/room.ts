@@ -162,12 +162,12 @@ export function buildRoom(quality: Quality = 'standard') {
     g.add(c)
   }
 
-  /* ---- Bibliothèques de part et d'autre de la fenêtre ---- */
+  /* ---- Bibliothèque à gauche de la fenêtre (vu de la place 0) ; à droite, le tableau du chat ---- */
   const shelfMat = new Batch(new MeshStandardMaterial({ map: tex.darkWood, vertexColors: true, roughness: .5 }))
   const bookSlots: { x: number; y: number; z: number; w: number; h: number; d: number; tilt: number; color: string }[] = []
   const rnd = seeded(31)
   const bookColors = ['#5b1d18', '#1f3b2c', '#23324a', '#6b4a1f', '#3c1f2e', '#2a2a24', '#7a5a2a', '#40291a']
-  for (const side of [-1, 1]) {
+  for (const side of [-1]) {
     const cx = side * 2.35, bw = 1.35, bh = 2.35, bd = .36, z = ROOM.back + bd / 2
     const C = '#4a2e1c'
     shelfMat.add(box(bw, bh, .03), '#24160d', [cx, y0 + bh / 2, ROOM.back + .015])
@@ -205,6 +205,14 @@ export function buildRoom(quality: Quality = 'standard') {
     if (books.instanceColor) books.instanceColor.needsUpdate = true
     books.receiveShadow = true
     g.add(books)
+  }
+
+  // tableau du chat dans la savane, à droite de la fenêtre (à côté du rideau), centré sur la fenêtre en hauteur
+  if (!low) {
+    const CAT_H = 1.6
+    const cat = new Mesh(new PlaneGeometry(CAT_H * PAINTINGS_ASPECT.cat, CAT_H), new MeshStandardMaterial({ map: tex.cat, roughness: .7 }))
+    cat.position.set(2.5, y0 + 1.9, ROOM.back + .02)
+    g.add(cat)
   }
 
   /* ---- Lampes : deux lampadaires, une lampe de bureau, appliques ---- */
@@ -272,11 +280,11 @@ export function buildRoom(quality: Quality = 'standard') {
     stillLife.rotation.y = Math.PI / 2
     stillLife.position.set(-ROOM.x + .02, y0 + 1.9, 0)
     g.add(stillLife)
-    // tableaux du mur de droite : loup (côté fenêtre) puis furet, hauteur .9 m, 20 cm de mur entre eux
+    // tableaux du mur de droite : furet (côté fenêtre) puis loup, hauteur .9 m, 20 cm de mur entre eux
     const GAP = .2, PH = .9
     const wolfW = PH * PAINTINGS_ASPECT.wolf, ferretW = PH * PAINTINGS_ASPECT.ferret
     const start = -(wolfW + GAP + ferretW) / 2 // ensemble centré sur l'axe de la table
-    for (const [map, w, z] of [[tex.wolf, wolfW, start + wolfW / 2], [tex.ferret, ferretW, start + wolfW + GAP + ferretW / 2]] as const) {
+    for (const [map, w, z] of [[tex.ferret, ferretW, start + ferretW / 2], [tex.wolf, wolfW, start + ferretW + GAP + wolfW / 2]] as const) {
       const painting = new Mesh(new PlaneGeometry(w, PH), new MeshStandardMaterial({ map, roughness: .7 }))
       painting.rotation.y = -Math.PI / 2
       painting.position.set(ROOM.x - .02, y0 + 1.85, z)
