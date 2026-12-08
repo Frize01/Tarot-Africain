@@ -11,6 +11,8 @@ export type AuthUser = {
   is_admin?: boolean
   /** apparence du personnage 3D (miroir de la crypte), null si jamais enregistrée ; cf. useAvatarLook */
   look?: unknown
+  /** pièces d'or (solde ; le détail des mouvements est côté serveur, gold_transactions) */
+  gold?: number
   created_at?: string
   updated_at?: string
 }

@@ -20,6 +20,9 @@ class User extends Authenticatable
     /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable, HasApiTokens;
 
+    /** valeurs par défaut aussi sur un modèle tout juste créé (inscription, invité : renvoyé tel quel au front) */
+    protected $attributes = ['gold' => 0];
+
     /**
      * Get the attributes that should be cast.
      *
@@ -34,6 +37,8 @@ class User extends Authenticatable
             'is_admin' => 'boolean',
             // apparence du personnage 3D (App\Cosmetics\AvatarLook), null = jamais personnalisée
             'look' => 'array',
+            // pièces d'or (solde ; chaque mouvement est dans gold_transactions)
+            'gold' => 'integer',
         ];
     }
 
@@ -54,6 +59,12 @@ class User extends Authenticatable
         return $this->belongsToMany(Room::class, 'room_player')
                     ->withPivot('position', 'is_ready', 'is_host')
                     ->using(RoomPlayer::class);
+    }
+
+    /** Mouvements de pièces d'or (registre ; le solde est dans users.gold). */
+    public function goldTransactions(): HasMany
+    {
+        return $this->hasMany(GoldTransaction::class);
     }
 
     public function logs(): HasMany
