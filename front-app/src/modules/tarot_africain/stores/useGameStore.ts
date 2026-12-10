@@ -9,6 +9,7 @@ import apiTarot from '../api'
 import roomsApi from '@/core/api/rooms'
 import appApi from '@/api/appApi'
 import { useLobbyStore } from '@/core/lobby/useLobbyStore'
+import { queryClient } from '@/api/queryClient'
 
 // Palette de secours (le backend ne renvoie pas toujours de couleur par joueur)
 export const PLAYER_COLORS = ['#29a8e0', '#f0435f', '#3fb56b', '#f29a2e', '#9b5de5']
@@ -37,6 +38,7 @@ const RESYNC_MIN_GAP_MS = 3_000
 let watchdog: ReturnType<typeof setInterval> | null = null
 let lastResyncAt = 0
 let onVisible: (() => void) | null = null
+let onOnline: (() => void) | null = null
 
 
 export const useGameStore = defineStore('game', {
@@ -390,6 +392,10 @@ export const useGameStore = defineStore('game', {
         if (document.visibilityState === 'visible') this.resync("retour sur l'onglet")
       }
       document.addEventListener('visibilitychange', onVisible)
+
+      // reconnexion réseau : on se recale aussitôt au lieu d'attendre le silence (45 s)
+      onOnline = () => this.resync('reconnexion réseau')
+      window.addEventListener('online', onOnline)
     },
 
     stopWatchdog(): void {
@@ -397,6 +403,8 @@ export const useGameStore = defineStore('game', {
       watchdog = null
       if (onVisible) document.removeEventListener('visibilitychange', onVisible)
       onVisible = null
+      if (onOnline) window.removeEventListener('online', onOnline)
+      onOnline = null
     },
 
     /** (hôte) Met la partie en pause ou la reprend. Renvoie le message d'erreur, null si c'est fait. */
@@ -512,15 +520,32 @@ export const useGameStore = defineStore('game', {
       }
     },
 
-    /** Récupère /state et l'applique (sans toucher aux abonnements). */
+    /**
+     * Récupère /state et l'applique (sans toucher aux abonnements).
+     * Le fetch passe par TanStack Query (couche de données unique de l'app, comme le lobby) :
+     * dédoublonnage des appels concomitants et deux retries rapides sur échec passager — un blip
+     * réseau ne coupe plus la resynchronisation. Le contrat (booléen succès/échec) est inchangé.
+     */
     async fetchState(roomCode: string) {
-      const res = await roomsApi.getState(roomCode)
-      if (!res.success) {
-        console.error('[game] /state a échoué', res.message)
+      try {
+        const data = await queryClient.fetchQuery({
+          queryKey: ['game-state', roomCode],
+          queryFn: async () => {
+            const res = await roomsApi.getState(roomCode)
+            if (!res.success) throw new Error(res.message || '/state a échoué')
+            return res.data
+          },
+          staleTime: 0,
+          gcTime: 0,
+          retry: 2,
+          retryDelay: 500,
+        })
+        this.applyState(data)
+        return true
+      } catch (e) {
+        console.error('[game] /state a échoué', e instanceof Error ? e.message : e)
         return false
       }
-      this.applyState(res.data)
-      return true
     },
 
     /** Repart propre pour une AUTRE room : quitte l'ancien canal et réinitialise l'état. */
