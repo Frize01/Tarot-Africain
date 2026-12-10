@@ -15,6 +15,7 @@ import DungeonSection from '@/components/DungeonSection.vue'
 import VSkeleton from '@/components/VSkeleton.vue'
 
 import { useLobbyStore } from './useLobbyStore'
+import { useAvailableRooms } from './useAvailableRooms'
 import { useGuestIdentity } from '@/composables/useGuestIdentity'
 import { useToast } from 'vue-toastification'
 
@@ -29,9 +30,10 @@ import { lobbyPath } from '@/core/games/registry'
 import type { GameInfo, LeaderboardRow } from '@/types/game'
 
 const game = ref<GameInfo | null>(null)
-const rooms = ref([])
 const gameLoading = ref(true)
-const roomsLoading = ref(true)
+// Salons publics : rafraîchis en continu (cf. useAvailableRooms) — un nouveau salon apparaît
+// sans que le joueur ait à recharger. `refreshRooms` sert aussi au bouton « rafraîchir » manuel.
+const { rooms, loading: roomsLoading, refetch: refreshRooms } = useAvailableRooms(props.slug)
 
 // présentation du jeu
 const getGameDetails = async () => {
@@ -50,19 +52,6 @@ const leaderboard = ref<LeaderboardRow[]>([])
 const getLeaderboard = async () => {
   const response = await roomsApi.getLeaderboard(props.slug)
   if (response.success) leaderboard.value = response.data
-}
-
-// liste les rooms
-const getAvailableRooms = async () => {
-  roomsLoading.value = true
-  try {
-    const response = await roomsApi.getAvailableRooms(props.slug)
-    rooms.value = response.data
-  } catch (error) {
-    console.error('Erreur lors de la récupération des salles disponibles :', error)
-  } finally {
-    roomsLoading.value = false
-  }
 }
 
 // creer room (verrou : un clic répété créerait plusieurs rooms)
@@ -132,7 +121,6 @@ async function handleJoinPublicRoom(code: string) {
 
 onMounted(() => {
   getGameDetails()
-  getAvailableRooms()
   getLeaderboard()
 })
 
@@ -195,7 +183,7 @@ onMounted(() => {
         @create="handleCreateRoom"
         @joinCode="handleJoinRoomWithCode"
         @joinRoom="handleJoinPublicRoom"
-        @refresh="getAvailableRooms"
+        @refresh="refreshRooms"
       />
     </div>
   </DungeonSection>
