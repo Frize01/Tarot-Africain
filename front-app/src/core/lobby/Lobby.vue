@@ -6,6 +6,7 @@
 import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { useLobbyStore } from './useLobbyStore'
+import { useRoomLocation } from './useRoomLocation'
 import roomsApi from '@/core/api/rooms'
 import { gamePath, getGameModule, lobbyPath } from '@/core/games/registry'
 import type { GameInfo } from '@/types/game'
@@ -135,78 +136,41 @@ async function removeBot(id: number) {
 }
 
 let navigated = false
+
+/* ───────── Routage piloté par le serveur (source de vérité) ─────────
+   On ne déduit plus la transition lobby→table d'un event WebSocket, qui peut être manqué
+   (PWA revenue de l'arrière-plan, abonnement présence raté…). useRoomLocation interroge le
+   serveur en continu — battement de 5 s, retour sur l'onglet, reconnexion réseau — et un event
+   (GameStarted, départ de l'hôte) ne fait qu'avancer cette vérification. Ici on applique la réponse.
+   Activé une fois le salon rejoint, coupé dès qu'on navigue ailleurs. */
+const locationEnabled = ref(false)
+const { location: roomLocation } = useRoomLocation(roomCodeUrl, locationEnabled)
+
 const goToGame = () => {
   if (navigated) return
   navigated = true
+  locationEnabled.value = false
   lobbyStore.status = 'starting'
-  stopStartedWatch()
   router.push(getGameModule(props.slug)?.playPath(roomCodeUrl) ?? '/')
 }
 
-/* ───────── Filet de secours : la partie a-t-elle été lancée ? ─────────
-   Normalement l'event GameStarted arrive par Reverb. On n'interroge l'API que si la WebSocket
-   est coupée (event perdu possible) : toutes les 10 s, jamais 2 appels en même temps, en pause
-   quand l'onglet est caché. Une vérification immédiate est faite à la reconnexion de la
-   WebSocket et au retour sur l'onglet (un event a pu être manqué entre-temps). */
-const FALLBACK_POLL_MS = 10_000
-let startedPoll: ReturnType<typeof setInterval> | undefined
-let checking = false
-let watching = false
-
-// connexion Pusher sous-jacente à Echo (état : 'connected', 'connecting', 'unavailable'…)
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-const wsConnection = () => (echo.connector as any)?.pusher?.connection
-const wsConnected = () => wsConnection()?.state === 'connected'
-
-async function checkStarted() {
-  if (checking || navigated) return
-  checking = true
-  try {
-    const res = await roomsApi.getState(roomCodeUrl)
-    const status = res.success ? res.data?.room?.status : undefined
-    if (status && status !== 'waiting') goToGame()
-  } catch {
-    // réseau coupé : on réessaiera au prochain passage
-  } finally {
-    checking = false
-  }
+// Le salon n'existe plus (hôte l'a fermé) ou on n'en fait plus partie : sortie propre.
+function leaveLobbyClosed() {
+  if (navigated) return
+  navigated = true
+  locationEnabled.value = false
+  const slug = lobbyStore.gameSlug || props.slug
+  lobbyStore.$reset()
+  toast.error("Le salon a été fermé.")
+  router.push(gamePath(slug))
 }
 
-function stopPoll() {
-  if (startedPoll) { clearInterval(startedPoll); startedPoll = undefined }
-}
-
-/** Active le polling seulement si la WebSocket est coupée et l'onglet visible. */
-function updatePoll() {
-  if (!watching || navigated || wsConnected() || document.hidden) return stopPoll()
-  if (!startedPoll) startedPoll = setInterval(checkStarted, FALLBACK_POLL_MS)
-}
-
-function onWsStateChange({ previous, current }: { previous: string; current: string }) {
-  // reconnexion : un GameStarted a pu être émis pendant la coupure
-  if (current === 'connected' && previous !== 'connected') checkStarted()
-  updatePoll()
-}
-
-function onVisibilityChange() {
-  if (!document.hidden) checkStarted()
-  updatePoll()
-}
-
-function startStartedWatch() {
-  if (watching) return
-  watching = true
-  wsConnection()?.bind('state_change', onWsStateChange)
-  document.addEventListener('visibilitychange', onVisibilityChange)
-  updatePoll()
-}
-
-function stopStartedWatch() {
-  watching = false
-  stopPoll()
-  wsConnection()?.unbind('state_change', onWsStateChange)
-  document.removeEventListener('visibilitychange', onVisibilityChange)
-}
+watch(roomLocation, (loc) => {
+  if (!loc) return
+  if (loc === 'game' || loc === 'finished') goToGame()
+  else if (loc === 'gone' || loc === 'not_member') leaveLobbyClosed()
+  // 'lobby' : on reste.
+})
 
 const handleStartGame = async () => {
   if (!lobbyStore.roomId || startingGame.value) return
@@ -260,7 +224,8 @@ onMounted(async () => {
       }
 
       lobbyStore.initRoomData(response.data, currentUserId)
-      startStartedWatch()
+      // Salon rejoint : la réconciliation serveur prend le relais pour le routage.
+      locationEnabled.value = true
     } else {
       toast.error("Impossible de rejoindre la salle :", response.message)
       router.push(gamePath(props.slug))
@@ -271,7 +236,7 @@ onMounted(async () => {
 })
 
 onUnmounted(async () => {
-  stopStartedWatch()
+  locationEnabled.value = false
   if (lobbyStore.isHost && lobbyStore.status !== 'starting') {
     try {
       console.log("L'host quitte le lobby, fermeture du salon et kick des joueurs...");

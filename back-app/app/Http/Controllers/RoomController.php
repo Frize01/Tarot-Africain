@@ -273,6 +273,47 @@ class RoomController extends Controller
      | Partie en cours (tous les jeux)
      * --------------------------------------------------------------------- */
 
+    /**
+     * Où ce joueur doit-il être, maintenant, pour cette room ? Source de vérité serveur
+     * du routage lobby↔table : le front interroge cet endpoint (montage, focus, reconnexion,
+     * battement) et s'aligne dessus, au lieu de déduire la transition d'un event WebSocket
+     * qui peut être manqué (PWA en arrière-plan, abonnement présence raté…).
+     *
+     * location :
+     *   - gone       : la room n'existe plus (hôte a fermé le salon)
+     *   - not_member : la room existe mais ce joueur n'en fait plus partie (expulsé)
+     *   - lobby      : salon d'attente (waiting / ready)
+     *   - game       : la partie est lancée ou en cours (starting + suite)
+     *   - finished   : la partie est terminée (écran de bilan)
+     *
+     * Volontairement léger (pas de playerView) : appelé fréquemment. Reçoit le CODE de la room
+     * en texte (pas de route-model-binding) pour répondre 200 même quand la room a disparu.
+     */
+    public function location(Request $request, string $code)
+    {
+        $room = Room::where('code', $code)->first();
+
+        if (!$room) {
+            return response()->json(['location' => 'gone', 'status' => null, 'code' => $code]);
+        }
+
+        $isMember = $room->players()->where('user_id', $request->user()->id)->exists();
+
+        $location = match (true) {
+            !$isMember                               => 'not_member',
+            $room->status === RoomStatus::Finished   => 'finished',
+            $room->status === RoomStatus::Waiting,
+            $room->status === RoomStatus::Ready       => 'lobby',
+            default                                   => 'game',
+        };
+
+        return response()->json([
+            'location' => $location,
+            'status'   => $room->status->value,
+            'code'     => $room->code,
+        ]);
+    }
+
     /** Reprise après refresh : infos du salon + état de la partie vu par ce joueur (moteur du jeu). */
     public function state(Request $request, Room $room)
     {
