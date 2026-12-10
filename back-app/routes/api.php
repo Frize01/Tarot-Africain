@@ -51,6 +51,10 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/rooms/{room}/presence', [RoomController::class, 'getPresence']);
     Route::post('/rooms/{room}/presence', [RoomController::class, 'setPresence'])->middleware('throttle:presence');
 
+    // Réconciliation (tous les jeux) : où ce joueur doit-il être ? (lobby / jeu / salon fermé)
+    // Source de vérité serveur du routage lobby↔table, indépendante des events WebSocket.
+    Route::get('/rooms/{code}/location', [RoomController::class, 'location']);
+
     // Partie en cours (tous les jeux) : reprise après refresh, initialisation par l'host
     Route::get('/rooms/{room:code}/state', [RoomController::class, 'state']);
     Route::post('/rooms/{room}/game/init', [RoomController::class, 'initGame']);

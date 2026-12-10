@@ -65,6 +65,15 @@ export default {
   },
 
   // ---- partie en cours ----
+  /**
+   * Réconciliation : où ce joueur doit-il être pour cette room ?
+   * Renvoie { location: 'gone'|'not_member'|'lobby'|'game'|'finished', status, code }.
+   * Léger et sûr (répond même si la room a disparu) : c'est la source de vérité du routage lobby↔table.
+   */
+  getLocation(roomCode: string) {
+    return apiHandler('get', `/api/rooms/${roomCode}/location`)
+  },
+
   /** état complet de la partie vu par ce joueur (reprise / hydratation) — par CODE de room */
   getState(roomCode: string) {
     return apiHandler('get', `/api/rooms/${roomCode}/state`)

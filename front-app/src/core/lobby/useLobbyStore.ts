@@ -3,6 +3,10 @@ import { echo } from '@/api/echo'
 import { useToast } from 'vue-toastification'
 import router from '@/router'
 import { gamePath } from '@/core/games/registry'
+import { queryClient } from '@/api/queryClient'
+
+/** Avance la réconciliation serveur du routage (cf. useRoomLocation) : routage lobby↔table instantané. */
+const reconcileLocation = () => queryClient.invalidateQueries({ queryKey: ['room-location'] })
 
 const toast = useToast()
 
@@ -86,23 +90,18 @@ export const useLobbyStore = defineStore('lobby', {
 
         .leaving((user: any) => {
           console.log(`${user.firstname} a quitté le salon.`)
+          this.players = this.players.filter(p => p.id !== user.id)
 
-          // L'hôte qui part vers la table au lancement quitte aussi ce canal : ce n'est pas
-          // une fermeture du salon, on ne fait rien (les invités suivent via GameStarted).
-          if (user.isHost && this.status === 'starting') return
-
+          // L'hôte quitte le canal : soit la partie démarre (il file vers la table), soit il a
+          // fermé le salon. On ne devine plus (déduire « salon fermé » du départ présence éjectait
+          // à tort les joueurs qui avaient juste manqué GameStarted) : on déclenche une
+          // réconciliation serveur, qui route chacun au bon endroit — table si la partie est
+          // lancée, sortie seulement si le salon a réellement disparu.
           if (user.isHost) {
-            toast.error("L'hôte a fermé le salon. Vous avez été éjecté.")
-
-            const slug = this.gameSlug
-            echo.leave(`lobby.${this.roomId}`)
-            this.$reset()
-
-            router.push(slug ? gamePath(slug) : '/')
+            reconcileLocation()
             return
           }
 
-          this.players = this.players.filter(p => p.id !== user.id)
           if (kickedIds.delete(user.id)) return this.checkStatus()
           toast.info(`${user.firstname} a quitté le salon.`)
           this.checkStatus()
@@ -135,6 +134,8 @@ export const useLobbyStore = defineStore('lobby', {
         .listen('.GameStarted', () => {
           this.status = 'starting'
           toast.warning("La partie commence, préparez-vous !")
+          // routage instantané ; à défaut, le battement de useRoomLocation prend le relais
+          reconcileLocation()
         })
     },
 
