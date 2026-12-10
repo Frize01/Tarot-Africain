@@ -1,0 +1,71 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+# Annule un run précédent encore en cours sur la même réf (push rapides successifs).
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: Back (Pest)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: back-app
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: pdo_sqlite, bcmath, intl, zip, pcntl, sockets, mbstring
+          coverage: none
+
+      - name: Cache Composer
+        uses: actions/cache@v4
+        with:
+          path: back-app/vendor
+          key: composer-${{ hashFiles('back-app/composer.lock') }}
+          restore-keys: composer-
+
+      - name: Install dependencies
+        run: composer install --no-interaction --prefer-dist --no-progress
+
+      - name: Prepare env
+        run: |
+          printf 'APP_NAME="Tarot Africain"\nAPP_ENV=testing\nAPP_KEY=\nAPP_DEBUG=true\n' > .env
+          php artisan key:generate
+
+      - name: Run tests
+        run: ./vendor/bin/pest
+
+  frontend:
+    name: Front (Vitest + build)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: front-app
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: front-app/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Unit tests
+        run: npm run test
+
+      - name: Build
+        run: npm run build-only

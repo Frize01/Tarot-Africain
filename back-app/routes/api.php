@@ -119,6 +119,9 @@ Route::get('/games/{game:id}', [GameController::class, 'getGameDetails'])->where
 Route::get('/rooms/{game:id}/available-rooms/{room:id?}', [RoomController::class, 'getAvailableRooms']);
 Route::get('/games/{game:slug}', [GameController::class, 'getGameDetails']);
 
+// Télémétrie : erreurs JS du front (public — les invités plantent aussi — mais throttlé et borné)
+Route::post('/client-error', [\App\Http\Controllers\ClientErrorController::class, 'store'])->middleware('throttle:30,1');
+
 // Limites par IP : contre le test de mots de passe en boucle et la création de comptes / invités en masse
 Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:10,1');
 Route::post('/register', [AuthController::class, 'register'])->middleware('throttle:5,1');
