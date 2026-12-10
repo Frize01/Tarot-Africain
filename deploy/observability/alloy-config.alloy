@@ -1,0 +1,30 @@
+// Alloy : découvre les conteneurs Docker, lit leurs logs et les pousse vers Loki.
+// Étiquette chaque ligne avec le nom du conteneur (ex. tarot-backend-prod) pour filtrer dans Grafana.
+
+discovery.docker "all" {
+  host = "unix:///var/run/docker.sock"
+}
+
+discovery.relabel "all" {
+  targets = discovery.docker.all.targets
+
+  // /tarot-backend-prod -> container="tarot-backend-prod"
+  rule {
+    source_labels = ["__meta_docker_container_name"]
+    regex         = "/(.*)"
+    target_label  = "container"
+  }
+}
+
+loki.source.docker "all" {
+  host       = "unix:///var/run/docker.sock"
+  targets    = discovery.relabel.all.output
+  labels     = { job = "docker" }
+  forward_to = [loki.write.default.receiver]
+}
+
+loki.write "default" {
+  endpoint {
+    url = "http://loki:3100/loki/api/v1/push"
+  }
+}

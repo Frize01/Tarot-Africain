@@ -1,0 +1,57 @@
+# Supervision des logs (séparée de l'app) : Grafana + Loki + Alloy.
+#   - Alloy lit les logs de TOUS les conteneurs via le socket Docker et les pousse à Loki.
+#   - Loki stocke (rétention 30 j, stockage fichier).
+#   - Grafana = l'UI (recherche, dashboards, alertes), exposée UNIQUEMENT sur 127.0.0.1
+#     → accès par tunnel SSH, aucune surface publique.
+# Lancer sur le VPS : docker compose -f docker-compose.observability.yml up -d
+name: observability
+
+services:
+  loki:
+    image: grafana/loki:3.3.2
+    container_name: obs-loki
+    restart: unless-stopped
+    command: -config.file=/etc/loki/config.yml
+    volumes:
+      - ./loki-config.yml:/etc/loki/config.yml:ro
+      - loki_data:/loki
+    networks: [obs]
+
+  alloy:
+    image: grafana/alloy:v1.5.1
+    container_name: obs-alloy
+    restart: unless-stopped
+    # root : nécessaire pour lire le socket Docker (lecture des logs de tous les conteneurs)
+    user: root
+    command: run --server.http.listen-addr=0.0.0.0:12345 /etc/alloy/config.alloy
+    volumes:
+      - ./alloy-config.alloy:/etc/alloy/config.alloy:ro
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    networks: [obs]
+    depends_on: [loki]
+
+  grafana:
+    image: grafana/grafana:11.4.0
+    container_name: obs-grafana
+    restart: unless-stopped
+    environment:
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:-admin}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-admin}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+    ports:
+      # 127.0.0.1 uniquement : accessible seulement via tunnel SSH
+      - "127.0.0.1:3000:3000"
+    volumes:
+      - ./grafana-datasources.yml:/etc/grafana/provisioning/datasources/loki.yml:ro
+      - grafana_data:/var/lib/grafana
+    networks: [obs]
+    depends_on: [loki]
+
+networks:
+  obs:
+
+volumes:
+  loki_data:
+  grafana_data:
