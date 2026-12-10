@@ -73,12 +73,15 @@ return [
             'replace_placeholders' => true,
         ],
 
+        // Alertes d'erreurs (Slack ou webhook compatible, ex. Discord via l'URL …/slack).
+        // Activer en prod : LOG_STACK=daily,slack + LOG_SLACK_WEBHOOK_URL=<url>.
+        // Niveau propre (error) pour n'alerter que sur les vraies erreurs, indépendamment de LOG_LEVEL.
         'slack' => [
             'driver' => 'slack',
             'url' => env('LOG_SLACK_WEBHOOK_URL'),
             'username' => env('LOG_SLACK_USERNAME', env('APP_NAME', 'Laravel')),
             'emoji' => env('LOG_SLACK_EMOJI', ':boom:'),
-            'level' => env('LOG_LEVEL', 'critical'),
+            'level' => env('LOG_SLACK_LEVEL', 'error'),
             'replace_placeholders' => true,
         ],
 

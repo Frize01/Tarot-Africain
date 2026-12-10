@@ -17,6 +17,10 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->statefulApi();
 
+        // Télémétrie d'erreurs front : write-only (un log), sans effet sur les données utilisateur.
+        // Dispensé de CSRF pour accepter un POST/beacon simple même sans jeton XSRF (invités, PWA).
+        $middleware->validateCsrfTokens(except: ['api/client-error']);
+
         // ⚠ un seul appel : alias() remplace les alias déclarés avant au lieu de s'y ajouter
         $middleware->alias([
             // Routes d'un jeu : la room doit être une partie de ce jeu (cf. routes/games/*.php)

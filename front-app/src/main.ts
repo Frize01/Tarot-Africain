@@ -7,6 +7,7 @@ import { registerSW } from 'virtual:pwa-register'
 import App from './App.vue'
 import router from './router'
 import { queryClient } from './api/queryClient'
+import { installErrorReporter } from './api/errorReporter'
 import { verifySession } from './api/session'
 
 import Toast, { POSITION, type PluginOptions, useToast } from "vue-toastification"
@@ -23,6 +24,8 @@ const options: PluginOptions = {
 }
 
 const app = createApp(App)
+
+installErrorReporter(app)
 
 app.use(createPinia())
 app.use(router)

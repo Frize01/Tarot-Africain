@@ -1001,7 +1001,13 @@ class TarotAfricainEngine implements GameEngine
                 return; // pas encore l'heure (ex. file « sync » en test)
             }
 
-            $room     = Room::with('players')->findOrFail($roomId);
+            // Room supprimée entre-temps (plus personne de connecté → rooms:prune-empty) alors que
+            // l'état de jeu n'est pas encore nettoyé : le filet auto n'a plus rien à relancer. Sans
+            // ce garde, findOrFail levait une ModelNotFoundException qui faisait échouer le job.
+            $room = Room::with('players')->find($roomId);
+            if (!$room) {
+                return;
+            }
             $players  = RoomPlayers::ordered($room);
             $numAlive = count($this->alivePlayers($players, $state['lives']));
             $config   = config("tarot_africain.config.{$numAlive}");
