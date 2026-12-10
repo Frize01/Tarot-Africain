@@ -14,6 +14,14 @@ discovery.relabel "all" {
     regex         = "/(.*)"
     target_label  = "container"
   }
+
+  // On ne garde que les conteneurs de l'app : pas MySQL (très verbeux, inutile ici) ni la stack
+  // d'observabilité elle-même. Évite d'ingérer des Go de logs sans intérêt.
+  rule {
+    source_labels = ["container"]
+    regex         = "tarot-(backend|queue|reverb|scheduler)-prod"
+    action        = "keep"
+  }
 }
 
 loki.source.docker "all" {
