@@ -44,7 +44,10 @@ class RoomController extends Controller
                 return response()->json(['message' => 'Cette salle n\'appartient pas à ce jeu'], 404);
             }
 
-            return response()->json($room->load(['players', 'game']), 200);
+            $room->load(['players', 'game']);
+            return response()->json(array_merge($room->toArray(), [
+                'players' => $this->publicPlayers($room),
+            ]), 200);
         }
 
         $rooms = $game->rooms()
@@ -55,9 +58,33 @@ class RoomController extends Controller
 
         // réglages en vigueur (ex. nombre de vies) : affichés dans la liste pour choisir son salon
         return response()->json($rooms->map(fn (Room $r) => array_merge($r->toArray(), [
+            'players'        => $this->publicPlayers($r),
             'settings'       => $r->gameSettings(),
             'settingsSchema' => $r->settingsSchema(),
         ])), 200);
+    }
+
+    /**
+     * Joueurs d'une room réduits à leurs champs publics. Ne sérialise JAMAIS un User brut
+     * (qui exposerait email, is_admin, gold, dates…) : à utiliser partout où la liste des joueurs
+     * sort de l'API côté lobby / salons publics. Les titres arrivent par ailleurs (canal présence).
+     */
+    private function publicPlayers(Room $room): array
+    {
+        return $room->players
+            ->sortBy(fn ($u) => $u->pivot->position)
+            ->values()
+            ->map(fn ($u) => [
+                'id'        => $u->id,
+                'firstname' => $u->firstname,
+                'lastname'  => $u->lastname,
+                'position'  => (int) $u->pivot->position,
+                'pivot'     => ['is_host' => (bool) $u->pivot->is_host],
+                'is_bot'    => (bool) $u->is_bot,
+                'is_guest'  => (bool) $u->is_guest,
+                'look'      => $u->look,
+            ])
+            ->all();
     }
 
     public function makeRoomPublic(Request $request, Room $room) {
@@ -157,6 +184,7 @@ class RoomController extends Controller
         $room->load('players', 'game');
 
         return array_merge($room->toArray(), [
+            'players'        => $this->publicPlayers($room),
             'settings'       => $room->gameSettings(),
             'settingsSchema' => $room->settingsSchema(),
         ]);
