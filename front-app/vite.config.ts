@@ -10,7 +10,10 @@ export default defineConfig({
     vue(),
     vueDevTools(),
     VitePWA({
-      registerType: 'autoUpdate',
+      // 'prompt' (et non 'autoUpdate') : le nouveau SW n'est appliqué que quand on appelle
+      // updateSW(true) — déclenché par un toast que l'utilisateur touche (cf. main.ts). Évite un
+      // rechargement surprise en pleine partie, tout en appliquant la maj sans tuer l'app.
+      registerType: 'prompt',
       includeAssets: ['favicon.ico', 'apple-touch-icon.png'],
       // Mise en cache dès la 1re visite (en parallèle du chargement de la page) : l'essentiel seulement.
       // Les icônes de l'appli sont lues à l'installation ; la 3D (three.js, chunk « avatar », ~150 Ko
