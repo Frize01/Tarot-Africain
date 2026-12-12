@@ -219,7 +219,13 @@ async function precompileThenLoop() {
   probe.position.set(0, -50, 0)
   scene.add(probe)
   try {
-    await renderer.compileAsync(scene, camera)
+    // compile() synchrone (et non compileAsync) : la version async précompile via une boucle
+    // d'attente étalée sur plusieurs images qui lit `currentProgram.isReady` pour chaque matériau.
+    // Si un avatar est reconstruit (lookSync) pendant ce laps de temps, son matériau est `dispose()`,
+    // `currentProgram` passe à undefined et Three.js lève une exception dans un callback détaché —
+    // non rattrapable par ce try/catch — qui tuait la scène 3D (crash « isReady » vu en prod).
+    // compile() fait tout en un bloc : plus de course possible avec la destruction d'un matériau.
+    renderer.compile(scene, camera)
   } catch (e) {
     console.warn('[3d] précompilation des shaders impossible, compilation au 1er rendu', e)
   }
