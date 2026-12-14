@@ -95,8 +95,13 @@ export function useTarotStoreGame() {
       name: p.name,
       color: p.color,
       lives: p.lives ?? 0,
-      // ma main = vraies cartes ; mains adverses = placeholders masqués ('X…')
-      hand: (p.hand ?? []).map((c: any, k: number) => (c == null ? `X${i}_${k}` : cardId(c))),
+      // ma main = vraies cartes, triées du plus petit au plus grand ; mains adverses = placeholders
+      // masqués ('X…'). L'éventail suit cet ordre (cards.get(id) mappe l'id → objet 3D), et le jeu
+      // se fait par id de carte : trier l'ordre d'affichage est sans effet sur la logique.
+      hand: (sameId(p.id, lobby.myId)
+              ? [...(p.hand ?? [])].sort((a: any, b: any) => (a?.value ?? -1) - (b?.value ?? -1))
+              : (p.hand ?? [])
+            ).map((c: any, k: number) => (c == null ? `X${i}_${k}` : cardId(c))),
       bet: p.announced ?? null,
       tricks: p.tricksWon ?? 0,
       eliminated: !(p.isAlive ?? (p.lives ?? 0) > 0),

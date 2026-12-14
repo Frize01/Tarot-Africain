@@ -162,9 +162,10 @@ export const useGameStore = defineStore('game', {
       channel.listen('CardsDealt', async (data: any) => {
         this.cardsPerPlayer = data.cardsPerPlayer
         this.players.forEach(p => {
-          if (!sameId(p.id, lobby.myId)) {
-            p.hand = Array(data.cardsPerPlayer).fill(null)
-          }
+          if (sameId(p.id, lobby.myId)) return
+          // Un joueur éliminé ne reçoit pas de cartes (le serveur ne distribue qu'aux vivants) :
+          // sans ce garde, on affichait quand même des dos de cartes au-dessus d'un mort.
+          p.hand = (p.lives ?? 0) > 0 ? Array(data.cardsPerPlayer).fill(null) : []
         })
         this.phase = Phase.Announcing
         // la réponse de /deal (DealerSet) a pu arriver avant : on réapplique les cartes visibles
@@ -454,7 +455,10 @@ export const useGameStore = defineStore('game', {
         this.gameOverReason = go.reason ?? null
       }
       lobby.isHost = room.players?.find((p: any) => sameId(p.id, myId))?.pivot?.is_host ?? false
-      if (state?.startLives) this.startLives = state.startLives
+      // startLives vient du serveur, mais peut manquer si on hydrate avant que l'hôte ait initialisé
+      // la partie (state null). On retombe alors sur le réglage du lobby (toujours connu) : sans ça,
+      // le nombre de cœurs affichés restait bloqué à 10 malgré un réglage de vies personnalisé.
+      this.startLives = Number(state?.startLives) || Number(lobby.settings?.lives) || this.startLives
       this.loadedRoomId = String(room.id)
       this.loadedRoomCode = String(room.code)
 
