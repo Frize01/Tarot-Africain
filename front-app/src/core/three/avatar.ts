@@ -412,6 +412,10 @@ export class Avatar {
     if (alive === this.alive) return
     this.alive = alive
     this.bodyMat.color.set(alive ? '#ffffff' : '#8a8a8a')
+    // Mort nettement visible même sur un personnage personnalisé (dont la tenue/chapeau ne sont pas
+    // gris, car portés par d'autres matériaux) : on affaisse le personnage sur le côté — pose sans
+    // ambiguïté « éliminé », indépendante des couleurs. Base nulle, propre à cet avatar.
+    this.root.rotation.z = alive ? 0 : 0.32
     this.setExpression(alive ? this.def.mood : 'ko')
   }
 
