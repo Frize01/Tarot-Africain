@@ -337,7 +337,10 @@ function syncCards(dt: number, t: number) {
       c.rotation.set(0, 0, Math.PI)
       c.scale.setScalar(.6)
     }
-    if (loc.t === 'hand') { handCards[loc.p]![loc.k] = c; continue }
+    // push (et non `[loc.k] =`) pour garder un tableau dense : si un id de ma main se retrouve
+    // aussi dans le tas retourné au défi, son index serait écrasé et laisserait un trou (carte
+    // `undefined`) qui fait planter setGlow et gèle toute la boucle de rendu.
+    if (loc.t === 'hand') { handCards[loc.p]!.push(c); continue }
 
     if (c.parent !== scene) scene.attach(c)
     c.userData.hovered = false
@@ -374,19 +377,20 @@ function syncCards(dt: number, t: number) {
   const active = ['betting', 'playing', 'excuse'].includes(g.phase)
   seats.forEach((seat, i) => {
     if (i === g.me) return
-    seat.avatar!.holdCards(handCards[i]!, g.blind, dt, active && g.current === i, t)
+    seat.avatar!.holdCards(handCards[i] ?? [], g.blind, dt, active && g.current === i, t)
   })
-  if (hovered && !handCards[g.me]!.includes(hovered)) hovered = null
+  const myHand = handCards[g.me] ?? []
+  if (hovered && !myHand.includes(hovered)) hovered = null
   const myTurn = g.current === g.me && ['betting', 'playing', 'excuse'].includes(g.phase)
   const shown = myTurn || g.phase === 'dealing'
   // Cartes sélectionnées (qu'on s'apprête à poser) : maintenues levées + surlignées en vert.
   const selected = props.selected?.length ? new Set(props.selected) : undefined
-  for (const c of handCards[g.me]!) {
+  for (const c of myHand) {
     if (c === hovered) continue // le survol gère son propre halo
     setGlow(c, !!selected?.has(c.userData.id as string), '#8fe0a0')
   }
   // En regardant vers le bas (glisser vers le haut), on abaisse l'éventail pour voir les cartes posées
-  fp.update(handCards[g.me]!, props.canPlay ? hovered : null, g.blind, dt, shown ? lookRaise : 0, selected)
+  fp.update(myHand, props.canPlay ? hovered : null, g.blind, dt, shown ? lookRaise : 0, selected)
 }
 const ONE = new THREE.Vector3(1, 1, 1)
 
