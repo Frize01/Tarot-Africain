@@ -19,6 +19,8 @@ class LdvSummary
             $id       = (string) $p['id'];
             $drunk    = (int) ($state['drunk'][$id] ?? 0);
             $eliminated = !empty($state['out'][$id]);
+            // manche où il est tombé dans le coma (null s'il est encore conscient) : affichée au bilan
+            $comaRound  = $eliminated ? (int) ($state['eliminatedRound'][$id] ?? 0) : null;
             // manches où il a bu (il figure comme perdant dans une révélation)
             $drinks = collect($history)->filter(fn ($h) => ($h['reveal']['loserId'] ?? null) === $id)->count();
             // dénonces réussies (il accuse et l'autre boit)
@@ -41,7 +43,7 @@ class LdvSummary
                 'isWinner'  => (bool) ($rank['isWinner'] ?? false),
                 'drunk'     => $drunk,
                 'sobriety'  => max(0, $maxDrunk - $drunk),
-                'eliminated' => $eliminated,
+                'eliminated' => $comaRound,
                 'stats'     => $stats,
                 // cumuls ajoutés aux compteurs du joueur (player_stats.counters)
                 'counters'  => array_intersect_key($stats, array_flip(['roundsPlayed', 'drinksTaken', 'busts'])),

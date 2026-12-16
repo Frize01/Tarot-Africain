@@ -255,7 +255,7 @@ onUnmounted(() => {
 .ldv-overlay button { pointer-events: auto; font-family: inherit; }
 
 .rank-badge {
-  position: absolute; left: 50%; top: calc(max(10px, env(safe-area-inset-top)) + 58px); transform: translateX(-50%);
+  position: absolute; left: 50%; top: calc(max(10px, env(safe-area-inset-top)) + 84px); transform: translateX(-50%);
   display: flex; align-items: center; gap: 8px; white-space: nowrap;
   padding: 5px 16px; border-radius: 999px;
   background: linear-gradient(180deg, var(--color-ink-700), var(--color-ink-900));
@@ -334,7 +334,7 @@ onUnmounted(() => {
 .loader-fade-leave-to { opacity: 0; }
 
 @media (max-width: 820px) {
-  .rank-badge { top: calc(max(10px, env(safe-area-inset-top)) + 46px); padding: 4px 12px; }
+  .rank-badge { top: calc(max(10px, env(safe-area-inset-top)) + 70px); padding: 4px 12px; }
   .rank-badge b { font-size: 14px; }
   .act-panel { bottom: calc(78px + env(safe-area-inset-bottom)); padding: 10px 12px; max-width: 92vw; }
   .chip { min-width: 40px; height: 40px; font-size: 15px; }
