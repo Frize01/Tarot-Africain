@@ -30,7 +30,10 @@ class TurnTimer
     public function start(string $roomId, array $state, ?string $playerId, int $delaySeconds = 0, ?int $maxMs = null): array
     {
         $now      = now()->getTimestampMs();
-        $startsAt = $now + $delaySeconds * 1000;
+        $graceMs  = ($state['turnSeq'] ?? 0) === 0
+            ? (int) config('game.first_turn_grace_seconds', 0) * 1000
+            : 0;
+        $startsAt = $now + $delaySeconds * 1000 + $graceMs;
         $durationMs = match (true) {
             $playerId === null                               => config('game.turn_seconds', 20) * 1000,
             $this->presence->isAutoplay($roomId, $playerId)  => $this->aiThinkMs(),

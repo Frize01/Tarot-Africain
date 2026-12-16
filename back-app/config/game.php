@@ -18,4 +18,8 @@ return [
     'pause_max_days' => 7,
     // À la reprise, le joueur dont c'est le tour a au moins ce temps (le temps restant du tour est rendu).
     'resume_min_seconds' => 5,
+    // Toute première action de la partie : chacun revient du salon et charge encore la scène 3D
+    // (hydratation, précompilation des shaders). On rallonge une seule fois le tour d'ouverture de ce
+    // sursis pour que le joueur qui ouvre ne voie pas son temps déjà entamé en arrivant à la table.
+    'first_turn_grace_seconds' => 8,
 ];
