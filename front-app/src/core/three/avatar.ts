@@ -18,6 +18,7 @@ import { fanSlot } from './fan'
 import { FLOOR_Y } from './table'
 import { damp } from './math'
 import { CARD, type CardObject } from './cards'
+import { slamHeight, slamEnvelope, SLAM_DUR } from './firstPerson'
 
 /** Manche à une carte : carte tenue plus grande, et main abaissée pour ne pas cacher le chiffre. */
 const BLIND_SCALE = 1.6
@@ -280,11 +281,16 @@ export class Avatar {
   private alive = true
   private blinkAt = performance.now() + 1500 + Math.random() * 3000
   private phase = Math.random() * 10
+  /** Horodatage du coup de poing sur la table (−1 = aucun en cours). */
+  private slamAt = -1
+  /** teint (pour reconstruire la main en poing pendant la dénonce) */
+  private readonly skinHex: string
 
   constructor(look: AvatarLook) {
     this.def = look
     const def = look
     const skinHex = SKINS[look.skin].base
+    this.skinHex = skinHex
     this.mood = def.mood
     this.bodyMat = new MeshStandardMaterial({ vertexColors: true, roughness: .72 })
     this.root.name = 'Avatar'
@@ -422,6 +428,12 @@ export class Avatar {
   /** Expression par défaut du personnage (après un sourire ou une grimace). */
   get defaultExpression() { return this.def.mood }
 
+  /** Déclenche un coup de poing sur la table (dénonce) : la main se ferme en poing, monte haut et frappe. */
+  slam(now = performance.now()) {
+    this.slamAt = now
+    this.restHand.geometry = handGeometry('fist', this.skinHex, -1)
+  }
+
   /**
    * Cartes tenues : disposées en éventail dans la main droite. En manche à une carte (`blind`),
    * la carte est tenue retournée à côté du visage, plus grande, pour que les autres la lisent.
@@ -479,6 +491,19 @@ export class Avatar {
     // les pupilles anticipent un peu le mouvement de la tête
     const px = (this.target.yaw - this.look.yaw) * -.02, py = (this.target.pitch - this.look.pitch) * .02
     this.pupils.forEach((p) => { p.position.x = Math.max(-.008, Math.min(.008, px)); p.position.y = Math.max(-.006, Math.min(.006, py)) })
+
+    // Coup de poing sur la table (dénonce) : la main gauche (libre, la droite tient l'éventail) se
+    // ferme en poing, monte haut puis frappe sèchement le tapis.
+    let slamY = 0, slamEnv = 0
+    if (this.slamAt >= 0) {
+      const u = (now - this.slamAt) / SLAM_DUR
+      if (u >= 1) { this.slamAt = -1; this.restHand.geometry = handGeometry('rest', this.skinHex, -1) }
+      else { slamY = slamHeight(u); slamEnv = slamEnvelope(u) }
+    }
+    this.restHand.position.y = .045 + slamY * .4
+    this.restHand.position.z = -.34 + slamY * .1
+    // poing basculé sur sa tranche (+90° de roulis pour la main gauche) → frappe du côté auriculaire
+    this.restHand.rotation.set(slamEnv * .2, -.25, Math.PI / 2 * slamEnv)
 
     this.root.updateMatrixWorld()
     this.solveArm(this.arms[0]!, this.wristOf(this.restHand))

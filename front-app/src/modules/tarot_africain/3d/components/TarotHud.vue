@@ -188,8 +188,11 @@ const totalBets = computed(() => props.game.players.reduce((s, p) => s + (p.bet 
         </div>
       </div>
       <div class="me-stats">
-        <div><small>PARI</small><b>{{ me.bet ?? '–' }}</b></div>
-        <div><small>PLIS</small><b>{{ me.tricks }}</b></div>
+        <!-- Par défaut : pari / plis du Tarot. Un jeu peut fournir d'autres indicateurs via ce slot. -->
+        <slot name="me-stats">
+          <div><small>PARI</small><b>{{ me.bet ?? '–' }}</b></div>
+          <div><small>PLIS</small><b>{{ me.tricks }}</b></div>
+        </slot>
       </div>
     </div>
   </div>

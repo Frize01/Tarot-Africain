@@ -3,7 +3,7 @@
  * Sans dépendance à three.js : utilisé par la scène 3D (textures) ET par la table 2D (images).
  */
 
-function makeCanvas(w: number, h: number): [HTMLCanvasElement, CanvasRenderingContext2D] {
+export function makeCanvas(w: number, h: number): [HTMLCanvasElement, CanvasRenderingContext2D] {
   const c = document.createElement('canvas')
   c.width = w
   c.height = h
@@ -20,7 +20,7 @@ function hueFor(v: number) {
   return Math.round((v / 21) * 300)
 }
 
-function paper(ctx: CanvasRenderingContext2D) {
+export function paper(ctx: CanvasRenderingContext2D) {
   const g = ctx.createRadialGradient(CW / 2, CH / 2, 30, CW / 2, CH / 2, CH * 0.7)
   g.addColorStop(0, '#fbf4e2')
   g.addColorStop(1, '#e6d3ab')
@@ -32,7 +32,7 @@ function paper(ctx: CanvasRenderingContext2D) {
   }
 }
 
-function frame(ctx: CanvasRenderingContext2D, color: string) {
+export function frame(ctx: CanvasRenderingContext2D, color: string) {
   ctx.strokeStyle = color
   ctx.lineWidth = 7
   ctx.strokeRect(12, 12, CW - 24, CH - 24)
@@ -40,7 +40,7 @@ function frame(ctx: CanvasRenderingContext2D, color: string) {
   ctx.strokeRect(24, 24, CW - 48, CH - 48)
 }
 
-function corner(ctx: CanvasRenderingContext2D, text: string, color: string) {
+export function corner(ctx: CanvasRenderingContext2D, text: string, color: string) {
   const draw = () => {
     ctx.fillStyle = color
     ctx.beginPath()
@@ -56,7 +56,7 @@ function corner(ctx: CanvasRenderingContext2D, text: string, color: string) {
   ctx.save(); ctx.translate(CW - 52, CH - 54); ctx.rotate(Math.PI); draw(); ctx.restore()
 }
 
-function sun(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, color: string) {
+export function sun(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, color: string) {
   ctx.save()
   ctx.translate(x, y)
   ctx.strokeStyle = color

@@ -25,6 +25,29 @@ const REST: Record<Side, Transform> = {
 const ELBOW: Record<Side, Vector3> = { [-1]: new Vector3(-.36, -.1, 1.98), [1]: new Vector3(.36, -.1, 1.98) }
 const CUFF = '#ece2cc'
 
+/** Durée d'un coup de poing sur la table (ms). */
+export const SLAM_DUR = 780
+/**
+ * Hauteur du poing (0 = tapis, 1 = tout en haut) pour un avancement u ∈ [0,1] :
+ * armé franc (le poing monte haut), puis frappe sèche vers le bas, et un petit rebond.
+ */
+export function slamHeight(u: number): number {
+  if (u <= 0 || u >= 1) return 0
+  if (u < .42) return Math.sin((u / .42) * (Math.PI / 2))               // montée haute (ease-out)
+  if (u < .60) return Math.cos(((u - .42) / .18) * (Math.PI / 2))       // frappe vers le bas
+  return .22 * Math.sin(((u - .60) / .40) * Math.PI)                    // rebond
+}
+/**
+ * Enveloppe du BASCULEMENT du poing sur sa tranche (côté auriculaire vers le bas, comme un vrai
+ * coup « marteau ») : s'établit vite, se maintient pendant la frappe, se relâche à la fin.
+ */
+export function slamEnvelope(u: number): number {
+  if (u <= 0 || u >= 1) return 0
+  if (u < .15) return u / .15
+  if (u > .88) return (1 - u) / .12
+  return 1
+}
+
 /* Cible de survol invisible, figée à la place « au repos » de chaque carte : la carte survolée
  * peut se soulever sans se dérober sous le curseur. */
 const HIT_GEO = new PlaneGeometry(CARD.w, CARD.h)
@@ -63,9 +86,13 @@ export class FirstPersonRig {
   private readonly hands: Record<Side, Mesh>
   private readonly arms: Record<Side, Forearm>
   private readonly lifts = new Map<string, number>()
+  /** Levée due à la seule sélection (hors survol) : sert à faire suivre la cible de clic à la carte sortie. */
+  private readonly selLifts = new Map<string, number>()
   private readonly grip = gripTransform(-1)
   private raise = 1
   private holding = false
+  /** Horodatage du coup de poing sur la table (−1 = aucun en cours). */
+  private slamAt = -1
   private readonly skinHex: string
   private readonly t = { m: new Matrix4(), p: new Vector3(), q: new Quaternion(), s: new Vector3(), e: new Euler(), wrist: new Vector3() }
 
@@ -91,8 +118,15 @@ export class FirstPersonRig {
    * @param hovered carte sous le pointeur (seulement quand on peut jouer)
    * @param blind   manche à 1 carte : on tient sa carte face aux autres
    * @param raised  1 = éventail levé, 0 = abaissé (continu)
+   * @param selected cartes maintenues levées (sélection persistante, ex. cartes qu'on s'apprête à poser)
    */
-  update(cards: CardObject[], hovered: CardObject | null, blind: boolean, dt: number, raised = 1) {
+  /** Déclenche un coup de poing de la main droite sur la table (dénonce). */
+  slam(now = performance.now()) {
+    this.slamAt = now
+    this.hands[1].geometry = handGeometry('fist', this.skinHex, 1) // main fermée en poing
+  }
+
+  update(cards: CardObject[], hovered: CardObject | null, blind: boolean, dt: number, raised = 1, selected?: ReadonlySet<string>) {
     const n = cards.length
     const k = damp(10, dt)
     this.raise += (raised - this.raise) * damp(5, dt)
@@ -107,10 +141,22 @@ export class FirstPersonRig {
     cards.forEach((card, i) => {
       if (card.parent !== this.fan) this.fan.attach(card)
       const id = card.userData.id
+      const isHover = card === hovered
+      const inSelected = !!selected?.has(id)
+      // sélection sans survol : la carte sort de l'éventail mais reste SOUS ses voisines (pas de remontée) ;
+      // au survol, on repasse en levée « classique » (remonte sur le dessus).
+      const isSelected = !isHover && inSelected
       const prev = this.lifts.get(id) ?? 0
-      const lift = prev + ((card === hovered ? FAN_LIFT : 0) - prev) * k
+      const wantLift = isHover || inSelected ? FAN_LIFT : 0
+      const lift = prev + (wantLift - prev) * k
       this.lifts.set(id, lift)
-      const slot = fanSlot(i, n, lift)
+      // Levée « sélection » : dépend UNIQUEMENT de l'appartenance à la sélection (jamais du survol),
+      // pour que la cible de clic reste figée sous le curseur — sinon elle se dérobe et le survol
+      // clignote (carte qui « saute » entre deux positions).
+      const prevSel = this.selLifts.get(id) ?? 0
+      const selLift = prevSel + ((inSelected ? FAN_LIFT : 0) - prevSel) * k
+      this.selLifts.set(id, selLift)
+      const slot = fanSlot(i, n, lift, !isSelected)
       card.position.x += (slot.position[0] - card.position.x) * k
       card.position.y += (slot.position[1] - card.position.y) * k
       card.position.z += (slot.position[2] - card.position.z) * k
@@ -128,10 +174,14 @@ export class FirstPersonRig {
     this.hitProxies.forEach((m, i) => {
       m.visible = i < n
       if (i >= n) { m.userData.cardId = undefined; return }
-      const rest = fanSlot(i, n, 0)
-      m.position.set(...rest.position)
-      m.rotation.set(-Math.PI / 2, rest.rotation[1], 0)
-      m.userData.cardId = cards[i]!.userData.id
+      const id = cards[i]!.userData.id
+      // Repos par défaut (survol compris, pour ne pas se dérober au curseur). Une carte SÉLECTIONNÉE
+      // sort de l'éventail et sa cible de clic la suit, sinon on ne pourrait plus la re-cliquer.
+      const sel = this.selLifts.get(id) ?? 0
+      const slot = fanSlot(i, n, sel, sel === 0)
+      m.position.set(...slot.position)
+      m.rotation.set(-Math.PI / 2, slot.rotation[1], 0)
+      m.userData.cardId = id
     })
 
     // main gauche : vient tenir l'éventail dès qu'il y a des cartes, sinon se repose sur la table
@@ -153,6 +203,19 @@ export class FirstPersonRig {
     const kh = damp(14, dt)
     left.position.lerp(p, kh)
     left.quaternion.slerp(q, kh)
+
+    // Coup de poing sur la table (dénonce) : le poing (main droite libre) monte haut puis frappe.
+    let slamY = 0, slamEnv = 0
+    if (this.slamAt >= 0) {
+      const u = (performance.now() - this.slamAt) / SLAM_DUR
+      if (u >= 1) { this.slamAt = -1; this.hands[1].geometry = handGeometry('rest', this.skinHex, 1) }
+      else { slamY = slamHeight(u); slamEnv = slamEnvelope(u) }
+    }
+    // monte franchement (≈45 cm) et se rapproche un peu de la caméra pour rester bien visible ;
+    // le poing est basculé sur sa tranche (−90° de roulis) → il frappe du côté auriculaire, pas des doigts
+    this.hands[1].position.y = REST[1].position[1] + slamY * .46
+    this.hands[1].position.z = REST[1].position[2] - slamY * .12
+    this.hands[1].rotation.set(-slamEnv * .2, REST[1].rotation[1], -Math.PI / 2 * slamEnv)
 
     for (const side of [-1, 1] as Side[]) this.arms[side].set(ELBOW[side], this.hands[side].position)
   }

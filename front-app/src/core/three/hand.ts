@@ -29,6 +29,8 @@ export const POSES = {
   hold: { curl: [[.12, .1, .06], [.1, .08, .05], [.14, .1, .06], [.2, .14, .08]], spread: .06, thumb: { yaw: -.25, pitch: -.65, roll: .3, curl: [.1, .15] } },
   /** tient une seule carte entre pouce et index */
   pinch: { curl: [[.5, .45, .3], [.9, .8, .5], [1.1, .9, .5], [1.2, .9, .5]], spread: .04, thumb: { yaw: .35, pitch: .5, roll: .9, curl: [.15, .2] } },
+  /** poing fermé : doigts repliés à fond dans la paume, pouce rabattu par-dessus */
+  fist: { curl: [[1.55, 1.75, 1.5], [1.55, 1.8, 1.55], [1.55, 1.8, 1.5], [1.6, 1.7, 1.45]], spread: .015, thumb: { yaw: .15, pitch: .35, roll: .7, curl: [.7, 1] } },
 } satisfies Record<string, HandPose>
 export type PoseName = keyof typeof POSES
 
