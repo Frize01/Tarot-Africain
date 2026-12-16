@@ -16,6 +16,7 @@ import { useToast } from 'vue-toastification'
 
 import { AchievementShowcase, TitlePicker, useMyRewards } from '@/rewards'
 import GamesTab from '@/components/account/GamesTab.vue'
+import CharacterMirror from '@/components/CharacterMirror.vue'
 import GameSummaryDialog, { type SummaryTarget } from '@/components/account/GameSummaryDialog.vue'
 import '@/components/account/theme.css'
 import VSkeleton from '@/components/VSkeleton.vue'
@@ -324,8 +325,19 @@ const btnGhost = 'inline-flex h-11 items-center justify-center gap-2 rounded-md 
 
           <!-- ───── Profil ───── -->
           <section v-else-if="activeNav === 'profile'" :class="card">
-            <h3 :class="cardTitle">Informations personnelles</h3>
-            <p class="mb-6 mt-1 text-sm text-parchment-50/55">Ces informations te représentent auprès des autres joueurs.</p>
+            <!-- titre à gauche, bouton de personnalisation du personnage à droite -->
+            <div class="mb-6 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+              <div>
+                <h3 :class="cardTitle">Informations personnelles</h3>
+                <p class="mt-1 text-sm text-parchment-50/55">Ces informations te représentent auprès des autres joueurs.</p>
+              </div>
+              <!-- ouvre l'éditeur d'apparence en plein écran (miroir de la crypte) -->
+              <CharacterMirror v-slot="{ open }">
+                <button type="button" :class="btnGhost" class="shrink-0 !h-10 !px-4 !text-xs" @click="open">
+                  <VIcon name="user" /> Personnaliser l’apparence
+                </button>
+              </CharacterMirror>
+            </div>
 
             <form class="flex flex-col gap-5" @submit.prevent="saveProfile">
               <div class="grid gap-5 sm:grid-cols-2">
