@@ -44,6 +44,7 @@ services:
   backend:
     build: ./back-app
     container_name: tarot-backend
+    restart: unless-stopped
     command: ["app"]
     volumes:
       - ./back-app:/var/www/html
@@ -59,6 +60,7 @@ services:
   reverb:
     build: ./back-app
     container_name: tarot-reverb
+    restart: unless-stopped
     command: ["reverb"]
     volumes:
       - ./back-app:/var/www/html
@@ -73,6 +75,7 @@ services:
   queue:
     build: ./back-app
     container_name: tarot-queue
+    restart: unless-stopped
     command: ["queue"]
     volumes:
       - ./back-app:/var/www/html
@@ -83,6 +86,7 @@ services:
   scheduler:
     build: ./back-app
     container_name: tarot-scheduler
+    restart: unless-stopped
     command: ["scheduler"]
     volumes:
       - ./back-app:/var/www/html

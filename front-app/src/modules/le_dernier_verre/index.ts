@@ -5,32 +5,39 @@ const SLUG = 'le_dernier_verre'
 /**
  * Module « Le Dernier Verre » — jeu de bluff + ivresse.
  *
- * Pour l'instant la partie se joue en LOCAL (solo vs bots, cf. ./engine.ts) : la table 3D
- * (défaut) et sa variante 2D. Le branchement multijoueur (moteur backend `GameEngine` +
- * events Reverb + lobby commun) viendra ensuite, sur le modèle du Tarot — la route de partie
- * est déjà nommée comme la vraie (`/jeux/<slug>/partie`).
+ * La VRAIE partie multijoueur se joue sur `/jeux/<slug>/partie/:gameId` (vue 3D pilotée par le
+ * serveur : moteur backend `GameEngine` + events Reverb + lobby commun, sur le modèle du Tarot).
+ * La démo locale solo-vs-bots (moteur `./engine.ts`) reste accessible sur `/essai` (3D) et
+ * `/essai-2d` (2D) pour tester l'interface sans backend.
  */
 const leDernierVerre: GameModule = {
   slug: SLUG,
   name: 'Le Dernier Verre',
-  playPath: () => `/jeux/${SLUG}/partie`,
+  playPath: (code) => `/jeux/${SLUG}/partie/${code}`,
   routes: [
     {
-      // Table 3D (défaut) : /jeux/le_dernier_verre/partie — plein écran, pas de navbar (comme le Tarot)
-      path: `/jeux/${SLUG}/partie`,
+      // Partie en cours (multijoueur, pilotée serveur) — plein écran, pas de navbar (comme le Tarot)
+      path: `/jeux/${SLUG}/partie/:gameId`,
       name: 'LeDernierVerrePartie',
+      component: () => import('./views/LeDernierVerreOnline.vue'),
+      props: true,
+    },
+
+    // Démo locale (solo vs bots, sans backend) : table 3D et sa variante 2D
+    {
+      path: `/jeux/${SLUG}/essai`,
+      name: 'LeDernierVerreEssai',
       component: () => import('./views/LeDernierVerreGame.vue'),
     },
     {
-      // Variante 2D : /jeux/le_dernier_verre/partie-2d
-      path: `/jeux/${SLUG}/partie-2d`,
-      name: 'LeDernierVerrePartie2D',
+      path: `/jeux/${SLUG}/essai-2d`,
+      name: 'LeDernierVerreEssai2D',
       component: () => import('./views/LeDernierVerre2D.vue'),
     },
 
-    // Anciennes adresses d'essai (liens déjà ouverts) → nouvelles routes
-    { path: `/jeux/${SLUG}/essai`, redirect: `/jeux/${SLUG}/partie` },
-    { path: `/jeux/${SLUG}/essai-2d`, redirect: `/jeux/${SLUG}/partie-2d` },
+    // Anciennes adresses (liens déjà ouverts) → nouvelles routes
+    { path: `/jeux/${SLUG}/partie-2d`, redirect: `/jeux/${SLUG}/essai-2d` },
+    { path: '/le_dernier_verre/partie/:gameId', redirect: (to) => `/jeux/${SLUG}/partie/${to.params.gameId}` },
   ],
 }
 

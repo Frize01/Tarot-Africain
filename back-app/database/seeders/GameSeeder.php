@@ -13,6 +13,16 @@ class GameSeeder extends Seeder
     public function run(): void
     {
         \App\Models\Game::create([
+            'id' => 2,
+            'name' => 'Le Dernier Verre',
+            'slug' => 'le_dernier_verre',
+            'min_players' => 2,
+            'max_players' => 4,
+            'url' => '/le_dernier_verre',
+            'description' => 'Un jeu de bluff et d’ivresse pour 2 à 4 joueurs : pose tes cartes en annonçant le rang imposé… ou mens ! Crie « Menteur ! » pour démasquer un bluff. Le perdant boit — et au dernier verre, c’est le coma. Reste le dernier debout pour gagner.'
+        ]);
+
+        \App\Models\Game::create([
             'id' => 1,
             'name' => 'Tarot Africain',
             'slug' => 'tarot_africain',

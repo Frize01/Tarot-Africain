@@ -4,7 +4,8 @@
 // Ajouter un jeu = créer son dossier app/Games/<Jeu>/ puis l'ajouter ici.
 return [
     'engines' => [
-        'tarot_africain' => App\Games\TarotAfricain\TarotAfricainEngine::class,
+        'tarot_africain'   => App\Games\TarotAfricain\TarotAfricainEngine::class,
+        'le_dernier_verre' => App\Games\LeDernierVerre\LeDernierVerreEngine::class,
     ],
 
     // Succès et titres propres à chaque jeu (App\Rewards\RewardSet) ; ceux communs à tous : App\Rewards\GeneralRewards

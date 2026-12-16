@@ -18,8 +18,17 @@ class TagSeeder extends Seeder
             \App\Models\Tag::create(['name' => $tag, 'color' => '#' . substr(md5($tag), 0, 6)]);
         }
 
-        \App\Models\GameTags::create(['game_id' => 1,'tag_id' => 1,]);
-        \App\Models\GameTags::create(['game_id' => 1,'tag_id' => 2,]);
-        \App\Models\GameTags::create(['game_id' => 1,'tag_id' => 3,]);
+        $tagId = fn (string $name) => \App\Models\Tag::where('name', $name)->value('id');
+        $gameId = fn (string $slug) => \App\Models\Game::where('slug', $slug)->value('id');
+
+        // Tarot Africain (game_id 1) : Famille + Jeux de Cartes + Stratégie
+        foreach (['Famille', 'Jeux de Cartes', 'Stratégie'] as $name) {
+            \App\Models\GameTags::create(['game_id' => $gameId('tarot_africain'), 'tag_id' => $tagId($name)]);
+        }
+
+        // Le Dernier Verre (game_id 2) : Jeux de Cartes + Ambiance + Party Game
+        foreach (['Jeux de Cartes', 'Ambiance', 'Party Game'] as $name) {
+            \App\Models\GameTags::create(['game_id' => $gameId('le_dernier_verre'), 'tag_id' => $tagId($name)]);
+        }
     }
 }
