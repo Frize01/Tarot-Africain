@@ -980,6 +980,9 @@ it('mode simultané : chacun pose quand il veut (hors tour), une seule fois, car
     $this->postJson("/api/rooms/{$room->id}/game/init")->assertOk();
 
     expect(state($room)['simultaneous'])->toBeTrue();
+    // le mode est transmis dès le début de partie (DealerSet), pas seulement via /state :
+    // sinon l'hôte, qui a déjà sa main, ne resynchronise jamais et joue en mode séquentiel.
+    Event::assertDispatched(DealerSet::class, fn ($e) => $e->simultaneous === true);
 
     dealAll($room, $users);
     expect(state($room)['cardsPerPlayer'])->toBeGreaterThan(1); // sinon ce serait la manche aveugle
@@ -1035,6 +1038,138 @@ it('mode simultané : chacun pose quand il veut (hors tour), une seule fois, car
     // pli vidé, un gagnant a pris le pli
     expect(state($room)['trick'])->toBe([])
         ->and(array_sum(state($room)['tricksWon']))->toBe(1);
+});
+
+/** Joue une manche en mode simultané : chaque vivant pose, dans un ordre varié. Gère la manche aveugle. */
+function playRoundSimultaneous(Room $room, array $byId): void
+{
+    $guard = 0;
+    while (in_array(state($room)['phase'] ?? null, ['playing', 'excuse'], true)) {
+        expect(++$guard)->toBeLessThan(300, 'boucle infinie en mode simultané');
+        $s       = state($room);
+        $players = orderedPlayers($room);
+
+        // manche à 1 carte (aveugle) : flux normal — l'Excuse choisit sa valeur
+        if ($s['phase'] === 'excuse' || ($s['cardsPerPlayer'] === 1)) {
+            $cur = (string) $players[$s['currentPlayerIndex']]->id;
+            if ($s['phase'] === 'excuse') {
+                as_($byId[$cur]);
+                test()->postJson("/api/rooms/{$room->id}/tarot-africain/play", ['card_id' => 0, 'excuse_value' => 22])->assertOk();
+            }
+            continue;
+        }
+
+        $alive     = collect($players)->filter(fn($p) => ($s['lives'][(string) $p->id] ?? 0) > 0);
+        $committed = collect($s['trick'])->pluck('playerId')->map(fn($x) => (string) $x)->all();
+        $toPlay    = $alive->reject(fn($p) => in_array((string) $p->id, $committed, true))->shuffle();
+
+        if ($toPlay->isEmpty()) {
+            break; // le pli devrait s'être résolu
+        }
+
+        foreach ($toPlay as $p) {
+            $pid  = (string) $p->id;
+            $hand = state($room)['hands'][$pid] ?? [];
+            if (empty($hand)) {
+                continue;
+            }
+            $card = $hand[0];
+            as_($byId[$pid]);
+            test()->postJson("/api/rooms/{$room->id}/tarot-africain/play", [
+                'card_id'      => $card['id'],
+                'excuse_value' => $card['value'] === null ? 22 : null,
+            ])->assertOk();
+            if ((state($room)['phase'] ?? null) !== 'playing') {
+                break; // pli résolu (dernier poseur) → on relit l'état
+            }
+        }
+    }
+}
+
+it('mode simultané : joue une partie COMPLÈTE à 3 joueurs jusqu’à GameOver (sans blocage)', function () {
+    $users = makeUsers(3);
+    $byId  = collect($users)->keyBy(fn($u) => (string) $u->id)->all();
+    $room  = setupRoom($users, start: false);
+
+    as_($users[0]);
+    $this->putJson("/api/rooms/{$room->id}/settings", ['simultaneous' => 1])->assertOk();
+    $this->postJson("/api/rooms/{$room->id}/start")->assertOk();
+    $this->postJson("/api/rooms/{$room->id}/game/init")->assertOk();
+
+    $rounds = 0;
+    while (!Event::dispatched(GameOver::class)->count()) {
+        expect(++$rounds)->toBeLessThan(300, 'la partie ne finit jamais');
+
+        expect(state($room)['phase'])->toBe('dealing', "manche $rounds : attendu 'dealing'");
+        dealAll($room, $users);
+
+        $blind  = state($room)['cardsPerPlayer'] === 1;
+        $before = Event::dispatched(RoundScored::class)->count();
+        announceAll($room, $byId);
+
+        // manches multi-cartes : la phase est 'playing' avec le minuteur partagé
+        if (!$blind) {
+            expect(state($room)['phase'])->toBe('playing', "manche $rounds : attendu 'playing' après annonces");
+            expect(state($room)['simultaneous'])->toBeTrue();
+        }
+
+        playRoundSimultaneous($room, $byId);
+
+        expect(Event::dispatched(RoundScored::class)->count())->toBe($before + 1, "RoundScored manquant manche $rounds");
+
+        if (!Event::dispatched(GameOver::class)->count()) {
+            $s = state($room);
+            expect($s['phase'])->toBe('scoring');
+            as_($users[0]);
+            $this->postJson("/api/rooms/{$room->id}/tarot-africain/next-round", ['round' => $s['round']])->assertOk();
+            expect(state($room)['round'])->toBe($s['round'] + 1);
+        }
+    }
+
+    expect($room->fresh()->status->value)->toBe('finished');
+});
+
+it('mode simultané : le minuteur partagé se raccourcit dès qu’il ne reste que des absents/IA à poser', function () {
+    $users = makeUsers(3);
+    $byId  = collect($users)->keyBy(fn($u) => (string) $u->id)->all();
+    $room  = setupRoom($users, start: false);
+
+    as_($users[0]);
+    $this->putJson("/api/rooms/{$room->id}/settings", ['simultaneous' => 1])->assertOk();
+    $this->postJson("/api/rooms/{$room->id}/start")->assertOk();
+    $this->postJson("/api/rooms/{$room->id}/game/init")->assertOk();
+
+    dealAll($room, $users);
+    announceAll($room, $byId);
+    expect(state($room)['phase'])->toBe('playing');
+
+    $turnMs = (int) config('game.turn_seconds') * 1000;
+    $awayMs = (int) config('game.away_turn_seconds') * 1000;
+
+    // au départ du pli, tout le monde présent → durée humaine complète
+    $s0 = state($room);
+    expect($s0['turnDeadline'] - $s0['turnStartsAt'])->toBe($turnMs);
+
+    // le joueur courant (présent) pose ; les deux autres sont marqués absents
+    $players = orderedPlayers($room);
+    $present = (string) $players[$s0['currentPlayerIndex']]->id;
+    foreach ($players as $i => $p) {
+        if ((string) $p->id === $present) continue;
+        as_($byId[(string) $p->id]);
+        $this->postJson("/api/rooms/{$room->id}/presence", ['away' => true])->assertOk();
+    }
+
+    $card = state($room)['hands'][$present][0];
+    as_($byId[$present]);
+    $this->postJson("/api/rooms/{$room->id}/tarot-africain/play", [
+        'card_id' => $card['id'], 'excuse_value' => $card['value'] === null ? 22 : null,
+    ])->assertOk();
+
+    // il ne reste que des absents → le minuteur a été relancé court (plus de 20 s figées)
+    $s1 = state($room);
+    expect($s1['phase'])->toBe('playing')
+        ->and($s1['turnDeadline'] - $s1['turnStartsAt'])->toBeLessThanOrEqual($awayMs)
+        ->and($s1['turnDeadline'] - $s1['turnStartsAt'])->toBeLessThan($turnMs);
 });
 
 it("mode simultané : à l'échéance du minuteur partagé, l'IA pose pour tous ceux qui n'ont pas joué", function () {

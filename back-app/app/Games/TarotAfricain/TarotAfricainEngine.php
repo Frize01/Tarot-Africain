@@ -82,11 +82,32 @@ class TarotAfricainEngine implements GameEngine
         return !empty($state['simultaneous']) && ($state['cardsPerPlayer'] ?? 1) > 1;
     }
 
-    /** Démarre le minuteur partagé d'un pli simultané (un seul décompte pour tous). */
-    private function startTrick(string $roomId, array $state, int $delaySeconds = 0): void
+    /**
+     * Démarre le minuteur partagé d'un pli simultané (un seul décompte pour tous).
+     * La durée s'adapte à qui reste à poser : temps humain complet s'il reste un joueur présent,
+     * sinon cadence IA (2-7 s) pour ne pas figer la table pendant 20 s face à des bots.
+     */
+    private function startTrick(string $roomId, array $state, array $alive, int $delaySeconds = 0): void
     {
-        // playerId = null → durée par défaut (game.turn_seconds), pas liée à un joueur précis.
-        $this->timer->start($roomId, $state, null, $delaySeconds);
+        $this->timer->start($roomId, $state, $this->trickPaceId($roomId, $state, $alive), $delaySeconds);
+    }
+
+    /**
+     * Qui donne la cadence du minuteur partagé ? null = un humain présent doit encore poser
+     * (on lui laisse son temps). Sinon l'id d'un restant (tous IA/absents) → durée « réflexion IA ».
+     */
+    private function trickPaceId(string $roomId, array $state, array $alive): ?string
+    {
+        $uncommitted = collect($alive)->reject(fn($p) => $this->hasCommitted($state, $p['id']));
+
+        foreach ($uncommitted as $p) {
+            $present = !$this->presence->isAway($roomId, $p['id']) && !$this->presence->isAutoplay($roomId, $p['id']);
+            if ($present) {
+                return null; // au moins un humain présent doit poser → temps humain complet
+            }
+        }
+
+        return $uncommitted->first()['id'] ?? null; // plus que des IA/absents → cadence IA
     }
 
     /**
@@ -433,7 +454,7 @@ class TarotAfricainEngine implements GameEngine
         $away = array_merge($this->presence->awayIds($roomId), $this->presence->autoplayIds($roomId));
         $this->playTime->startGame($roomId, array_diff(array_column($players, 'id'), $away));
 
-        broadcast(new DealerSet($roomId, $dealerIndex, 1, $nextPlayerIndex, array_column($players, 'id')));
+        broadcast(new DealerSet($roomId, $dealerIndex, 1, $nextPlayerIndex, array_column($players, 'id'), $state['simultaneous']));
 
         $this->scheduleDeal($roomId, 1);
     }
@@ -674,7 +695,7 @@ class TarotAfricainEngine implements GameEngine
 
             // Mode simultané : minuteur partagé du 1er pli (tout le monde pose en même temps).
             if ($this->isSimultaneousPlay($state)) {
-                $this->startTrick($roomId, $state);
+                $this->startTrick($roomId, $state, $alive);
                 return true;
             }
         }
@@ -729,6 +750,13 @@ class TarotAfricainEngine implements GameEngine
             // Pli complet → on révèle tout d'un coup et on résout (pas de relance du minuteur partagé).
             if (count($state['trick']) >= count($alive)) {
                 $this->resolveTrick($roomId, $state, $players, $alive);
+                return;
+            }
+
+            // S'il ne reste que des IA/absents à poser, on raccourcit l'attente (cadence IA) au lieu
+            // de laisser filer les 20 s du minuteur humain. Sinon on garde le minuteur en cours.
+            if ($this->trickPaceId($roomId, $state, $alive) !== null) {
+                $this->startTrick($roomId, $state, $alive);
             }
             return;
         }
@@ -792,7 +820,7 @@ class TarotAfricainEngine implements GameEngine
             $delay = config('tarot_africain.trick_display_seconds', 2);
             // Simultané : minuteur partagé du pli suivant (pas de « gagnant qui entame »).
             if ($this->isSimultaneousPlay($state)) {
-                $this->startTrick($roomId, $state, $delay);
+                $this->startTrick($roomId, $state, $alive, $delay);
             } else {
                 $this->startTurn($roomId, $state, $delay); // le gagnant entame
             }
@@ -1177,6 +1205,7 @@ class TarotAfricainEngine implements GameEngine
                 $state['round'],
                 $state['currentPlayerIndex'],
                 array_column($players, 'id'),
+                $state['simultaneous'] ?? false,
             ));
 
             $this->scheduleDeal($roomId, $state['round']);

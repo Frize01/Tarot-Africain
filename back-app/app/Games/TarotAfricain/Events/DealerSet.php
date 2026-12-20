@@ -17,5 +17,7 @@ class DealerSet implements ShouldBroadcastNow
         public readonly int    $nextPlayerIndex,
         // Ordre des joueurs côté serveur : les index ci-dessus s'y réfèrent.
         public readonly array  $playerIds = [],
+        // mode « cartes simultanées » (réglage d'hôte) : connu dès le début de partie par tous les clients
+        public readonly bool   $simultaneous = false,
     ) {}
 }

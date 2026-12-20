@@ -145,6 +145,8 @@ export const useGameStore = defineStore('game', {
         this.dealer = data.dealerIndex
         this.currentRound = data.round ?? this.currentRound
         this.currentPlayerIndex = data.nextPlayerIndex ?? (data.dealerIndex + 1) % this.players.length
+        // mode « cartes simultanées » : connu dès le début de partie, indépendamment d'un /state
+        this.simultaneous = !!data.simultaneous
         this.phase = Phase.Dealing
         this.turnEndsAt = 0
 
