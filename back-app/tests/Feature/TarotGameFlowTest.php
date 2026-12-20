@@ -940,7 +940,7 @@ it("laisse l'hôte régler le nombre de vies dans le lobby (1 à 20), appliqué 
     // réglages en vigueur et possibles renvoyés au lobby, 10 vies par défaut
     as_($users[1]);
     $lobby = $this->postJson("/api/rooms/{$room->code}/join")->assertOk()->json();
-    expect($lobby['settings'])->toBe(['lives' => 10])
+    expect($lobby['settings'])->toBe(['lives' => 10, 'simultaneous' => 0])
         ->and($lobby['settingsSchema']['lives'])->toMatchArray(['min' => 1, 'max' => 20]);
 
     $this->putJson("/api/rooms/{$room->id}/settings", ['lives' => 5])->assertForbidden();
@@ -962,6 +962,118 @@ it("laisse l'hôte régler le nombre de vies dans le lobby (1 à 20), appliqué 
     expect(array_values(state($room)['lives']))->toBe([3, 3, 3])
         ->and(state($room)['startLives'])->toBe(3);
     expect($this->getJson("/api/rooms/{$room->code}/state")->json('state.startLives'))->toBe(3);
+});
+
+// ----- Mode « cartes simultanées » (réglage d'hôte) -----------------------------
+
+it('mode simultané : chacun pose quand il veut (hors tour), une seule fois, carte cachée aux autres jusqu’à la résolution', function () {
+    $users = makeUsers(3);
+    $byId  = collect($users)->keyBy(fn($u) => (string) $u->id)->all();
+    $room  = setupRoom($users, start: false);
+
+    // l'hôte active le mode simultané dans le lobby
+    as_($users[0]);
+    $this->putJson("/api/rooms/{$room->id}/settings", ['simultaneous' => 1])
+        ->assertOk()->assertJsonPath('settings.simultaneous', 1);
+
+    $this->postJson("/api/rooms/{$room->id}/start")->assertOk();
+    $this->postJson("/api/rooms/{$room->id}/game/init")->assertOk();
+
+    expect(state($room)['simultaneous'])->toBeTrue();
+
+    dealAll($room, $users);
+    expect(state($room)['cardsPerPlayer'])->toBeGreaterThan(1); // sinon ce serait la manche aveugle
+    announceAll($room, $byId);
+    expect(state($room)['phase'])->toBe('playing');
+
+    $players = orderedPlayers($room);
+    $curIdx  = state($room)['currentPlayerIndex'];
+
+    // 1) un joueur qui N'EST PAS le « currentPlayerIndex » peut poser (pas de tour imposé)
+    $otherIdx = ($curIdx + 1) % count($players);
+    $pOther   = (string) $players[$otherIdx]->id;
+    $cardA    = state($room)['hands'][$pOther][0];
+    as_($byId[$pOther]);
+    $this->postJson("/api/rooms/{$room->id}/tarot-africain/play", [
+        'card_id' => $cardA['id'],
+        'excuse_value' => $cardA['value'] === null ? 22 : null,
+    ])->assertOk();
+
+    // 2) il ne peut pas rejouer pour ce pli
+    $cardA2 = state($room)['hands'][$pOther][0] ?? null;
+    if ($cardA2) {
+        as_($byId[$pOther]);
+        $this->postJson("/api/rooms/{$room->id}/tarot-africain/play", [
+            'card_id' => $cardA2['id'], 'excuse_value' => $cardA2['value'] === null ? 22 : null,
+        ])->assertStatus(400);
+    }
+
+    // 3) sa carte est CACHÉE aux autres (playerView) tant que le pli n'est pas complet
+    $engine   = app(\App\Games\TarotAfricain\TarotAfricainEngine::class);
+    $viewerId = (string) $players[$curIdx]->id; // un autre joueur
+    $view     = $engine->playerView($room->id, $viewerId);
+    $hidden   = collect($view['trick'])->firstWhere('playerId', $pOther);
+    expect($hidden)->not->toBeNull()
+        ->and($hidden['card'])->toBeNull(); // on voit qu'il a posé, pas quoi
+    // le poseur, lui, voit sa propre carte
+    $ownView  = $engine->playerView($room->id, $pOther);
+    expect(collect($ownView['trick'])->firstWhere('playerId', $pOther)['card']['id'])->toBe($cardA['id']);
+
+    // 4) les deux autres posent → le pli se résout d'un coup (TrickResolved)
+    $before = Event::dispatched(TrickResolved::class)->count();
+    foreach ($players as $i => $p) {
+        $pid = (string) $p->id;
+        if ($pid === $pOther) continue;
+        $card = state($room)['hands'][$pid][0];
+        as_($byId[$pid]);
+        $this->postJson("/api/rooms/{$room->id}/tarot-africain/play", [
+            'card_id' => $card['id'], 'excuse_value' => $card['value'] === null ? 22 : null,
+        ])->assertOk();
+    }
+
+    expect(Event::dispatched(TrickResolved::class)->count())->toBe($before + 1);
+    // pli vidé, un gagnant a pris le pli
+    expect(state($room)['trick'])->toBe([])
+        ->and(array_sum(state($room)['tricksWon']))->toBe(1);
+});
+
+it("mode simultané : à l'échéance du minuteur partagé, l'IA pose pour tous ceux qui n'ont pas joué", function () {
+    $users = makeUsers(3);
+    $byId  = collect($users)->keyBy(fn($u) => (string) $u->id)->all();
+    $room  = setupRoom($users, start: false);
+
+    as_($users[0]);
+    $this->putJson("/api/rooms/{$room->id}/settings", ['simultaneous' => 1])->assertOk();
+    $this->postJson("/api/rooms/{$room->id}/start")->assertOk();
+    $this->postJson("/api/rooms/{$room->id}/game/init")->assertOk();
+
+    dealAll($room, $users);
+    announceAll($room, $byId);
+    expect(state($room)['phase'])->toBe('playing');
+
+    // un seul joueur pose ; les deux autres laissent filer le temps
+    $players = orderedPlayers($room);
+    $first   = (string) $players[0]->id;
+    $card    = state($room)['hands'][$first][0];
+    as_($byId[$first]);
+    $this->postJson("/api/rooms/{$room->id}/tarot-africain/play", [
+        'card_id' => $card['id'], 'excuse_value' => $card['value'] === null ? 22 : null,
+    ])->assertOk();
+
+    // on force l'échéance dans le passé puis on déclenche le filet (comme TurnTimeout)
+    $store  = app(\App\Game\Support\GameStateStore::class);
+    $s      = $store->get($room->id);
+    $turnSeq = $s['turnSeq'];
+    $s['turnDeadline'] = now()->getTimestampMs() - 1000;
+    $store->save($room->id, $s);
+
+    $before = Event::dispatched(TrickResolved::class)->count();
+    app(\App\Games\TarotAfricain\TarotAfricainEngine::class)->autoPlay($room->id, $turnSeq);
+
+    // l'IA a posé pour les 2 absents → pli résolu d'un coup
+    expect(Event::dispatched(TrickResolved::class)->count())->toBe($before + 1)
+        ->and(array_sum(state($room)['tricksWon']))->toBe(1)
+        ->and(state($room)['trick'])->toBe([]);
 });
 
 // ----- Pause par l'hôte ---------------------------------------------------------

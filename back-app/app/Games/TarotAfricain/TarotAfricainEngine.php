@@ -6,7 +6,7 @@ use App\Game\Contracts\GameEngine;
 use App\Game\Events\{GameOver, GamePaused, PlayerAbandoned, PlayerPresenceChanged};
 use App\Game\Support\{GameLock, GameResults, GameStateStore, PlayTime, Presence, RoomPlayers, TurnTimer};
 use App\Games\TarotAfricain\Events\{
-    AllPlayersAnnounced, BlindRevealed, CardPlayed, CardsDealt, DealerSet,
+    AllPlayersAnnounced, BlindRevealed, CardCommitted, CardPlayed, CardsDealt, DealerSet,
     PlayerAnnounced, RoundScored, TrickResolved
 };
 use App\Games\TarotAfricain\Jobs\{DealTimeout, NextRoundTimeout};
@@ -71,6 +71,67 @@ class TarotAfricainEngine implements GameEngine
     {
         $expected = collect($players)->search(fn($p) => $p['id'] === $playerId);
         return $state['currentPlayerIndex'] === $expected;
+    }
+
+    /**
+     * Manche jouée en « cartes simultanées » : tout le monde pose en même temps (face cachée),
+     * puis on révèle d'un coup. La manche à 1 carte (déjà retournée d'un bloc) garde son flux.
+     */
+    private function isSimultaneousPlay(array $state): bool
+    {
+        return !empty($state['simultaneous']) && ($state['cardsPerPlayer'] ?? 1) > 1;
+    }
+
+    /** Démarre le minuteur partagé d'un pli simultané (un seul décompte pour tous). */
+    private function startTrick(string $roomId, array $state, int $delaySeconds = 0): void
+    {
+        // playerId = null → durée par défaut (game.turn_seconds), pas liée à un joueur précis.
+        $this->timer->start($roomId, $state, null, $delaySeconds);
+    }
+
+    /**
+     * Retire la carte $cardId de la main de $playerId et l'ajoute au pli courant.
+     * Partagé par le flux séquentiel et le flux simultané. Valide la carte et l'Excuse.
+     * Mute $state (par référence). Renvoie la carte posée.
+     */
+    private function appendPlay(array &$state, string $playerId, int $cardId, ?int $excuseValue): array
+    {
+        $hand    = $state['hands'][$playerId] ?? [];
+        $cardIdx = collect($hand)->search(fn($c) => $c['id'] === $cardId);
+
+        if ($cardIdx === false) {
+            abort(400, 'Carte introuvable dans votre main.');
+        }
+
+        $card = $hand[$cardIdx];
+
+        // excuse = 0 ou 22
+        $isExcuse = $card['value'] === null;
+        if ($isExcuse && !in_array($excuseValue, [0, 22], true)) {
+            abort(400, "Choisissez la valeur de l'Excuse : 0 ou 22.");
+        }
+        $excuseValue = $isExcuse ? $excuseValue : null;
+
+        array_splice($state['hands'][$playerId], $cardIdx, 1);
+        $state['trick'][] = ['playerId' => $playerId, 'card' => $card, 'excuseValue' => $excuseValue];
+
+        return $card;
+    }
+
+    /** A joué sa carte dans le pli simultané en cours ? */
+    private function hasCommitted(array $state, string $playerId): bool
+    {
+        return collect($state['trick'] ?? [])->contains(fn($t) => (string) $t['playerId'] === (string) $playerId);
+    }
+
+    /** Pli à diffuser (joueur + carte + valeur d'Excuse), réindexé proprement pour le JSON. */
+    private function publicTrick(array $trick): array
+    {
+        return collect($trick)->map(fn($t) => [
+            'playerId'    => (string) $t['playerId'],
+            'card'        => $t['card'],
+            'excuseValue' => $t['excuseValue'] ?? null,
+        ])->values()->all();
     }
 
     // =========================================================================
@@ -153,6 +214,12 @@ class TarotAfricainEngine implements GameEngine
                 $players  = RoomPlayers::ordered($room);
                 $state    = $this->store->get($roomId);
 
+                // ───── Simultané : l'IA joue pour TOUS ceux qui n'ont pas encore posé ─────
+                if ($this->isSimultaneousPlay($state) && ($state['phase'] ?? null) === 'playing') {
+                    $this->autoPlaySimultaneous($roomId, $room, $players, $state);
+                    return;
+                }
+
                 // Garde-fou : liste des joueurs incohérente avec l'état (ne devrait plus arriver)
                 if (!isset($players[$state['currentPlayerIndex']])) {
                     Log::warning("autoPlay {$roomId} : aucun joueur à l'index {$state['currentPlayerIndex']} (" . count($players) . ' joueur(s) dans la room)');
@@ -201,6 +268,48 @@ class TarotAfricainEngine implements GameEngine
         }
     }
 
+    /**
+     * Fin du minuteur partagé d'un pli simultané : l'IA pose à l'aveugle pour tous les joueurs
+     * vivants qui n'ont pas encore posé, puis on révèle et on résout le pli d'un coup.
+     */
+    private function autoPlaySimultaneous(string $roomId, Room $room, array $players, array $state): void
+    {
+        $alive   = $this->alivePlayers($players, $state['lives']);
+        $startsAt = isset($state['turnStartsAt'])
+            ? \Illuminate\Support\Carbon::createFromTimestampMs($state['turnStartsAt'])
+            : null;
+
+        foreach ($alive as $p) {
+            $pid = $p['id'];
+            if ($this->hasCommitted($state, $pid)) {
+                continue; // a posé dans les temps
+            }
+
+            $hand = $state['hands'][$pid] ?? [];
+            if (empty($hand)) {
+                continue;
+            }
+
+            $isBot  = $room->players->firstWhere('id', (int) $pid)?->is_bot;
+            $bot    = $isBot ? $this->bot->withMistakes((float) config('game.bot_mistake_rate', 0)) : $this->bot;
+            $needed = ($state['announcements'][$pid] ?? 0) - ($state['tricksWon'][$pid] ?? 0);
+            // pli caché : l'IA décide à l'aveugle, comme tout le monde en mode simultané
+            $choice = $bot->chooseCard($hand, [], $needed);
+
+            $this->log($roomId, $pid, 'turn_timeout', ['phase' => 'playing', 'simultaneous' => true]);
+            $this->playTime->autoTurn($roomId, $pid, $startsAt);
+
+            $this->appendPlay($state, $pid, $choice['cardId'], $choice['excuseValue']);
+            broadcast(new CardCommitted($roomId, $pid, count($state['trick']), count($alive)));
+        }
+
+        $this->store->save($roomId, $state);
+
+        if (count($state['trick']) >= count($alive)) {
+            $this->resolveTrick($roomId, $state, $players, $alive);
+        }
+    }
+
     // =========================================================================
     // Logging
     // =========================================================================
@@ -225,8 +334,20 @@ class TarotAfricainEngine implements GameEngine
         $state   = $this->store->get($roomId);
         $hands   = $state['hands'] ?? [];
 
+        // Mode simultané, pli en cours : on NE révèle PAS la carte des autres (face cachée) tant que
+        // le pli n'est pas complet. On garde la sienne visible. À la résolution, le pli est remis à zéro.
+        $trick = $state['trick'] ?? [];
+        if ($this->isSimultaneousPlay($state) && ($state['phase'] ?? null) === 'playing') {
+            $trick = collect($trick)->map(fn($t) => (string) $t['playerId'] === (string) $playerId
+                ? $t
+                : ['playerId' => (string) $t['playerId'], 'card' => null, 'excuseValue' => null]
+            )->values()->all();
+        }
+
         return [
             'phase'              => $state['phase'],
+            // mode « cartes simultanées » : le front masque/aligne l'UI (pas de « c'est à X de jouer »)
+            'simultaneous'       => !empty($state['simultaneous']),
             'round'              => $state['round'],
             'dealerIndex'        => $state['dealerIndex'],
             'currentPlayerIndex' => $state['currentPlayerIndex'],
@@ -236,7 +357,7 @@ class TarotAfricainEngine implements GameEngine
             'startLives'         => $state['startLives'] ?? null,
             'announcements'      => (object) ($state['announcements'] ?? []),
             'tricksWon'          => $state['tricksWon'] ?? [],
-            'trick'              => $state['trick'] ?? [],
+            'trick'              => $trick,
             // écran de fin de manche (phase scoring) : bilan à réafficher après un refresh
             'lastResults'        => ($state['phase'] ?? null) === 'scoring' ? ($state['lastResults'] ?? []) : [],
             // les mains adverses restent cachées : seulement le nombre de cartes
@@ -278,12 +399,15 @@ class TarotAfricainEngine implements GameEngine
         }
 
         // vies au départ : réglage de l'hôte dans le lobby, sinon valeur par défaut du jeu
-        $lives            = $room->gameSettings()['lives'] ?? $config['lives'];
+        $settings         = $room->gameSettings();
+        $lives            = $settings['lives'] ?? $config['lives'];
         $dealerIndex      = random_int(0, $n - 1);
         $nextPlayerIndex  = ($dealerIndex + 1) % $n;
 
         $state = [
             'phase'               => 'dealing',
+            // mode « cartes simultanées » (réglage d'hôte) : tout le monde pose en même temps.
+            'simultaneous'        => (bool) ($settings['simultaneous'] ?? 0),
             'round'               => 1,
             'lives'               => collect($players)->mapWithKeys(fn($p) => [$p['id'] => $lives])->all(),
             'deck'                => $this->deck->fresh(),
@@ -547,9 +671,15 @@ class TarotAfricainEngine implements GameEngine
                 $this->revealBlind($roomId, $state, $players, $alive);
                 return true;
             }
+
+            // Mode simultané : minuteur partagé du 1er pli (tout le monde pose en même temps).
+            if ($this->isSimultaneousPlay($state)) {
+                $this->startTrick($roomId, $state);
+                return true;
+            }
         }
 
-        // prochain annonceur, ou 1er joueur du 1er pli
+        // prochain annonceur, ou (fin des annonces en mode classique) 1er joueur du 1er pli
         $this->startTurn($roomId, $state);
 
         return true;
@@ -582,29 +712,34 @@ class TarotAfricainEngine implements GameEngine
             abort(400, "Ce n'est pas le moment de jouer une carte.");
         }
 
+        $alive = $this->alivePlayers($players, $state['lives']);
+
+        // ───── Mode simultané : chacun pose quand il veut, face cachée, on révèle à la fin ─────
+        if ($this->isSimultaneousPlay($state)) {
+            abort_unless(($state['lives'][$playerId] ?? 0) > 0, 400, "Vous n'êtes plus en jeu.");
+            abort_if($this->hasCommitted($state, $playerId), 400, 'Vous avez déjà posé une carte pour ce pli.');
+
+            $card = $this->appendPlay($state, $playerId, $cardId, $excuseValue);
+            $this->store->save($roomId, $state);
+            $this->log($roomId, $playerId, 'card_committed', ['cardId' => $cardId]);
+
+            // On ne révèle PAS la carte aux autres : juste le nombre de joueurs ayant posé.
+            broadcast(new CardCommitted($roomId, $playerId, count($state['trick']), count($alive)));
+
+            // Pli complet → on révèle tout d'un coup et on résout (pas de relance du minuteur partagé).
+            if (count($state['trick']) >= count($alive)) {
+                $this->resolveTrick($roomId, $state, $players, $alive);
+            }
+            return;
+        }
+
+        // ───── Mode classique : chacun son tour ─────
         if (!$this->assertCurrentPlayer($state, $players, $playerId)) {
             abort(400, "Ce n'est pas votre tour.");
         }
 
-        // Retirer la carte de la main
-        $hand    = $state['hands'][$playerId] ?? [];
-        $cardIdx = collect($hand)->search(fn($c) => $c['id'] === $cardId);
-
-        if ($cardIdx === false) {
-            abort(400, 'Carte introuvable dans votre main.');
-        }
-
-        $card = $hand[$cardIdx];
-
-        // excuse = 0 ou 22
-        $isExcuse = $card['value'] === null;
-        if ($isExcuse && !in_array($excuseValue, [0, 22], true)) {
-            abort(400, "Choisissez la valeur de l'Excuse : 0 ou 22.");
-        }
-        $excuseValue = $isExcuse ? $excuseValue : null;
-        array_splice($state['hands'][$playerId], $cardIdx, 1);
-
-        $state['trick'][] = ['playerId' => $playerId, 'card' => $card, 'excuseValue' => $excuseValue];
+        $card        = $this->appendPlay($state, $playerId, $cardId, $excuseValue);
+        $excuseValue = $card['value'] === null ? $excuseValue : null;
         $state['currentPlayerIndex'] = $this->nextAliveIndex(
             $state['currentPlayerIndex'], $players, $state['lives']
         );
@@ -613,8 +748,6 @@ class TarotAfricainEngine implements GameEngine
         $this->log($roomId, $playerId, 'card_played', ['cardId' => $cardId, 'excuseValue' => $excuseValue]);
 
         broadcast(new CardPlayed($roomId, $playerId, $card, $excuseValue, $state['currentPlayerIndex']));
-
-        $alive = $this->alivePlayers($players, $state['lives']);
 
         // Pli incomplet — on attend les autres joueurs
         if (count($state['trick']) < count($alive)) {
@@ -643,13 +776,26 @@ class TarotAfricainEngine implements GameEngine
         $this->store->persist($roomId, $state);
         $this->log($roomId, $winnerId, 'trick_resolved', ['trick' => $trick]);
 
-        broadcast(new TrickResolved($roomId, $winnerId, collect($trick)->pluck('card')->all()));
+        // On envoie le pli complet (joueur + carte + valeur d'Excuse) : en mode simultané, c'est
+        // ici que les autres découvrent les cartes retournées d'un coup. Les `cards` nus restent
+        // pour compatibilité (tas des plis gagnés côté front).
+        broadcast(new TrickResolved(
+            $roomId,
+            $winnerId,
+            collect($trick)->pluck('card')->all(),
+            $this->publicTrick($trick),
+        ));
 
         $handsLeft = collect($alive)->some(fn($p) => count($state['hands'][$p['id']] ?? []) > 0);
 
         if ($handsLeft) {
-            // le gagnant entame, après le temps d'affichage du pli côté front
-            $this->startTurn($roomId, $state, config('tarot_africain.trick_display_seconds', 2));
+            $delay = config('tarot_africain.trick_display_seconds', 2);
+            // Simultané : minuteur partagé du pli suivant (pas de « gagnant qui entame »).
+            if ($this->isSimultaneousPlay($state)) {
+                $this->startTrick($roomId, $state, $delay);
+            } else {
+                $this->startTurn($roomId, $state, $delay); // le gagnant entame
+            }
             return;
         }
 

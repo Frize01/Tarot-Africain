@@ -25,6 +25,10 @@ export interface SettingRule {
   min: number
   max: number
   default: number
+  /** 'toggle' → interrupteur oui/non (valeur 0/1) au lieu d'un pas à pas numérique */
+  type?: 'toggle'
+  /** aide affichée sous le libellé (optionnel) */
+  help?: string
 }
 
 /**

@@ -13,6 +13,7 @@ class TrickResolved implements ShouldBroadcastNow
     public function __construct(
         public readonly string $roomId,
         public readonly string $winnerId,
-        public readonly array  $trick,  // [{playerId, card}, ...]
+        public readonly array  $trick,    // cartes nues [card, ...] (tas des plis gagnés côté front)
+        public readonly array  $entries = [], // pli complet [{playerId, card, excuseValue}, ...] : révélation simultanée
     ) {}
 }

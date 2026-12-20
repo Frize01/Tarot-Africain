@@ -64,6 +64,10 @@ export interface GameState {
   dealer: number
   current: number
   phase: Phase
+  /** mode « cartes simultanées » : tout le monde pose en même temps (pas de « c'est à X de jouer ») */
+  simultaneous: boolean
+  /** mode simultané : le joueur local a déjà posé sa carte pour ce pli (en attente des autres) */
+  iCommitted: boolean
   /** manche à 1 carte : on voit les cartes des autres mais pas la sienne */
   blind: boolean
   trick: TrickPlay[]

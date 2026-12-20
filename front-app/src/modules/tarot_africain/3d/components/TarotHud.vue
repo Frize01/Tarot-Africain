@@ -16,6 +16,11 @@ function heartState(i: number, lives: number, lost: number): 'full' | 'broken' |
 const me = computed(() => props.game.players[props.game.me])
 const myTurn = computed(() => props.game.current === props.game.me)
 const currentName = computed(() => props.game.players[props.game.current]?.name ?? '')
+// Mode simultané : « à moi de jouer » = je n'ai pas encore posé ma carte pour ce pli.
+const canPlayNow = computed(() => props.game.phase === 'playing'
+  && (props.game.simultaneous ? !props.game.iCommitted : myTurn.value))
+// Panneau Excuse : en simultané, le choix 0/22 est local au poseur (pas de « tour » serveur).
+const canChooseExcuse = computed(() => props.game.phase === 'excuse' && (myTurn.value || props.game.simultaneous))
 
 // Horloge locale qui tick pour le compte à rebours du tour
 const now = ref(Date.now())
@@ -63,8 +68,10 @@ const status = computed(() => {
   switch (g.phase) {
     case 'dealing': return 'Distribution des cartes…'
     case 'betting': return myTurn.value ? 'À toi d’annoncer tes plis' : `${currentName.value} annonce…`
-    case 'playing': return myTurn.value ? 'À toi de jouer' : `C’est à ${currentName.value} de jouer`
-    case 'excuse': return myTurn.value ? 'Choisis la valeur de l’Excuse' : `${currentName.value} choisit la valeur de l’Excuse`
+    case 'playing':
+      if (g.simultaneous) return g.iCommitted ? 'Carte posée — en attente des autres…' : 'Posez tous votre carte !'
+      return myTurn.value ? 'À toi de jouer' : `C’est à ${currentName.value} de jouer`
+    case 'excuse': return (myTurn.value || g.simultaneous) ? 'Choisis la valeur de l’Excuse' : `${currentName.value} choisit la valeur de l’Excuse`
     case 'trickEnd': return g.lastTrickWinner == null ? 'Pli terminé' : `${g.players[g.lastTrickWinner]?.name ?? '?'} remporte le pli`
     case 'roundEnd': return 'Fin de la manche'
     case 'gameOver': return 'Partie terminée'
@@ -83,8 +90,8 @@ const totalBets = computed(() => props.game.players.reduce((s, p) => s + (p.bet 
       <div class="round">MANCHE {{ game.round }} · {{ game.cardsPerRound }} CARTE{{ game.cardsPerRound > 1 ? 'S' : '' }}</div>
       <div v-if="game.lastRound" class="last-round">Dernière manche · arrêt voté</div>
       <div class="hud-status">{{ status }}</div>
-      <div v-if="secondsLeft !== null" class="timer" :class="{ urgent: secondsLeft <= 5, mine: myTurn }">
-        <VIcon name="timer" /> {{ secondsLeft }}s<span v-if="myTurn && secondsLeft <= 5" class="timer-hint"> — sinon l’IA joue</span>
+      <div v-if="secondsLeft !== null" class="timer" :class="{ urgent: secondsLeft <= 5, mine: myTurn || canPlayNow }">
+        <VIcon name="timer" /> {{ secondsLeft }}s<span v-if="(myTurn || canPlayNow) && secondsLeft <= 5" class="timer-hint"> — sinon l’IA joue</span>
       </div>
     </div>
 
@@ -113,7 +120,7 @@ const totalBets = computed(() => props.game.players.reduce((s, p) => s + (p.bet 
 
     <!-- Excuse -->
     <transition name="rise">
-      <div v-if="game.phase === 'excuse' && myTurn" class="bet-panel">
+      <div v-if="canChooseExcuse" class="bet-panel">
         <div class="bet-title"><VIcon name="star" /> L’Excuse vaut…</div>
         <div class="bet-buttons">
           <button class="chip wide" @click="emit('excuse', 0)">0 <small>(perd)</small></button>

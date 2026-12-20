@@ -71,16 +71,28 @@ const leftTab = ref<'invite' | 'settings'>('invite')
 let settingsTimer: ReturnType<typeof setTimeout> | undefined
 let settingsBeforeEdit: Record<string, number> | null = null
 
-function stepSetting(key: string, delta: number) {
-  const rule = lobbyStore.settingsSchema[key]
-  if (!rule || !lobbyStore.isHost) return
-  const current = lobbyStore.settings[key] ?? rule.default
-  const next = Math.min(rule.max, Math.max(rule.min, current + delta))
+function setSetting(key: string, next: number) {
+  const current = lobbyStore.settings[key] ?? lobbyStore.settingsSchema[key]?.default
   if (next === current) return
   settingsBeforeEdit ??= { ...lobbyStore.settings }
   lobbyStore.settings = { ...lobbyStore.settings, [key]: next }
   clearTimeout(settingsTimer)
   settingsTimer = setTimeout(saveSettings, 350)
+}
+
+function stepSetting(key: string, delta: number) {
+  const rule = lobbyStore.settingsSchema[key]
+  if (!rule || !lobbyStore.isHost) return
+  const current = lobbyStore.settings[key] ?? rule.default
+  setSetting(key, Math.min(rule.max, Math.max(rule.min, current + delta)))
+}
+
+/** Réglage interrupteur (type 'toggle') : bascule 0/1. */
+function toggleSetting(key: string) {
+  const rule = lobbyStore.settingsSchema[key]
+  if (!rule || !lobbyStore.isHost) return
+  const current = lobbyStore.settings[key] ?? rule.default
+  setSetting(key, current ? 0 : 1)
 }
 
 async function saveSettings() {
@@ -311,25 +323,48 @@ onUnmounted(async () => {
               <div class="w-full space-y-2 text-left">
                 <div v-for="[key, rule] in settingEntries" :key="key"
                      class="flex items-center justify-between gap-4 rounded-lg border border-gold-300/10 bg-gold-300/[0.03] px-4 py-3">
-                  <span class="flex items-center gap-1.5 text-sm font-semibold text-parchment-50/85">
-                    <VIcon v-if="key === 'lives'" name="heart" class="h-4 w-4" />{{ rule.label }}
+                  <span class="flex min-w-0 flex-col gap-0.5">
+                    <span class="flex items-center gap-1.5 text-sm font-semibold text-parchment-50/85">
+                      <VIcon v-if="key === 'lives'" name="heart" class="h-4 w-4" />
+                      <VIcon v-else-if="key === 'simultaneous'" name="card-back" class="h-4 w-4" />{{ rule.label }}
+                    </span>
+                    <span v-if="rule.help" class="text-xs italic text-parchment-50/55">{{ rule.help }}</span>
                   </span>
-                  <div v-if="lobbyStore.isHost" class="flex items-center gap-2" role="group" :aria-label="rule.label">
-                    <button type="button"
-                            class="h-8 w-8 rounded-md border border-gold-300/40 bg-transparent text-lg font-bold leading-none text-gold-200 transition-colors hover:bg-gold-300/10 disabled:cursor-not-allowed disabled:opacity-30"
-                            :disabled="(lobbyStore.settings[key] ?? rule.default) <= rule.min"
-                            :aria-label="`${rule.label} : moins`" @click="stepSetting(key, -1)">−</button>
-                    <span class="w-8 text-center text-lg font-bold tabular-nums text-gold-200" aria-live="polite">
+
+                  <!-- Interrupteur oui/non (type 'toggle') -->
+                  <template v-if="rule.type === 'toggle'">
+                    <button v-if="lobbyStore.isHost" type="button" role="switch"
+                            :aria-checked="!!(lobbyStore.settings[key] ?? rule.default)" :aria-label="rule.label"
+                            class="relative h-7 w-12 shrink-0 rounded-full border transition-colors"
+                            :class="(lobbyStore.settings[key] ?? rule.default) ? 'border-gold-300/60 bg-gold-400/80' : 'border-gold-300/30 bg-gold-300/10'"
+                            @click="toggleSetting(key)">
+                      <span class="absolute top-1/2 h-5 w-5 -translate-y-1/2 rounded-full bg-parchment-50 shadow transition-all"
+                            :class="(lobbyStore.settings[key] ?? rule.default) ? 'left-6' : 'left-1'" />
+                    </button>
+                    <span v-else class="shrink-0 rounded-full border border-gold-300/30 bg-gold-300/10 px-3 py-0.5 text-sm font-bold text-gold-200">
+                      {{ (lobbyStore.settings[key] ?? rule.default) ? 'Oui' : 'Non' }}
+                    </span>
+                  </template>
+
+                  <!-- Pas à pas numérique (défaut) -->
+                  <template v-else>
+                    <div v-if="lobbyStore.isHost" class="flex items-center gap-2" role="group" :aria-label="rule.label">
+                      <button type="button"
+                              class="h-8 w-8 rounded-md border border-gold-300/40 bg-transparent text-lg font-bold leading-none text-gold-200 transition-colors hover:bg-gold-300/10 disabled:cursor-not-allowed disabled:opacity-30"
+                              :disabled="(lobbyStore.settings[key] ?? rule.default) <= rule.min"
+                              :aria-label="`${rule.label} : moins`" @click="stepSetting(key, -1)">−</button>
+                      <span class="w-8 text-center text-lg font-bold tabular-nums text-gold-200" aria-live="polite">
+                        {{ lobbyStore.settings[key] ?? rule.default }}
+                      </span>
+                      <button type="button"
+                              class="h-8 w-8 rounded-md border border-gold-300/40 bg-transparent text-lg font-bold leading-none text-gold-200 transition-colors hover:bg-gold-300/10 disabled:cursor-not-allowed disabled:opacity-30"
+                              :disabled="(lobbyStore.settings[key] ?? rule.default) >= rule.max"
+                              :aria-label="`${rule.label} : plus`" @click="stepSetting(key, 1)">+</button>
+                    </div>
+                    <span v-else class="shrink-0 rounded-full border border-gold-300/30 bg-gold-300/10 px-3 py-0.5 text-sm font-bold tabular-nums text-gold-200">
                       {{ lobbyStore.settings[key] ?? rule.default }}
                     </span>
-                    <button type="button"
-                            class="h-8 w-8 rounded-md border border-gold-300/40 bg-transparent text-lg font-bold leading-none text-gold-200 transition-colors hover:bg-gold-300/10 disabled:cursor-not-allowed disabled:opacity-30"
-                            :disabled="(lobbyStore.settings[key] ?? rule.default) >= rule.max"
-                            :aria-label="`${rule.label} : plus`" @click="stepSetting(key, 1)">+</button>
-                  </div>
-                  <span v-else class="rounded-full border border-gold-300/30 bg-gold-300/10 px-3 py-0.5 text-sm font-bold tabular-nums text-gold-200">
-                    {{ lobbyStore.settings[key] ?? rule.default }}
-                  </span>
+                  </template>
                 </div>
               </div>
             </div>

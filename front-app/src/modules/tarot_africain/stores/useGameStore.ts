@@ -53,6 +53,8 @@ export const useGameStore = defineStore('game', {
     currentRound: 1,
     // combien de carte recu manche
     cardsPerPlayer: 0,
+    // mode « cartes simultanées » (réglage d'hôte) : tout le monde pose en même temps, face cachée
+    simultaneous: false,
     // les différents états (liste la haut)
     phase: Phase.Rolling as Phase,
     // les cartes posé de la pli en cours ( id, carte, value excuse)
@@ -223,10 +225,30 @@ export const useGameStore = defineStore('game', {
         this.currentPlayerIndex = data.nextPlayerIndex
       })
 
+      // Mode simultané : un joueur a posé sa carte FACE CACHÉE. On ne connaît pas sa carte
+      // (révélée d'un coup par TrickResolved) — on pose juste un dos à son siège.
+      channel.listen('CardCommitted', (data: any) => {
+        const pid = String(data.playerId)
+        // notre propre pose est déjà appliquée en optimiste (playCard) ; on ne la rejoue pas
+        if (sameId(pid, lobby.myId)) return
+        if (this.trick.some(t => sameId(t.playerId, pid))) return
+        this.trick.push({ playerId: pid, card: null as any, excuseValue: undefined })
+        const player = this.players.find(p => sameId(p.id, pid))
+        if (player && player.hand && player.hand.length) player.hand = player.hand.slice(1)
+      })
+
       channel.listen('TrickResolved', (data: any) => {
         this.phase = Phase.Resolving
         this.resolvingUntil = Date.now() + 2000
         this.lastTrickWinnerId = data.winnerId != null ? String(data.winnerId) : null
+        // Mode simultané : on révèle toutes les cartes d'un coup (jusqu'ici faces cachées).
+        if (this.simultaneous && Array.isArray(data.entries) && data.entries.length) {
+          this.trick = data.entries.map((e: any) => ({
+            playerId: String(e.playerId),
+            card: e.card,
+            excuseValue: e.excuseValue ?? undefined,
+          }))
+        }
         setTimeout(() => {
           this.trick = []
           const winner = this.players.find(p => sameId(p.id, data.winnerId))
@@ -347,9 +369,31 @@ export const useGameStore = defineStore('game', {
 
     async playCard(cardId: number, excuseValue: number | null = null): Promise<void> {
       const lobby = useLobbyStore()
+
+      // Mode simultané : on pose tout de suite notre carte (visible pour nous seuls), on la retire
+      // de notre main et on se marque « a posé » — sans attendre le serveur. Les autres ne la voient
+      // pas (le serveur diffuse un CardCommitted sans carte). Rollback si le coup est refusé.
+      let rollback: (() => void) | null = null
+      if (this.simultaneous && this.phase === Phase.Playing) {
+        const me = this.players.find(p => sameId(p.id, lobby.myId))
+        const card = me?.hand?.find((c: any) => c?.id === cardId) ?? null
+        if (me && card && !this.trick.some(t => sameId(t.playerId, lobby.myId))) {
+          const prevHand = me.hand
+          me.hand = (me.hand ?? []).filter((c: any) => c?.id !== cardId)
+          this.trick.push({ playerId: String(lobby.myId), card, excuseValue: (excuseValue ?? undefined) as 0 | 22 | undefined })
+          rollback = () => {
+            me.hand = prevHand
+            this.trick = this.trick.filter(t => !sameId(t.playerId, lobby.myId))
+          }
+        }
+      }
+
       const res = await apiTarot.playTarotCard(lobby.roomId, cardId, excuseValue)
-      // coup refusé : notre écran n'est sans doute plus à jour → on se recale sur le serveur
-      if (!res.success) this.resync(`coup refusé (${res.message ?? 'sans message'})`)
+      // coup refusé : notre écran n'est sans doute plus à jour → on annule l'optimiste et on se recale
+      if (!res.success) {
+        if (rollback) rollback()
+        this.resync(`coup refusé (${res.message ?? 'sans message'})`)
+      }
     },
 
     /**
@@ -502,6 +546,7 @@ export const useGameStore = defineStore('game', {
         this.dealer = state.dealerIndex ?? 0
         this.currentPlayerIndex = state.currentPlayerIndex ?? 0
         this.cardsPerPlayer = state.cardsPerPlayer ?? 0
+        this.simultaneous = !!state.simultaneous
         this.lastRound = !!state.stopRequested
         this.pausedAt = state.pausedAt ? Date.now() - Math.max(0, (state.serverNow ?? 0) - state.pausedAt) : 0
         // manche à 1 carte en cours d'annonce : cartes des autres visibles, la sienne cachée

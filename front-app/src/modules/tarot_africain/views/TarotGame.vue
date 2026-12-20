@@ -48,7 +48,9 @@ watch(mode, (m) => game.lookSync.setActive(m === '3d'), { immediate: true })
 
 // Vibration quand la main passe au joueur local (rouage → Préférences → Vibrations)
 const myTurn = computed(() =>
-  state.current === state.me && ['betting', 'playing', 'excuse'].includes(state.phase))
+  (state.simultaneous && state.phase === 'playing'
+    ? !state.iCommitted
+    : state.current === state.me) && ['betting', 'playing', 'excuse'].includes(state.phase))
 watch(myTurn, (now, before) => { if (now && !before) vibrate() })
 
 /* ---------- Rouage → onglet Partie ---------- */

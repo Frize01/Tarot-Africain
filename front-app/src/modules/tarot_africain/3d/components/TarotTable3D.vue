@@ -335,12 +335,17 @@ function syncCards(dt: number, t: number) {
   }
 
   const active = ['betting', 'playing', 'excuse'].includes(g.phase)
+  // Mode simultané : un siège est « actif » tant qu'il n'a pas posé sa carte.
+  const seatActive = (i: number) => g.simultaneous && g.phase === 'playing'
+    ? !g.trick.some((t) => t.player === i)
+    : active && g.current === i
   seats.forEach((seat, i) => {
     if (i === g.me) return
-    seat.avatar!.holdCards(handCards[i]!, g.blind, dt, active && g.current === i, t)
+    seat.avatar!.holdCards(handCards[i]!, g.blind, dt, seatActive(i), t)
   })
   if (hovered && !handCards[g.me]!.includes(hovered)) hovered = null
-  const myTurn = g.current === g.me && ['betting', 'playing', 'excuse'].includes(g.phase)
+  const myTurn = ['betting', 'playing', 'excuse'].includes(g.phase)
+    && (g.simultaneous && g.phase === 'playing' ? !g.iCommitted : g.current === g.me)
   const shown = myTurn || g.phase === 'dealing'
   // En regardant vers le bas (glisser vers le haut), on abaisse l'éventail pour voir les cartes posées
   fp.update(handCards[g.me]!, props.canPlay ? hovered : null, g.blind, dt, shown ? lookRaise : 0)
@@ -619,7 +624,9 @@ onBeforeUnmount(() => {
         :ref="(el) => (seatEls[i] = el as HTMLElement | null)"
         class="seat"
         :class="{
-          active: game.current === i && ['betting', 'playing', 'excuse'].includes(game.phase),
+          active: game.simultaneous && game.phase === 'playing'
+            ? !game.trick.some((t) => t.player === i)
+            : game.current === i && ['betting', 'playing', 'excuse'].includes(game.phase),
           out: p.eliminated,
           won: game.phase === 'trickEnd' && game.lastTrickWinner === i,
         }"

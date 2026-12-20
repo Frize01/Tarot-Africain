@@ -69,7 +69,13 @@ const trick = computed(() =>
 
 /* ---------------- Main du joueur local ---------------- */
 const myHand = computed(() => props.game.players[props.game.me]?.hand ?? [])
-const myTurn = computed(() => props.game.current === props.game.me && activePhase.value)
+// Mode simultané : « à moi » = phase de jeu et je n'ai pas encore posé.
+const seatActive = (i: number) => props.game.simultaneous && props.game.phase === 'playing'
+  ? !props.game.trick.some((t) => t.player === i)
+  : props.game.current === i && activePhase.value
+const myTurn = computed(() => props.game.simultaneous && props.game.phase === 'playing'
+  ? !props.game.iCommitted
+  : props.game.current === props.game.me && activePhase.value)
 function fanStyle(k: number, n: number) {
   const mid = (n - 1) / 2
   const spread = Math.min(8, 40 / Math.max(1, n)) // degrés entre deux cartes
@@ -95,7 +101,7 @@ const initials = (name: string) => name.slice(0, 2).toUpperCase()
         :key="p.id"
         class="seat"
         :class="{
-          active: game.current === i && activePhase,
+          active: seatActive(i),
           won: game.phase === 'trickEnd' && game.lastTrickWinner === i,
           out: p.eliminated,
         }"

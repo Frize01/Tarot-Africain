@@ -14,6 +14,16 @@ return [
     // Sans réglage, la valeur par défaut s'applique.
     'settings' => [
         'lives' => ['label' => 'Vies au départ', 'min' => 1, 'max' => 20, 'default' => 10],
+        // Mode « cartes simultanées » : au lieu de jouer chacun son tour, tout le monde
+        // pose sa carte en même temps (face cachée), puis on révèle d'un coup. cf. isSimultaneousPlay().
+        'simultaneous' => [
+            'label'   => 'Cartes simultanées',
+            'min'     => 0,
+            'max'     => 1,
+            'default' => 0,
+            'type'    => 'toggle',
+            'help'    => 'Tout le monde pose sa carte en même temps, à l’aveugle, puis on révèle. Les annonces restent chacun son tour.',
+        ],
     ],
 
     // Écran de fin de manche : l'host lance la suivante ; sans clic, elle démarre seule après ce délai.

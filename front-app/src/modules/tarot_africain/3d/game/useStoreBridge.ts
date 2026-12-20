@@ -60,6 +60,8 @@ export function useTarotStoreGame() {
     dealer: 0,
     current: 0,
     phase: 'idle',
+    simultaneous: false,
+    iCommitted: false,
     blind: false,
     trick: [],
     wonPiles: [],
@@ -84,6 +86,10 @@ export function useTarotStoreGame() {
     state.cardsPerRound = store.cardsPerPlayer
     state.dealer = store.dealer
     state.current = store.currentPlayerIndex
+    state.simultaneous = store.simultaneous
+    // mode simultané : ai-je déjà posé ma carte pour ce pli ?
+    state.iCommitted = store.simultaneous
+      && store.trick.some((t) => sameId(t.playerId, lobby.myId))
     // Phase locale « excuse » : le joueur local a posé l'Excuse et doit choisir 0/22.
     state.phase = pendingExcuse.value ? 'excuse' : (PHASE_MAP[store.phase] ?? 'idle')
     state.turnEndsAt = store.turnEndsAt
@@ -323,7 +329,9 @@ export function useTarotStoreGame() {
     }
   }
 
-  const canPlay = computed(() => state.phase === 'playing' && state.current === state.me)
+  // Classique : c'est mon tour. Simultané : phase de jeu et je n'ai pas encore posé.
+  const canPlay = computed(() => state.phase === 'playing'
+    && (state.simultaneous ? !state.iCommitted : state.current === state.me))
 
   return { state, forbiddenBet, placeBet, playCard, chooseExcuse, nextRound, nextRoundLoading, init, leave, leaveBeacon, abandon, canPlay, lookSync, dispose }
 }
