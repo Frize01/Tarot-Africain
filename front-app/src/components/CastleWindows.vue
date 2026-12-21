@@ -10,7 +10,8 @@
  * Coût : 6 petits éléments dont seule l'opacité est animée (composition GPU, sans repeindre),
  * animation mise en pause quand le château n'est plus à l'écran.
  */
-import { onBeforeUnmount, onMounted, ref } from 'vue'
+import { ref } from 'vue'
+import { useInViewport } from '@/composables/useInViewport'
 
 import window1 from '@/assets/images/castle/windows/window-1.webp'
 import window2 from '@/assets/images/castle/windows/window-2.webp'
@@ -45,15 +46,7 @@ const windows = [
 
 // Pause quand le château sort de l'écran (défilement vers le bas de la page)
 const root = ref<HTMLElement | null>(null)
-const visible = ref(true)
-let observer: IntersectionObserver | null = null
-
-onMounted(() => {
-  if (!root.value || typeof IntersectionObserver === 'undefined') return
-  observer = new IntersectionObserver(([entry]) => { visible.value = entry?.isIntersecting ?? true })
-  observer.observe(root.value)
-})
-onBeforeUnmount(() => observer?.disconnect())
+const visible = useInViewport(root)
 </script>
 
 <template>

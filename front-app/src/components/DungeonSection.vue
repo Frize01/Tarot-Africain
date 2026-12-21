@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import HeroSection from '@/components/HeroSection.vue'
+import DungeonTorches from '@/components/DungeonTorches.vue'
 import dungeon from '@/assets/images/dungeon/dungeon.webp'
 import dungeon_large from '@/assets/images/dungeon/dungeon-large.webp'
 import dungeon_small from '@/assets/images/dungeon/dungeon-small.webp'
@@ -32,6 +33,9 @@ withDefaults(
     :image-mobile="dungeon_small"
     :image-desktop="dungeon_large"
     :lazy="lazy">
+
+    <!-- Torches qui brûlent (flamme animée + lumière sur les murs) -->
+    <DungeonTorches />
 
     <!-- Bords assombris (au-dessus de l'image, sous le contenu) -->
     <div v-if="topFade" class="pointer-events-none absolute top-0 inset-x-0 bg-gradient-to-b from-black to-transparent" :style="{ height: fadeSize }" />
