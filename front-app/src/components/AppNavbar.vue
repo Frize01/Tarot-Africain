@@ -18,8 +18,8 @@ import { TitleBadge, useMyRewards } from '@/rewards'
 import NavTile from '@/components/navbar/NavTile.vue'
 import { useSidePanel } from '@/composables/useSidePanel'
 import '@/components/account/theme.css'
-import logoEmblem from '@/asset/logo_emblem.webp'
-import goldCoin from '@/asset/gold_coin.webp'
+import logoEmblem from '@/assets/images/brand/logo-emblem.webp'
+import goldCoin from '@/assets/images/brand/gold-coin.webp'
 import { formatGold } from '@/core/gold'
 
 const { isLoggedIn, isGuest, isAdmin, user } = useAuth()

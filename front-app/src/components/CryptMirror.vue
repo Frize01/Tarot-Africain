@@ -10,8 +10,8 @@
  * la brume reste jusqu'à ce que le personnage soit chargé (`loaded`). Sa largeur est celle du parent.
  */
 import { ref } from 'vue'
-import frame from '@/asset/crypt_mirror.webp'
-import glass from '@/asset/crypt_mirror_glass.webp'
+import frame from '@/assets/images/crypt/mirror.webp'
+import glass from '@/assets/images/crypt/mirror-glass.webp'
 import MirrorGhost from '@/components/MirrorGhost.vue'
 import type { AvatarLook } from '@/core/three/characters'
 import { useNearViewport } from '@/composables/useNearViewport'

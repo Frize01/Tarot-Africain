@@ -4,7 +4,7 @@
  * plafond atteint). Rien si je n'ai pas joué une minute.
  */
 import { computed } from 'vue'
-import goldCoin from '@/asset/gold_coin.webp'
+import goldCoin from '@/assets/images/brand/gold-coin.webp'
 import { formatGold, GOLD_DAILY_CAP, type GoldEarned } from '@/core/gold'
 
 const props = defineProps<{ gold: GoldEarned | null | undefined }>()

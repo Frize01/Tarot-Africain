@@ -20,7 +20,7 @@ import CharacterMirror from '@/components/CharacterMirror.vue'
 import GameSummaryDialog, { type SummaryTarget } from '@/components/account/GameSummaryDialog.vue'
 import '@/components/account/theme.css'
 import VSkeleton from '@/components/VSkeleton.vue'
-import logoEmblem from '@/asset/logo_emblem.webp'
+import logoEmblem from '@/assets/images/brand/logo-emblem.webp'
 import VIcon from '@/components/VIcon.vue'
 
 const { user, isLoggedIn, isGuest, loginUser } = useAuth()

@@ -2,8 +2,8 @@
 import { ref, computed } from 'vue'
 import { RouterLink } from 'vue-router'
 
-import logoEmblem from '@/asset/logo_emblem.webp'
-import castle from '@/asset/castle.webp'
+import logoEmblem from '@/assets/images/brand/logo-emblem.webp'
+import castle from '@/assets/images/castle/castle-full.webp'
 import HeroSection from '@/components/HeroSection.vue'
 import Login from '@/components/Login.vue'
 import Register from '@/components/Register.vue'

@@ -12,7 +12,7 @@ import { type AdminPlayer, fullName } from '../types'
 import { COSMETIC_CATEGORIES, giversText } from '../labels'
 import { dateFmt, ui } from '../ui'
 import VIcon from '@/components/VIcon.vue'
-import goldCoin from '@/asset/gold_coin.webp'
+import goldCoin from '@/assets/images/brand/gold-coin.webp'
 import { formatGold } from '@/core/gold'
 
 const props = defineProps<{ id: number }>()

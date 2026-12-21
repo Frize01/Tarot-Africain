@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import HeroSection from '@/components/HeroSection.vue'
-import dungeon from '@/asset/dungeon.webp'
-import dungeon_large from '@/asset/dungeon_large.webp'
-import dungeon_small from '@/asset/dungeon_small.webp'
+import dungeon from '@/assets/images/dungeon/dungeon.webp'
+import dungeon_large from '@/assets/images/dungeon/dungeon-large.webp'
+import dungeon_small from '@/assets/images/dungeon/dungeon-small.webp'
 
 /** Bords assombris : un dégradé depuis le noir sur chaque côté demandé. */
 withDefaults(

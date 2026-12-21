@@ -1,8 +1,8 @@
 <script setup lang="ts">
 /** Décor fixe « paysage château » (Mon compte, Paramètres) : monté par App.vue, il reste en place d'une page à l'autre. */
-import bushCastle from '@/asset/bushCastle.webp'
-import only_castle from '@/asset/only_castle.webp'
-import only_background from '@/asset/only_background.webp'
+import bushCastle from '@/assets/images/castle/bushes.webp'
+import only_castle from '@/assets/images/castle/castle.webp'
+import only_background from '@/assets/images/castle/sky.webp'
 </script>
 
 <template>

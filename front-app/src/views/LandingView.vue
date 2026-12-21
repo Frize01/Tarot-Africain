@@ -11,9 +11,9 @@ import CryptRocks from '@/components/CryptRocks.vue'
 import CharacterMirror from '@/components/CharacterMirror.vue'
 import VSkeleton from '@/components/VSkeleton.vue'
 
-import bushCastle from '@/asset/bushCastle.webp'
-import only_castle from '@/asset/only_castle.webp'
-import only_background from '@/asset/only_background.webp'
+import bushCastle from '@/assets/images/castle/bushes.webp'
+import only_castle from '@/assets/images/castle/castle.webp'
+import only_background from '@/assets/images/castle/sky.webp'
 
 import apiMethods from '@/api/appApi'
 import { gamePath } from '@/core/games/registry'

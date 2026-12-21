@@ -1,9 +1,9 @@
 <script setup lang="ts">
 /** Crypte : sous le cachot (page d'accueil). Mêmes bords assombris que DungeonSection. */
 import HeroSection from '@/components/HeroSection.vue'
-import crypt from '@/asset/crypt.webp'
-import crypt_large from '@/asset/crypt_large.webp'
-import crypt_small from '@/asset/crypt_small.webp'
+import crypt from '@/assets/images/crypt/crypt.webp'
+import crypt_large from '@/assets/images/crypt/crypt-large.webp'
+import crypt_small from '@/assets/images/crypt/crypt-small.webp'
 
 /** Bords assombris : un dégradé depuis le noir sur chaque côté demandé. */
 withDefaults(

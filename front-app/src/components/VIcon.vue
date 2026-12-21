@@ -72,4 +72,4 @@ const body = computed(() => (props.title ? `<title>${props.title}</title>` : '')
   />
 </template>
 
-<!-- Taille / affichage par défaut (.v-icon) : src/asset/main.css, couche base. -->
+<!-- Taille / affichage par défaut (.v-icon) : src/assets/styles/main.css, couche base. -->

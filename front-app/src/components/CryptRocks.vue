@@ -7,9 +7,9 @@
 import { ref, onMounted, onBeforeUnmount } from 'vue'
 import { reducedMotion } from '@/core/settings/usePlayerSettings'
 import { useNearViewport } from '@/composables/useNearViewport'
-import rocks from '@/asset/crypt_rocks.webp'
-import rocksLarge from '@/asset/crypt_rocks_large.webp'
-import rocksRim from '@/asset/crypt_rocks_rim.webp'
+import rocks from '@/assets/images/crypt/rocks.webp'
+import rocksLarge from '@/assets/images/crypt/rocks-large.webp'
+import rocksRim from '@/assets/images/crypt/rocks-rim.webp'
 
 const zone = ref<HTMLElement | null>(null)
 const art = ref<HTMLElement | null>(null)

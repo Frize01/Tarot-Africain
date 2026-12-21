@@ -5,10 +5,10 @@
  */
 import { CanvasTexture, RepeatWrapping, SRGBColorSpace, type Texture } from 'three'
 import { fbm, seeded, valueNoise } from './math'
-import broccoliUrl from '@/asset/nature_morte_brocoli.webp'
-import ferretUrl from '@/asset/portrait_furet.webp'
-import boxerUrl from '@/asset/portrait_boxer_cheval.webp'
-import catUrl from '@/asset/portrait_chat_savane.webp'
+import broccoliUrl from '@/assets/images/paintings/nature-morte-brocoli.webp'
+import ferretUrl from '@/assets/images/paintings/portrait-furet.webp'
+import boxerUrl from '@/assets/images/paintings/portrait-boxer-cheval.webp'
+import catUrl from '@/assets/images/paintings/portrait-chat-savane.webp'
 
 export type Quality = 'low' | 'standard'
 
