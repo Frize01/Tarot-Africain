@@ -10,6 +10,7 @@ import CryptSection from '@/components/CryptSection.vue'
 import CryptRocks from '@/components/CryptRocks.vue'
 import CharacterMirror from '@/components/CharacterMirror.vue'
 import VSkeleton from '@/components/VSkeleton.vue'
+import CastleWindows from '@/components/CastleWindows.vue'
 
 import bushCastle from '@/assets/images/castle/bushes.webp'
 import only_castle from '@/assets/images/castle/castle.webp'
@@ -94,6 +95,8 @@ onMounted(() => {
           alt="Château"
           class="w-full h-full object-cover object-bottom brightness-80"
         />
+        <!-- Fenêtres qui vacillent comme une bougie -->
+        <CastleWindows />
       </ParallaxLayer>
 
       <ParallaxLayer :speed="2.8" direction="up" class="pointer-events-none absolute inset-0 w-full h-full z-12">
