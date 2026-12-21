@@ -40,6 +40,39 @@ const getGames = async () => {
 
 const router = useRouter()
 
+// « Commencer maintenant » : descend en douceur jusqu'à « Nos Jeux ». Défilement maison (le « smooth »
+// du navigateur a une vitesse imposée) : accélère puis ralentit, s'interrompt si l'utilisateur fait
+// défiler lui-même ; instantané si les animations sont coupées.
+const gamesTitle = ref<HTMLElement | null>(null)
+const scrollToGames = () => {
+  const el = gamesTitle.value
+  if (!el) return
+  const margin = parseFloat(getComputedStyle(el).scrollMarginTop) || 0
+  const start = window.scrollY
+  const target = el.getBoundingClientRect().top + start - margin
+  const reduced = document.documentElement.hasAttribute('data-reduced-motion')
+    || window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  if (reduced) { window.scrollTo(0, target); return }
+
+  const distance = target - start
+  const duration = Math.min(1600, Math.max(900, Math.abs(distance) * 0.9)) // ms
+  const ease = (t: number) => (t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2) // easeInOutCubic
+  let cancelled = false
+  const cancel = () => { cancelled = true }
+  const stop = () => ['wheel', 'touchstart', 'keydown'].forEach((e) => window.removeEventListener(e, cancel))
+  ;['wheel', 'touchstart', 'keydown'].forEach((e) => window.addEventListener(e, cancel, { passive: true }))
+
+  const t0 = performance.now()
+  const step = (now: number) => {
+    if (cancelled) return stop()
+    const t = Math.min(1, (now - t0) / duration)
+    window.scrollTo(0, start + distance * ease(t))
+    if (t < 1) requestAnimationFrame(step)
+    else stop()
+  }
+  requestAnimationFrame(step)
+}
+
 onMounted(() => {
   getGames()
   activeGame.verify() // bulle « Partie en cours » : seulement si la partie existe encore
@@ -120,7 +153,7 @@ onMounted(() => {
           <p class="hero-sub text-parchment-50 text-center">
             La plateforme de jeu en ligne
           </p>
-          <VButton class="hero-cta rounded-lg text-base" @click="router.push(gamePath('tarot_africain'))">
+          <VButton class="hero-cta rounded-lg text-base" @click="scrollToGames">
             COMMENCER MAINTENANT
           </VButton>
         </div>
@@ -132,7 +165,7 @@ onMounted(() => {
         <!-- pb : les 3/4 de la hauteur des rochers de la transition (CryptRocks : largeur ≥ 1050 px × 0,4),
              pour que leur crête reste bien à l'écart des dernières cartes -->
         <div class="relative z-10 px-4 pt-24 pb-[calc(max(100%,1050px)*0.3)] sm:px-8 md:px-16">
-          <h2 class="font-luckiest mb-12 mt-12 text-center text-4xl text-parchment-50 sm:text-5xl [text-shadow:0_5px_0_var(--color-ink-975),0_10px_30px_var(--color-black)]">
+          <h2 id="nos-jeux" ref="gamesTitle" class="scroll-mt-28 font-luckiest mb-12 mt-12 text-center text-4xl text-parchment-50 sm:text-5xl [text-shadow:0_5px_0_var(--color-ink-975),0_10px_30px_var(--color-black)]">
             Nos Jeux
           </h2>
 
