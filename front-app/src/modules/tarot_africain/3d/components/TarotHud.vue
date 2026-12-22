@@ -171,11 +171,15 @@ const totalBets = computed(() => props.game.players.reduce((s, p) => s + (p.bet 
     </transition>
 
     <transition name="pop">
-      <div v-if="game.phase === 'gameOver'" class="hud-modal game-over" role="dialog" aria-labelledby="go-title">
-        <div id="go-title" class="hud-modal-title">{{ gameOverTitle }}</div>
-        <p v-if="game.stopped" class="go-sub">Partie arrêtée par un vote des joueurs</p>
-        <!-- bilan de la partie (courbes, stats), fourni par la vue -->
-        <slot name="game-over" />
+      <div
+        v-if="game.phase === 'gameOver'" class="hud-modal game-over" :class="{ 'has-summary': $slots['game-over'] }"
+        role="dialog" :aria-label="gameOverTitle"
+      >
+        <!-- bilan de la partie, fourni par la vue : il place lui-même le titre (en tête de sa 1re colonne) -->
+        <slot name="game-over" :title="gameOverTitle" :stopped="game.stopped">
+          <div class="hud-modal-title">{{ gameOverTitle }}</div>
+          <p v-if="game.stopped" class="go-sub">Partie arrêtée par un vote des joueurs</p>
+        </slot>
         <div class="go-actions">
           <button class="chip wide" @click="emit('restart')">Rejouer</button>
           <button class="chip wide go-quit" @click="emit('quit')">Quitter</button>
@@ -294,6 +298,8 @@ const totalBets = computed(() => props.game.players.reduce((s, p) => s + (p.bet 
 .go-sub { margin: -4px 0 10px; font-size: 12px; color: var(--color-gold-300); }
 .go-actions { display: flex; justify-content: center; gap: 10px; }
 .game-over { width: min(94vw, 580px); max-height: 88vh; overflow-y: auto; top: 50%; padding: 16px 16px 14px; }
+/* écran large : le bilan passe sur deux colonnes (TarotGameSummary) */
+@media (min-width: 1000px) { .game-over.has-summary { width: min(92vw, 1100px); } }
 .game-over .go-actions { position: sticky; bottom: -14px; padding: 10px 0 14px; margin-bottom: -14px; background: linear-gradient(180deg, color-mix(in srgb, var(--color-ink-900) 0%, transparent), var(--color-ink-900) 30%); }
 .go-quit { background: color-mix(in srgb, var(--color-black) 30%, transparent); color: var(--color-parchment-100); box-shadow: 0 3px 0 color-mix(in srgb, var(--color-black) 45%, transparent); border: 1px solid color-mix(in srgb, var(--color-gold-500) 60%, transparent); }
 table { border-collapse: collapse; width: 100%; font-size: 13px; }

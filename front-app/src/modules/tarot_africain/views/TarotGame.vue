@@ -148,8 +148,8 @@ onUnmounted(() => {
         :next-loading="game.nextRoundLoading.value"
         @next="game.nextRound"
       >
-        <template #game-over>
-          <TarotGameSummary v-if="lobby.roomId" :room-id="String(lobby.roomId)" :colors="summaryColors" :my-id="myUserId" />
+        <template v-if="lobby.roomId" #game-over="{ title, stopped }">
+          <TarotGameSummary :room-id="String(lobby.roomId)" :colors="summaryColors" :my-id="myUserId" :title="title" :stopped="stopped" />
         </template>
       </TarotHud>
     </template>
