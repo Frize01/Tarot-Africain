@@ -1,6 +1,7 @@
 import { createRouter, createWebHistory, type RouteLocationNormalized } from 'vue-router'
 import { gameRoutes, getGameModule } from '@/core/games/registry'
 import { adminRoutes } from '@/admin/routes'
+import { holdsScroll } from '@/composables/pagePassage'
 
 /** Jeu inconnu dans l'URL (/jeux/<slug>/…) → accueil */
 const requireKnownGame = (to: RouteLocationNormalized) =>
@@ -11,6 +12,8 @@ const router = createRouter({
   // même page, autre onglet (?onglet=… de « Mon compte ») : on garde le défilement, sinon retour en haut
   scrollBehavior(to, from) {
     if (to.path === from.path) return false
+    // retour de la galerie par la porte : l'accueil se place lui-même sur le cachot
+    if (holdsScroll()) return false
     return { top: 0 }
   },
   routes: [

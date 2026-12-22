@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { ref, onMounted } from 'vue'
+import { liftCurtain } from '@/composables/pageCurtain'
+import { endPassage, playWindowArrival, takePassage } from '@/composables/pagePassage'
 import { useRouter } from 'vue-router'
 
 import VButton from '@/components/VButton.vue'
@@ -72,6 +74,26 @@ const scrollToGames = () => {
 onMounted(() => {
   activeGame.verify() // bulle « Partie en cours » : seulement si la partie existe encore
 })
+
+/* Retour de la galerie (cf. pagePassage) :
+   - par sa fenêtre : on ressort par une fenêtre éclairée du château, la vue recule jusqu'au héros
+     (le reste de la page est rogné pendant le zoom) ;
+   - par la porte : on ressort par la porte du cachot, qui se referme. */
+const hero = ref<HTMLElement | null>(null)
+onMounted(async () => {
+  const passage = takePassage()
+  if (passage === 'door') {
+    if (dungeon.value) await dungeon.value.leaveGallery()
+    else liftCurtain(500, 0)
+    endPassage()
+    return
+  }
+  if (passage !== 'window') return
+  const page = hero.value?.parentElement
+  if (page) page.style.overflow = 'clip'
+  await playWindowArrival(hero.value)
+  if (page) page.style.overflow = ''
+})
 </script>
 
 <template>
@@ -107,7 +129,7 @@ onMounted(() => {
   <main class="bg-black min-h-screen">
     <!-- min-h (et non h fixe) : si la fenêtre est très basse (zoom fort, mobile paysage),
          le héros s'agrandit au lieu de faire déborder le titre sous la navbar -->
-    <div class="relative min-h-[100svh] w-full overflow-hidden">
+    <div ref="hero" class="relative min-h-[100svh] w-full overflow-hidden">
 
       <ParallaxLayer :speed="0.2" direction="up" class="pointer-events-none absolute inset-0 w-full h-full z-8">
         <img
@@ -158,7 +180,7 @@ onMounted(() => {
     <div class="relative z-30 w-full bg-black">
       <!-- Le cachot : on pousse la porte pour entrer dans la galerie des jeux. La section est assez
            haute pour que la porte reste au-dessus des rochers de la transition (cf. DOOR_ROOM_HEIGHT) -->
-      <DungeonSection top-fade bottom-fade left-fade right-fade lazy door :min-height="DOOR_ROOM_HEIGHT" ref="dungeon">
+      <DungeonSection top-fade bottom-fade lazy door :min-height="DOOR_ROOM_HEIGHT" ref="dungeon">
         <!-- même bloc que le héros (titre, sous-titre, bouton) ; titre à la taille des titres de section -->
         <div class="hero-block pointer-events-none relative z-10 flex flex-col items-center px-4 pt-24 text-center sm:px-8">
           <h2 id="nos-jeux" ref="gamesTitle" class="scroll-mt-28 font-luckiest mt-12 text-4xl text-parchment-50 sm:text-5xl [text-shadow:0_5px_0_var(--color-ink-975),0_10px_30px_var(--color-black)]">

@@ -6,9 +6,11 @@
  * toute la hauteur et l'on « tourne la tête » en glissant, avec arrêt sur chaque tableau ; on
  * arrive face au jeu phare, et des points indiquent les autres tableaux. Le parcours va aussi
  * jusqu'aux torches, aux deux bouts, pour pouvoir les éteindre.
+ * Vers l'accueil : le bouton Retour (et le retour du navigateur) ressort par la porte du cachot,
+ * le lien Accueil de la navbar par la fenêtre à barreaux (cf. pagePassage).
  */
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
-import { RouterLink, useRouter } from 'vue-router'
+import { RouterLink, onBeforeRouteLeave, useRouter } from 'vue-router'
 
 import SceneFrame from '@/components/scene/SceneFrame.vue'
 import SceneTorch from '@/components/scene/SceneTorch.vue'
@@ -16,12 +18,13 @@ import SceneGlow from '@/components/scene/SceneGlow.vue'
 import GalleryPainting from '@/components/gallery/GalleryPainting.vue'
 import GalleryMoonlight from '@/components/gallery/GalleryMoonlight.vue'
 import {
-  GALLERY_CANDLES, GALLERY_CANVASES, GALLERY_SIZE, GALLERY_START, GALLERY_TORCHES,
+  GALLERY_CANDLES, GALLERY_CANVASES, GALLERY_SIZE, GALLERY_START, GALLERY_TORCHES, GALLERY_WINDOW,
 } from '@/components/gallery/galleryScene'
 import galleryImage from '@/assets/images/gallery/gallery.webp'
 import { placeRect, quadBounds, roomDarkness } from '@/components/scene/scene'
 import VIcon from '@/components/VIcon.vue'
 import { liftCurtain } from '@/composables/pageCurtain'
+import { leaveBy, playStepBack, playWindowExit } from '@/composables/pagePassage'
 
 import apiMethods from '@/api/appApi'
 import { gamePath } from '@/core/games/registry'
@@ -73,6 +76,36 @@ const moonlight = computed(() => {
 const fromDoor = typeof history !== 'undefined' && !!history.state?.fromDoor
 // levé après le fondu de la page quittée (0,18 s, App.vue) : rien d'elle ne transparaît
 onMounted(() => { liftCurtain(1000, 300) })
+
+// ─── Sortie vers l'accueil : par la porte (Retour) ou par la fenêtre (navbar) ───
+const windowStyle = placeRect(GALLERY_WINDOW, GALLERY_SIZE)
+const windowAnchor = ref<HTMLElement | null>(null)
+const moonGlow = ref<HTMLElement | null>(null)
+const exitBlack = ref<HTMLElement | null>(null)
+const exitVignette = ref<HTMLElement | null>(null)
+let leaving = false
+/** sortie demandée par « Retour » : par la porte */
+let backward = false
+const markBackward = () => { backward = true }
+onBeforeRouteLeave(async (to, from) => {
+  // retour du navigateur : l'historique est déjà revenu d'un pas, et l'entrée courante désigne
+  // la galerie comme page suivante (un écouteur popstate passerait après le routeur)
+  const viaDoor = backward || window.history.state?.forward === from.fullPath
+  backward = false
+  if (to.name !== 'home' || leaving || reducedMotion()) return true
+  const scene = sceneRef.value?.root
+  const image = scene?.querySelector<HTMLElement>('.gallery-page__image')
+  if (!scene || !image || !windowAnchor.value || !moonGlow.value || !exitBlack.value || !exitVignette.value) return true
+  leaving = true
+  if (viaDoor) {
+    await playStepBack(scene, exitVignette.value, exitBlack.value)
+    leaveBy('door')
+  } else {
+    await playWindowExit(scene, image, windowAnchor.value, moonGlow.value, exitBlack.value)
+    leaveBy('window')
+  }
+  return true
+})
 
 // ─── Parcours en glissant (écran plus étroit que l'image) ───
 const sceneRef = ref<InstanceType<typeof SceneFrame> | null>(null)
@@ -167,6 +200,7 @@ onBeforeUnmount(() => {
          (elle occupe presque toute la largeur) -->
     <RouterLink
       :to="{ name: 'home' }"
+      @click="markBackward"
       class="v-btn absolute left-2.5 top-[6.5rem] z-20 border border-gold-300/40 bg-ink-975/60 text-gold-200 backdrop-blur-sm hover:bg-gold-300/10 sm:left-4 sm:top-4"
     ><VIcon name="chevron-left" /> Retour</RouterLink>
 
@@ -174,6 +208,7 @@ onBeforeUnmount(() => {
       <img :src="galleryImage" alt="" class="gallery-page__image" draggable="false" />
 
       <div v-for="stop in stops" :key="`stop-${stop.id}`" class="gallery-page__stop" :data-stop="stop.id" :style="stop.style" />
+      <div ref="windowAnchor" class="gallery-page__window" :style="windowStyle" aria-hidden="true" />
       <GalleryPainting
         v-for="canvas in GALLERY_CANVASES"
         :key="canvas.id"
@@ -225,6 +260,11 @@ onBeforeUnmount(() => {
       </div>
       <GalleryMoonlight :scene="GALLERY_SIZE" :strength="moonlight" />
     </SceneFrame>
+
+    <!-- sortie par la fenêtre : lueur de la lune, puis le noir -->
+    <div ref="moonGlow" class="gallery-page__moon-glow" aria-hidden="true" />
+    <div ref="exitVignette" class="gallery-page__exit-vignette" aria-hidden="true" />
+    <div ref="exitBlack" class="gallery-page__exit-black" aria-hidden="true" />
 
     <!-- Mobile : un point par tableau, pour savoir où l'on est et y aller -->
     <!-- Flèches pour tourner la tête (comme autour de la table de jeu), écran étroit seulement -->
@@ -314,6 +354,20 @@ onBeforeUnmount(() => {
   height: 100%;
   user-select: none;
   pointer-events: none;
+}
+
+.gallery-page__window { position: absolute; pointer-events: none; }
+.gallery-page__moon-glow, .gallery-page__exit-vignette, .gallery-page__exit-black {
+  position: fixed; inset: 0; z-index: 40; pointer-events: none; opacity: 0;
+}
+.gallery-page__moon-glow {
+  /* lueur de lune tamisée, autour de la fenêtre : elle ne doit pas éblouir */
+  background: radial-gradient(circle at var(--cx, 50%) var(--cy, 50%), rgb(255 214 150 / 0.55) 0%, rgb(255 170 90 / 0.25) 22%, transparent 55%);
+}
+.gallery-page__exit-black { background: var(--color-black); }
+/* recul vers la porte : l'ombre gagne depuis les bords */
+.gallery-page__exit-vignette {
+  background: radial-gradient(ellipse at 50% 50%, transparent 0 25%, color-mix(in srgb, var(--color-black) 60%, transparent) 55%, var(--color-black) 85%);
 }
 
 .gallery-page__stop {

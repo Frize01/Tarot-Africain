@@ -36,6 +36,9 @@ export const GALLERY_CANVASES: GalleryCanvas[] = [
   { id: 'petit-droite', slug: null, quad: [[975.5, 415.1], [1059, 414.8], [1059, 477.2], [977, 474.4]] },
 ]
 
+/** Ouverture de la fenêtre à barreaux (la lune) : on la traverse pour rejoindre l'accueil. */
+export const GALLERY_WINDOW = { x: 118, y: 68, w: 142, h: 94 }
+
 /** Tableau sur lequel on arrive (mobile) : le jeu phare. */
 export const GALLERY_START = 'tarot'
 
