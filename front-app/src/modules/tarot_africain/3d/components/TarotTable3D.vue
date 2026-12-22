@@ -407,7 +407,11 @@ function updateAvatars(dt: number) {
     av.lean = g.players[i]!.eliminated ? 0
       : remote ? remoteLean(remote.pitch)
       : import.meta.env.DEV ? devAutoLean(i, performance.now()) : 0
-    if (remote) {
+    if (g.players[i]!.eliminated) {
+      // éliminé : affaissé, tête basse, il ne suit plus le jeu (ni le tour, ni le regard du joueur)
+      av.target.yaw = 0
+      av.target.pitch = -.4
+    } else if (remote) {
       av.target.yaw = clamp(remote.yaw * REMOTE_GAIN.yaw, -REMOTE_LIMITS.yawMax, REMOTE_LIMITS.yawMax) * (1 - av.lean)
       const pitch = clamp(HEAD_NEUTRAL_PITCH + remote.pitch * REMOTE_GAIN.pitch, -REMOTE_LIMITS.pitchMax, REMOTE_LIMITS.pitchMax)
       av.target.pitch = pitch + (LEAN_HEAD_PITCH - pitch) * av.lean
