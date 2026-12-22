@@ -242,8 +242,9 @@ onBeforeUnmount(() => {
       <div v-for="stop in stops" :key="`stop-${stop.id}`" class="gallery-page__stop" :data-stop="stop.id" :style="stop.style" />
       <div ref="windowAnchor" class="gallery-page__window" :style="windowStyle" aria-hidden="true" />
       <GalleryPainting
-        v-for="canvas in GALLERY_CANVASES"
+        v-for="(canvas, i) in GALLERY_CANVASES"
         :key="canvas.id"
+        :smoke-band="i"
         :quad="canvas.quad"
         :art="canvas.art"
         :game="canvas.slug ? gameBySlug.get(canvas.slug) : null"

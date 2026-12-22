@@ -3,6 +3,8 @@
  * Un tableau de la galerie, plaqué en perspective sur la toile d'un cadre (SceneQuad). Le titre est
  * dans la toile, en haut, sur un léger assombrissement de la peinture. Avec un jeu : bouton qui
  * s'éclaire au survol, comme rapproché d'une bougie. Sans jeu : toile sombre et « Bientôt ».
+ * La peinture, un peu assombrie, est voilée de la fumée des pages de jeu (smokeField), qui passe
+ * devant elle et s'éclaircit au survol.
  *
  * Tailles : en px de l'image du décor × échelle d'affichage (--px), ou relatives à la largeur
  * de la toile (cqw) pour le titre.
@@ -11,8 +13,10 @@ import VSkeleton from '@/components/VSkeleton.vue'
 import SceneQuad from '@/components/scene/SceneQuad.vue'
 import type { SceneQuad as Quad } from '@/components/scene/scene'
 import type { GameInfo } from '@/types/game'
+import { onBeforeUnmount, onMounted, ref } from 'vue'
+import { watchSmoke } from '@/core/smoke/smokeField'
 
-defineProps<{
+const props = defineProps<{
   /** toile du cadre (coins dans l'image) */
   quad: Quad
   /** jeu exposé ; absent = cadre vide (« Bientôt ») */
@@ -21,7 +25,25 @@ defineProps<{
   art?: string
   /** jeu en cours de chargement : squelette à la place du titre */
   loading?: boolean
+  /** bande de fumée du tableau (volutes différentes d'un tableau à l'autre) */
+  smokeBand?: number
 }>()
+
+// ─── Fumée devant la peinture : recopiée de la fumée commune à chaque image ───
+const smokeCanvas = ref<HTMLCanvasElement | null>(null)
+let stopSmoke: (() => void) | null = null
+onMounted(() => {
+  stopSmoke = watchSmoke(props.smokeBand ?? 0, (source, sx, sw, sh) => {
+    // canevas relu à chaque image : la toile change d'élément quand son jeu arrive (div → bouton)
+    const el = smokeCanvas.value
+    const ctx = el?.getContext('2d')
+    if (!el || !ctx) return
+    if (el.width !== sw || el.height !== sh) { el.width = sw; el.height = sh }
+    ctx.clearRect(0, 0, sw, sh)
+    ctx.drawImage(source, sx, 0, sw, sh, 0, 0, sw, sh)
+  })
+})
+onBeforeUnmount(() => stopSmoke?.())
 
 const emit = defineEmits<{ open: [game: GameInfo] }>()
 </script>
@@ -37,6 +59,7 @@ const emit = defineEmits<{ open: [game: GameInfo] }>()
     >
       <img v-if="art" :src="art" alt="" class="painting__art" />
       <span v-else class="painting__art painting__blank" />
+      <canvas ref="smokeCanvas" class="painting__smoke" aria-hidden="true" />
 
       <!-- Titre en haut de la toile, dans le style des titres de l'app -->
       <span class="painting__title" aria-hidden="true">
@@ -98,9 +121,19 @@ const emit = defineEmits<{ open: [game: GameInfo] }>()
   width: 100%;
   height: 100%;
   object-fit: cover;
-  /* teinte chaude : la peinture baigne dans la lumière des torches */
-  filter: brightness(0.8) sepia(0.3) saturate(1.15);
+  /* teinte chaude : la peinture baigne dans la lumière des torches ; un peu assombrie (fumée) */
+  filter: brightness(0.66) sepia(0.3) saturate(1.1);
   transition: filter 0.4s ease;
+}
+/* Fumée devant la peinture : elle la voile dans ses volutes, la laisse voir entre elles */
+.painting__smoke {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  opacity: 0.95;
+  transition: opacity 0.4s ease;
 }
 /* Pas encore de peinture : toile sombre et chaude */
 .painting__blank {
@@ -179,9 +212,11 @@ const emit = defineEmits<{ open: [game: GameInfo] }>()
 /* ─── Survol / focus : la toile s'éclaire, une lueur chaude déborde du cadre ─── */
 .painting__canvas { transition: box-shadow 0.4s ease; }
 .painting--game .painting__canvas:hover,
-.painting--game .painting__canvas:focus-visible { box-shadow: 0 0 calc(34 * var(--px)) calc(8 * var(--px)) rgb(255 170 80 / 0.35); overflow: visible; }
+.painting--game .painting__canvas:focus-visible { box-shadow: 0 0 calc(28 * var(--px)) calc(5 * var(--px)) rgb(255 170 80 / 0.22); overflow: visible; }
 .painting--game .painting__canvas:hover .painting__art,
-.painting--game .painting__canvas:focus-visible .painting__art { filter: brightness(1.02) sepia(0.2) saturate(1.15); }
+.painting--game .painting__canvas:focus-visible .painting__art { filter: brightness(0.8) sepia(0.25) saturate(1.12); }
+.painting--game .painting__canvas:hover .painting__smoke,
+.painting--game .painting__canvas:focus-visible .painting__smoke { opacity: 0.7; }
 .painting--game .painting__canvas:hover::before,
 .painting--game .painting__canvas:focus-visible::before { opacity: 0.8; }
 .painting--game .painting__canvas:hover .painting__name,
@@ -192,6 +227,6 @@ const emit = defineEmits<{ open: [game: GameInfo] }>()
 .painting--game .painting__canvas:focus-visible { outline: calc(3 * var(--px)) solid var(--color-gold-300); outline-offset: calc(20 * var(--px)); }
 
 @media (prefers-reduced-motion: reduce) {
-  .painting__canvas, .painting__canvas::before, .painting__art, .painting__name { transition: none; }
+  .painting__canvas, .painting__canvas::before, .painting__art, .painting__smoke, .painting__name { transition: none; }
 }
 </style>
