@@ -10,6 +10,7 @@
  * de la toile (cqw) pour le titre.
  */
 import VSkeleton from '@/components/VSkeleton.vue'
+import TypeText from '@/components/TypeText.vue'
 import SceneQuad from '@/components/scene/SceneQuad.vue'
 import type { SceneQuad as Quad } from '@/components/scene/scene'
 import type { GameInfo } from '@/types/game'
@@ -67,7 +68,7 @@ const emit = defineEmits<{ open: [game: GameInfo] }>()
           <VSkeleton class="painting__skeleton-line" />
           <VSkeleton class="painting__skeleton-line painting__skeleton-line--short" />
         </span>
-        <span v-else-if="game" class="painting__name">{{ game.name }}</span>
+        <span v-else-if="game" class="painting__name"><TypeText :text="game.name" /></span>
         <span v-else class="painting__soon">Bientôt</span>
         <span class="painting__rune"><i />ᛟ<i /></span>
       </span>

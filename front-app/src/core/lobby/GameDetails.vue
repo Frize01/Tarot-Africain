@@ -15,6 +15,7 @@ import { liftCurtain } from '@/composables/pageCurtain'
 import { endPassage, lockNavigation, playSmokeExit, reducedMotion, takePassage } from '@/composables/pagePassage'
 import { openSmoke, resetSmoke, thickenSmoke } from '@/composables/smoke'
 import VSkeleton from '@/components/VSkeleton.vue'
+import TypeText from '@/components/TypeText.vue'
 
 import { useLobbyStore } from './useLobbyStore'
 import { useAvailableRooms } from './useAvailableRooms'
@@ -176,18 +177,19 @@ onMounted(() => {
           </template>
 
           <template v-else>
-          <h1 class="font-luckiest text-6xl md:text-8xl leading-none text-parchment-50 [text-shadow:0_5px_0_var(--color-ink-975),0_10px_30px_var(--color-black)]">{{ game?.name }}</h1>
+          <h1 class="font-luckiest text-6xl md:text-8xl leading-none text-parchment-50 [text-shadow:0_5px_0_var(--color-ink-975),0_10px_30px_var(--color-black)]"><TypeText :text="game?.name" /></h1>
 
           <div class="flex items-center gap-4 mt-6">
             <!-- Étiquettes au style des panneaux ; la couleur propre à chaque tag reste en pastille -->
-            <span v-for="tag in game?.tags" :key="tag.id"
-              class="inline-flex items-center gap-1.5 rounded-full border border-gold-300/30 bg-ink-975/70 px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-parchment-50/85 backdrop-blur-sm">
+            <span v-for="(tag, i) in game?.tags" :key="tag.id"
+              :style="{ animationDelay: `${300 + i * 90}ms` }"
+              class="reveal inline-flex items-center gap-1.5 rounded-full border border-gold-300/30 bg-ink-975/70 px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-parchment-50/85 backdrop-blur-sm">
               <span class="h-1.5 w-1.5 rounded-full" :style="{ background: tag.color }" aria-hidden="true" />
               {{ tag.name }}
             </span>
           </div>
 
-          <p class="mt-8 text-parchment-50/90 leading-relaxed italic max-w-xl [text-shadow:0_1px_3px_var(--color-black)]">{{ game?.description }}</p>
+          <p class="mt-8 text-parchment-50/90 leading-relaxed italic max-w-xl [text-shadow:0_1px_3px_var(--color-black)]"><TypeText :text="game?.description" :delay="350" :max="900" /></p>
           </template>
 
         </section>

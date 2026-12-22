@@ -3,6 +3,7 @@ import { ref } from 'vue'
 import VButton from '@/components/VButton.vue'
 import VInput from '@/components/VInput.vue'
 import VSkeleton from '@/components/VSkeleton.vue'
+import TypeText from '@/components/TypeText.vue'
 import VIcon from '@/components/VIcon.vue'
 
 interface Player {
@@ -140,9 +141,9 @@ const getHostName = (room: Room) => {
           class="relative flex items-center justify-between px-4 py-3 rounded-lg border border-gold-300/10 bg-gold-300/[0.03] text-left transition-all overflow-hidden group hover:border-gold-300/40 hover:bg-gold-300/[0.07]"
         >
           <div class="relative">
-            <p class="text-sm font-bold text-parchment-50/90">{{ getHostName(room) }}</p>
+            <p class="text-sm font-bold text-parchment-50/90"><TypeText :text="getHostName(room)" /></p>
 
-            <p class="mt-1 flex items-center gap-2 text-[10px] font-mono">
+            <p class="reveal mt-1 flex items-center gap-2 text-[10px] font-mono">
               <span class="opacity-40">{{ room.players ? room.players.length : 0 }}/{{ room.game.max_players }} Joueurs</span>
               <!-- Vies au départ (réglage de l'hôte), comme dans l'onglet Réglages du lobby -->
               <span v-if="room.settings?.lives" class="inline-flex items-center gap-1 rounded-full border border-gold-300/30 bg-gold-300/10 px-2 py-px text-[11px] font-bold tabular-nums text-gold-200"

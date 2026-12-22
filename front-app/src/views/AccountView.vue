@@ -20,6 +20,7 @@ import CharacterMirror from '@/components/CharacterMirror.vue'
 import GameSummaryDialog, { type SummaryTarget } from '@/components/account/GameSummaryDialog.vue'
 import '@/components/account/theme.css'
 import VSkeleton from '@/components/VSkeleton.vue'
+import TypeText from '@/components/TypeText.vue'
 import logoEmblem from '@/assets/images/brand/logo-emblem.webp'
 import VIcon from '@/components/VIcon.vue'
 
@@ -277,15 +278,15 @@ const btnGhost = 'inline-flex h-11 items-center justify-center gap-2 rounded-md 
                   class="flex items-center gap-3 border-b border-gold-300/10 py-2.5 last:border-0"
                 >
                   <span
-                    class="acc-seal grid size-8 shrink-0 place-items-center text-xs font-black text-mist-50/90"
+                    class="reveal acc-seal grid size-8 shrink-0 place-items-center text-xs font-black text-mist-50/90"
                     :class="g.win ? 'acc-seal-green' : 'acc-seal-red'"
                     :title="g.win ? 'Victoire' : 'Défaite'"
                   >{{ g.win ? 'V' : 'D' }}</span>
                   <div class="min-w-0 flex-1 leading-tight">
-                    <p class="truncate text-sm font-bold text-parchment-50/90">{{ g.title }}</p>
-                    <p class="text-xs text-parchment-50/50">{{ g.date }} · {{ g.win ? 'Victoire' : 'Défaite' }}</p>
+                    <p class="truncate text-sm font-bold text-parchment-50/90"><TypeText :text="g.title" /></p>
+                    <p class="text-xs text-parchment-50/50"><TypeText :text="`${g.date} · ${g.win ? 'Victoire' : 'Défaite'}`" :delay="120" /></p>
                   </div>
-                  <span class="text-sm font-bold tabular-nums text-gold-200">{{ g.place }}</span>
+                  <span class="text-sm font-bold tabular-nums text-gold-200"><TypeText :text="g.place" :delay="150" /></span>
                   <button
                     v-if="g.target"
                     class="w-[52px] shrink-0 text-right text-[10px] font-bold uppercase tracking-wider text-parchment-50/60 transition hover:text-gold-200"

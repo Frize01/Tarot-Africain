@@ -6,6 +6,7 @@
 import type { MyGame } from '@/types/game'
 import './theme.css'
 import VIcon from '@/components/VIcon.vue'
+import TypeText from '@/components/TypeText.vue'
 
 withDefaults(defineProps<{ game: MyGame; compact?: boolean }>(), { compact: false })
 defineEmits<{ open: [game: MyGame] }>()
@@ -28,21 +29,21 @@ const ordinal = (n: number) => `${n}${n === 1 ? 'er' : 'e'}`
     @click="$emit('open', game)"
   >
     <span
-      class="acc-seal grid h-10 w-10 shrink-0 place-items-center text-sm font-black text-mist-50/90"
+      class="reveal acc-seal grid h-10 w-10 shrink-0 place-items-center text-sm font-black text-mist-50/90"
       :class="game.won ? 'acc-seal-green' : 'acc-seal-red'" aria-hidden="true"
     >{{ game.won ? 'V' : 'D' }}</span>
     <span class="min-w-0 flex-1">
       <span class="block truncate font-bold">
-        {{ game.game }}<span class="sr-only"> · {{ game.won ? 'Victoire' : 'Défaite' }}</span>
+        <TypeText :text="game.game" /><span class="sr-only"> · {{ game.won ? 'Victoire' : 'Défaite' }}</span>
       </span>
       <span class="block truncate text-xs opacity-60">
-        {{ dateFmt.format(new Date(game.finishedAt)) }}<template v-if="duration(game.durationSec)"> · {{ duration(game.durationSec) }}</template>
+        <TypeText :text="dateFmt.format(new Date(game.finishedAt)) + (duration(game.durationSec) ? ` · ${duration(game.durationSec)}` : '')" :delay="120" />
       </span>
       <span v-if="!compact && game.opponents.length" class="block truncate text-xs opacity-60">
-        contre {{ game.opponents.map((o) => o.name).join(', ') }}
+        <TypeText :text="`contre ${game.opponents.map((o) => o.name).join(', ')}`" :delay="200" />
       </span>
     </span>
-    <span class="font-display shrink-0 text-lg tabular-nums">{{ ordinal(game.rank) }} / {{ game.players }}</span>
-    <span v-if="game.hasSummary" class="shrink-0 text-xs font-bold uppercase tracking-wider opacity-60" aria-hidden="true">Bilan <VIcon name="chevron-right" /></span>
+    <span class="font-display shrink-0 text-lg tabular-nums"><TypeText :text="`${ordinal(game.rank)} / ${game.players}`" :delay="150" /></span>
+    <span v-if="game.hasSummary" class="shrink-0 text-xs font-bold uppercase tracking-wider opacity-60 reveal" aria-hidden="true">Bilan <VIcon name="chevron-right" /></span>
   </button>
 </template>

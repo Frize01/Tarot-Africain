@@ -10,6 +10,7 @@ import type { Achievement } from '../types'
 import AchievementGrid from './AchievementGrid.vue'
 import AchievementDetail from './AchievementDetail.vue'
 import VSkeleton from '@/components/VSkeleton.vue'
+import TypeText from '@/components/TypeText.vue'
 
 const props = withDefaults(defineProps<{ preview?: number }>(), { preview: 6 })
 
@@ -36,11 +37,11 @@ const previewList = computed(() => {
         class="shrink-0 text-xs font-bold uppercase tabular-nums tracking-wider text-gold-200 transition hover:text-gold-100"
         :aria-label="`Voir tous les blasons (${rewards.unlockedCount} obtenus sur ${rewards.achievements.length})`"
         @click="panel.open('inventory')"
-      >{{ rewards.unlockedCount }}/{{ rewards.achievements.length }} &gt;</button>
+      ><TypeText :text="`${rewards.unlockedCount}/${rewards.achievements.length} >`" /></button>
       <VSkeleton v-else class="h-4 w-14" />
     </div>
 
-    <AchievementGrid v-if="rewards.loaded" v-model:selected="selected" :achievements="previewList" class="!grid-cols-4 !gap-x-4 !gap-y-3" />
+    <AchievementGrid v-if="rewards.loaded" v-model:selected="selected" :achievements="previewList" class="reveal !grid-cols-4 !gap-x-4 !gap-y-3" />
     <!-- chargement : blasons fantômes de la même taille (la page ne grandit pas à l'arrivée des données) -->
     <div v-else class="grid grid-cols-4 gap-x-4 gap-y-3" aria-busy="true" aria-label="Chargement des blasons">
       <VSkeleton v-for="i in preview" :key="i" class="shield-sk mx-auto aspect-[54/67] w-full max-w-[62px]" />

@@ -147,7 +147,7 @@ const tabs = computed(() => [
     >
       <!-- succès -->
       <template v-if="tab === 'achievements'">
-        <AchievementGrid v-if="rewards.loaded" v-model:selected="selectedAchievement" :achievements="rewards.achievements" class="!grid-cols-4 !gap-x-4 !gap-y-3" />
+        <AchievementGrid v-if="rewards.loaded" v-model:selected="selectedAchievement" :achievements="rewards.achievements" class="reveal !grid-cols-4 !gap-x-4 !gap-y-3" />
         <div v-else class="grid grid-cols-4 gap-x-4 gap-y-3" aria-busy="true" aria-label="Chargement des succès">
           <VSkeleton v-for="i in 12" :key="i" class="shield-sk mx-auto aspect-[54/67] w-full max-w-[62px]" />
         </div>
@@ -156,7 +156,7 @@ const tabs = computed(() => [
       <!-- titres -->
       <template v-else-if="tab === 'titles'">
         <p class="mb-3 text-xs text-parchment-50/50">Le titre choisi s’affiche sous ton pseudo.</p>
-        <div v-if="rewards.loaded" class="flex flex-col gap-1.5" role="radiogroup" aria-label="Mon titre">
+        <div v-if="rewards.loaded" class="reveal flex flex-col gap-1.5" role="radiogroup" aria-label="Mon titre">
           <button
             type="button" role="radio" :aria-checked="rewards.activeTitleId === null" :disabled="rewards.saving"
             class="title-row" :class="rewards.activeTitleId === null ? 'is-active' : 'is-earned'"
@@ -191,7 +191,7 @@ const tabs = computed(() => [
         <p v-if="cosmetics.loaded.value && !groups.length" class="text-sm italic text-parchment-50/50">Aucun cosmétique pour l'instant.</p>
         <template v-else-if="cosmetics.loaded.value && current">
           <!-- éléments du personnage -->
-          <div class="cat-bar" role="tablist" aria-label="Éléments du personnage">
+          <div class="cat-bar reveal" role="tablist" aria-label="Éléments du personnage">
             <button
               v-for="g in groups" :key="g.key" type="button" role="tab" class="cat"
               :class="{ 'is-on': current.key === g.key }" :aria-selected="current.key === g.key"

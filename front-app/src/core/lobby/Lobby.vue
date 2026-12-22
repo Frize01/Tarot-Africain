@@ -17,6 +17,7 @@ import { echo } from '@/api/echo'
 import QrcodeVue from 'qrcode.vue'
 import VButton from '@/components/VButton.vue'
 import VSkeleton from '@/components/VSkeleton.vue'
+import TypeText from '@/components/TypeText.vue'
 import { TitleBadge } from '@/rewards'
 import { useToast } from 'vue-toastification'
 import VIcon from '@/components/VIcon.vue'
@@ -390,9 +391,9 @@ onUnmounted(async () => {
               <div class="flex min-w-0 items-center gap-3">
                 <span class="min-w-0">
                   <span class="block truncate font-semibold" :class="user?.id === player.id ? 'text-gold-200' : 'text-parchment-50/90'">
-                    {{ player.firstname }}
+                    <TypeText :text="player.firstname" />
                   </span>
-                  <TitleBadge :title="player.title" subtle class="block truncate text-[11px] leading-tight text-parchment-50/45" />
+                  <TitleBadge :title="player.title" subtle class="reveal block truncate text-[11px] leading-tight text-parchment-50/45" />
                 </span>
               </div>
               <span v-if="player.pivot?.is_host" class="shrink-0 rounded-full border border-gold-300/40 bg-gold-300/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-gold-200">
@@ -412,7 +413,7 @@ onUnmounted(async () => {
               class="flex items-center justify-between gap-3 px-4 py-3 rounded-lg border border-gold-300/10 bg-gold-300/[0.03]">
               <span class="flex min-w-0 items-center gap-2 font-semibold text-parchment-50/90">
                 <VIcon name="robot" class="h-4 w-4 shrink-0 text-gold-300/70" />
-                <span class="truncate">{{ bot.firstname }}</span>
+                <span class="truncate"><TypeText :text="bot.firstname" /></span>
               </span>
               <span class="flex shrink-0 items-center gap-2">
                 <button v-if="lobbyStore.isHost" type="button" :disabled="botBusy"

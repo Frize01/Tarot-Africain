@@ -9,6 +9,7 @@ import { computed, onMounted, ref } from 'vue'
 import apiMethods from '@/api/appApi'
 import type { MyGame, MyGamesOverview, MyGamesPage } from '@/types/game'
 import VSkeleton from '@/components/VSkeleton.vue'
+import TypeText from '@/components/TypeText.vue'
 import AllGamesDialog from './AllGamesDialog.vue'
 import GameRow from './GameRow.vue'
 import GameSummaryDialog, { type SummaryTarget } from './GameSummaryDialog.vue'
@@ -51,20 +52,19 @@ const ink = ''
         <template v-if="overview">
           <ul v-if="overview.places.length" class="flex flex-col gap-1.5">
             <li v-for="p in overview.places" :key="p.rank" class="flex items-center gap-2 text-sm">
-              <span class="w-8 shrink-0 font-bold tabular-nums">{{ ordinal(p.rank) }}</span>
-              <span class="h-3 flex-1 overflow-hidden rounded-full bg-gold-300/10">
+              <span class="w-8 shrink-0 font-bold tabular-nums"><TypeText :text="ordinal(p.rank)" /></span>
+              <span class="reveal h-3 flex-1 overflow-hidden rounded-full bg-gold-300/10">
                 <span
                   class="block h-full rounded-full" :class="p.rank === 1 ? 'bg-gold-300' : 'bg-gold-300/35'"
                   :style="{ width: `${(p.count / maxPlace) * 100}%` }"
                 />
               </span>
-              <span class="w-8 shrink-0 text-right font-bold tabular-nums">{{ p.count }}</span>
+              <span class="w-8 shrink-0 text-right font-bold tabular-nums"><TypeText :text="p.count" :delay="150" /></span>
             </li>
           </ul>
           <p v-else class="text-sm text-parchment-50/55">Aucune partie terminée.</p>
           <p class="mt-3 text-xs text-parchment-50/55">
-            {{ overview.played }} partie{{ overview.played > 1 ? 's' : '' }} ·
-            {{ overview.wins }} victoire{{ overview.wins > 1 ? 's' : '' }} · {{ overview.winRate }} %
+            <TypeText :text="`${overview.played} partie${overview.played > 1 ? 's' : ''} · ${overview.wins} victoire${overview.wins > 1 ? 's' : ''} · ${overview.winRate} %`" :delay="200" />
           </p>
         </template>
         <template v-else>
@@ -83,9 +83,10 @@ const ink = ''
         <ol v-if="overview?.form.length" class="flex flex-wrap gap-1.5" aria-label="Dernières parties, de la plus ancienne à la plus récente">
           <li
             v-for="(f, i) in overview.form" :key="i"
-            class="acc-seal grid h-8 w-8 place-items-center text-xs font-black text-mist-50/90"
+            class="reveal acc-seal grid h-8 w-8 place-items-center text-xs font-black text-mist-50/90"
             :class="f.won ? 'acc-seal-green' : 'acc-seal-red'"
             :title="`${f.game} · ${f.won ? 'Victoire' : 'Défaite'} · ${ordinal(f.rank)} / ${f.players}`"
+            :style="{ animationDelay: `${i * 50}ms` }"
           >{{ f.won ? 'V' : 'D' }}</li>
         </ol>
         <div v-else-if="!overview" class="flex flex-wrap gap-1.5">
@@ -108,7 +109,7 @@ const ink = ''
           class="shrink-0 rounded-md px-2 py-1 text-xs font-bold uppercase tracking-wider text-gold-200 transition hover:bg-gold-300/10"
           :aria-label="`Voir toutes mes parties (${latest.total})`"
           @click="showAll = true"
-        >{{ latest.total }} partie{{ latest.total > 1 ? 's' : '' }} <VIcon name="chevron-right" /></button>
+        ><TypeText :text="`${latest.total} partie${latest.total > 1 ? 's' : ''}`" /> <VIcon name="chevron-right" /></button>
         <VSkeleton v-else-if="!latest" :class="ink" class="h-4 w-20" />
       </div>
 
