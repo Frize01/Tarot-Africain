@@ -159,14 +159,15 @@ onMounted(() => {
       <!-- Le cachot : on pousse la porte pour entrer dans la galerie des jeux. La section est assez
            haute pour que la porte reste au-dessus des rochers de la transition (cf. DOOR_ROOM_HEIGHT) -->
       <DungeonSection top-fade bottom-fade left-fade right-fade lazy door :min-height="DOOR_ROOM_HEIGHT" ref="dungeon">
-        <div class="pointer-events-none relative z-10 flex flex-col items-center px-4 pt-24 text-center sm:px-8">
+        <!-- même bloc que le héros (titre, sous-titre, bouton) ; titre à la taille des titres de section -->
+        <div class="hero-block pointer-events-none relative z-10 flex flex-col items-center px-4 pt-24 text-center sm:px-8">
           <h2 id="nos-jeux" ref="gamesTitle" class="scroll-mt-28 font-luckiest mt-12 text-4xl text-parchment-50 sm:text-5xl [text-shadow:0_5px_0_var(--color-ink-975),0_10px_30px_var(--color-black)]">
             Nos Jeux
           </h2>
-          <p class="mt-4 font-serif text-lg italic text-parchment-200 sm:text-xl [text-shadow:0_2px_8px_var(--color-black)]">
-            Poussez la porte de la cellule…
+          <p class="hero-sub text-parchment-50 text-center">
+            Poussez la porte pour choisir votre jeu
           </p>
-          <VButton class="pointer-events-auto mt-5 rounded-lg text-sm" @click="dungeon?.enterDoor()">
+          <VButton class="hero-cta pointer-events-auto rounded-lg text-base" @click="dungeon?.enterDoor()">
             VOIR LES JEUX
           </VButton>
         </div>

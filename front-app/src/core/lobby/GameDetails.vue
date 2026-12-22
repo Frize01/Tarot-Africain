@@ -11,7 +11,7 @@ import RoomsAvailable from './RoomsAvailable.vue'
 import VIcon from '@/components/VIcon.vue'
 import RunningGames from './RunningGames.vue'
 
-import DungeonSection from '@/components/DungeonSection.vue'
+import GallerySection from '@/components/gallery/GallerySection.vue'
 import VSkeleton from '@/components/VSkeleton.vue'
 
 import { useLobbyStore } from './useLobbyStore'
@@ -128,11 +128,12 @@ onMounted(() => {
 
 <template>
 
-  <DungeonSection bottom-fade left-fade right-fade>
+  <!-- fond : la galerie (/jeux) d'où l'on vient, assombrie -->
+  <GallerySection>
     <div class="relative z-20 container mx-auto px-6 md:px-12 lg:px-20 xl:px-32 py-32">
       <div class="grid lg:grid-cols-[1fr_320px] gap-12">
         <section>
-          <RouterLink :to="{ name: 'home' }" class="v-btn mb-5 border border-gold-300/40 bg-ink-975/60 text-gold-200 backdrop-blur-sm hover:bg-gold-300/10"><VIcon name="chevron-left" /> Retour</RouterLink>
+          <RouterLink :to="{ name: 'games' }" class="v-btn mb-5 border border-gold-300/40 bg-ink-975/60 text-gold-200 backdrop-blur-sm hover:bg-gold-300/10"><VIcon name="chevron-left" /> Retour</RouterLink>
           <p class="font-serif text-gold-300/70 tracking-[0.4em] text-xs mb-3 uppercase">ᚠ ᚨ ᚱ ᛏ ᛟ</p>
           <!-- Squelette pendant le chargement du jeu -->
           <template v-if="gameLoading">
@@ -186,7 +187,7 @@ onMounted(() => {
         @refresh="refreshRooms"
       />
     </div>
-  </DungeonSection>
+  </GallerySection>
 
   <!-- <AppFooter /> -->
 
