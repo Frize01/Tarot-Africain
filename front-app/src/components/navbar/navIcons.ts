@@ -4,7 +4,7 @@
  */
 export const navIcons = {
   home: 'home',
-  games: 'card-back', // carte de jeu
+  games: 'playing-cards', // éventail de cartes
   account: 'user',
   inventory: 'inventory', // coffre
   prefs: 'prefs',   // curseurs de réglage

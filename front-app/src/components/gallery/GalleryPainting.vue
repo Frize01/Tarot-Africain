@@ -7,6 +7,7 @@
  * Tailles : en px de l'image du décor × échelle d'affichage (--px), ou relatives à la largeur
  * de la toile (cqw) pour le titre.
  */
+import VSkeleton from '@/components/VSkeleton.vue'
 import SceneQuad from '@/components/scene/SceneQuad.vue'
 import type { SceneQuad as Quad } from '@/components/scene/scene'
 import type { GameInfo } from '@/types/game'
@@ -18,13 +19,15 @@ defineProps<{
   game?: GameInfo | null
   /** peinture du jeu ; à défaut, toile sombre */
   art?: string
+  /** jeu en cours de chargement : squelette à la place du titre */
+  loading?: boolean
 }>()
 
 const emit = defineEmits<{ open: [game: GameInfo] }>()
 </script>
 
 <template>
-  <SceneQuad :quad="quad" class="painting" :class="game ? 'painting--game' : 'painting--empty'">
+  <SceneQuad :quad="quad" class="painting" :class="game ? 'painting--game' : loading ? 'painting--loading' : 'painting--empty'">
     <component
       :is="game ? 'button' : 'div'"
       :type="game ? 'button' : undefined"
@@ -37,7 +40,11 @@ const emit = defineEmits<{ open: [game: GameInfo] }>()
 
       <!-- Titre en haut de la toile, dans le style des titres de l'app -->
       <span class="painting__title" aria-hidden="true">
-        <span v-if="game" class="painting__name">{{ game.name }}</span>
+        <span v-if="loading" class="painting__skeleton">
+          <VSkeleton class="painting__skeleton-line" />
+          <VSkeleton class="painting__skeleton-line painting__skeleton-line--short" />
+        </span>
+        <span v-else-if="game" class="painting__name">{{ game.name }}</span>
         <span v-else class="painting__soon">Bientôt</span>
         <span class="painting__rune"><i />ᛟ<i /></span>
       </span>
@@ -125,6 +132,22 @@ const emit = defineEmits<{ open: [game: GameInfo] }>()
   transition: color 0.4s ease, text-shadow 0.4s ease;
 }
 /* Cadre vide : comme les en-têtes de panneau (« Classement », « Salons »), en discret */
+/* Chargement : deux lignes de titre en squelette */
+.painting__skeleton {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(4 * var(--px));
+  width: 100%;
+}
+.painting__skeleton-line {
+  width: 72%;
+  height: calc(13 * var(--px));
+  border-radius: calc(3 * var(--px));
+  background: color-mix(in srgb, var(--color-parchment-50) 14%, transparent);
+}
+.painting__skeleton-line--short { width: 48%; }
+
 .painting__soon {
   font-family: var(--font-luckiest, inherit);
   font-size: clamp(calc(6 * var(--px)), 8cqw, calc(9 * var(--px)));
