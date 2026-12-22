@@ -1,6 +1,7 @@
 <script setup lang="ts">
 /**
- * Préférences du joueur, communes à tous les jeux : affichage 2D / 3D, qualité 3D, son, animations, vibrations.
+ * Préférences du joueur, communes à tous les jeux : affichage 2D / 3D, qualité 3D, son, animations,
+ * raccourci Tab du tableau de partie, vibrations.
  * Stockées dans le navigateur (usePlayerSettings, useViewPreference) : aussi pour les invités.
  * Utilisé par le rouage en partie et par la zone « Paramètres » de la navbar (SidePanel).
  */
@@ -13,6 +14,9 @@ const props = withDefaults(defineProps<{ inGame?: boolean }>(), { inGame: false 
 
 const settings = usePlayerSettings()
 const { mode, setMode } = useViewPreference()
+
+/** clavier physique et souris : le raccourci Tab n'a de sens que là */
+const hasKeyboard = typeof window !== 'undefined' && !!window.matchMedia?.('(hover: hover) and (pointer: fine)').matches
 
 const QUALITIES: { value: Quality3D; label: string }[] = [
   { value: 'low', label: 'Basse' },
@@ -68,6 +72,14 @@ const QUALITIES: { value: Quality3D; label: string }[] = [
         <p class="gs-hint">Transitions, fondus et effets de l'interface.</p>
       </div>
       <input v-model="settings.animations" type="checkbox" class="gs-switch" aria-label="Animations" />
+    </label>
+
+    <label v-if="hasKeyboard" class="gs-row gs-click">
+      <div>
+        <p class="gs-label">Tableau de partie (Tab)</p>
+        <p class="gs-hint">Maintiens Tab pour l'afficher. Un appui bref garde la navigation au clavier.</p>
+      </div>
+      <input v-model="settings.tabBoard" type="checkbox" class="gs-switch" aria-label="Tableau de partie avec la touche Tab" />
     </label>
 
     <label v-if="canVibrate" class="gs-row gs-click">

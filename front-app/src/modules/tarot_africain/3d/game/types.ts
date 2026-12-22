@@ -90,6 +90,10 @@ export interface GameState {
   isHost: boolean
   /** prénom de l'host (« En attente de … ») */
   hostName: string
+  /** manches terminées, dans l'ordre : joueurs encore en vie au début de chacune (tableau de partie) */
+  history: RoundResult[][]
+  /** début de la partie (horloge client, ms ; 0 = inconnu) */
+  startedAt: number
 }
 
 export const isHidden = (id: CardId) => id.startsWith('X')

@@ -394,6 +394,15 @@ class TarotAfricainEngine implements GameEngine
             'stopRequested'      => !empty($state['stopRequested']),
             // pause décidée par l'hôte (ms, horloge serveur), null si la partie tourne
             'pausedAt'           => $state['paused']['at'] ?? null,
+            // tableau de partie (Tab) : manches jouées et début de partie (ms, horloge serveur)
+            'startedAt'          => $state['startedAt'] ?? null,
+            'history'            => collect($state['history'] ?? [])->map(fn ($h) => collect($h['results'] ?? [])->map(fn ($r) => [
+                'id'             => (string) $r['id'],
+                'announced'      => $r['announced'],
+                'tricksWon'      => $r['tricksWon'],
+                'livesLost'      => $r['livesLost'],
+                'livesRemaining' => $r['lives'],
+            ])->values()->all())->values()->all(),
         ];
     }
 

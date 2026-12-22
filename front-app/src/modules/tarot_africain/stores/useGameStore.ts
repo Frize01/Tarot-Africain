@@ -65,6 +65,8 @@ export const useGameStore = defineStore('game', {
     trickHistory: [] as any[],
     // résumé ki joué koi
     roundHistory: [] as any[],
+    // début de la partie (horloge client, ms ; 0 = inconnu) : durée du tableau de partie (Tab)
+    startedAt: 0,
     // bilan de la manche qui vient de finir (écran de fin de manche, en attente de l'host)
     lastResults: [] as { id: string; announced: number; tricksWon: number; livesLost: number; livesRemaining: number }[],
     // manche à 1 carte : cartes des AUTRES joueurs (visibles), par id. Vide sinon.
@@ -144,6 +146,8 @@ export const useGameStore = defineStore('game', {
 
         this.dealer = data.dealerIndex
         this.currentRound = data.round ?? this.currentRound
+        // 1re manche : la partie commence (tableau de partie : durée, historique)
+        if (this.currentRound === 1) { this.startedAt = Date.now(); this.roundHistory = [] }
         this.currentPlayerIndex = data.nextPlayerIndex ?? (data.dealerIndex + 1) % this.players.length
         // mode « cartes simultanées » : connu dès le début de partie, indépendamment d'un /state
         this.simultaneous = !!data.simultaneous
@@ -556,6 +560,9 @@ export const useGameStore = defineStore('game', {
         this.phase = state.phase === 'finished' ? Phase.GameOver : (state.phase as Phase) ?? Phase.Dealing
         // refresh pendant l'écran de fin de manche : on réaffiche le bilan
         this.lastResults = (state.lastResults ?? []).map((r: any) => ({ ...r, id: String(r.id) }))
+        // manches déjà jouées (tableau de partie) et début de partie réancré sur l'horloge client
+        this.roundHistory = state.history ?? []
+        this.startedAt = state.startedAt ? Date.now() - Math.max(0, (state.serverNow ?? 0) - state.startedAt) : 0
         this.trick = (state.trick ?? []).map((t: any) => ({
           playerId: t.playerId,
           card: t.card,

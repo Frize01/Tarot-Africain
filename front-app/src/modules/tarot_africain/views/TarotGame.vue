@@ -13,6 +13,7 @@ import TarotTable2D from '../2d/TarotTable2D.vue'
 import TarotHud from '../3d/components/TarotHud.vue'
 import VLoader from '@/components/VLoader.vue'
 import TarotGameSummary from '../components/TarotGameSummary.vue'
+import TarotScoreboard from '../components/TarotScoreboard.vue'
 import { useTarotStoreGame } from '../3d/game/useStoreBridge'
 import { useViewPreference } from '@/composables/useViewPreference'
 import GameSettings from '@/core/table/GameSettings.vue'
@@ -152,6 +153,8 @@ onUnmounted(() => {
           <TarotGameSummary :room-id="String(lobby.roomId)" :colors="summaryColors" :my-id="myUserId" :title="title" :stopped="stopped" />
         </template>
       </TarotHud>
+      <!-- Tableau de la partie : Tab maintenu ou bouton sous le rouage (pas pendant le bilan ni la pause) -->
+      <TarotScoreboard :game="state" :enabled="state.phase !== 'gameOver' && !store.pausedAt" />
     </template>
 
     <Transition name="loader-fade">

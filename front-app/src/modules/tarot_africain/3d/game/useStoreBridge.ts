@@ -75,6 +75,8 @@ export function useTarotStoreGame() {
     maxLives: 10,
     isHost: false,
     hostName: '',
+    history: [],
+    startedAt: 0,
   })
 
   // Synchronise le GameState 3D à chaque changement du store
@@ -163,6 +165,17 @@ export function useTarotStoreGame() {
       }))
       .filter((r) => r.player >= 0)
       .sort((a, b) => a.player - b.player)
+    // Tableau de partie : manches jouées (sans les joueurs déjà éliminés avant la manche)
+    state.history = (store.roundHistory as any[]).map((round: any[]) => round
+      .map((r) => ({
+        player: players.findIndex((p) => sameId(p.id, r.id)),
+        bet: r.announced ?? 0,
+        tricks: r.tricksWon ?? 0,
+        lost: r.livesLost ?? 0,
+        lives: r.livesRemaining ?? 0,
+      }))
+      .filter((r) => r.player >= 0 && r.lives + r.lost > 0))
+    state.startedAt = store.startedAt
     state.isHost = !!lobby.isHost
     state.hostName = players.find((p) => p.isHost)?.name ?? ''
     // Partie terminée → plus rien à reprendre

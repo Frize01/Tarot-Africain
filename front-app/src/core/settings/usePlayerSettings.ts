@@ -15,10 +15,12 @@ export interface PlayerSettings {
   vibrations: boolean
   /** animations de l'interface (transitions de page, fondus, courbes…) ; off = tout s'affiche directement */
   animations: boolean
+  /** maintenir Tab (ordinateur) affiche le tableau de la partie ; un appui bref reste la navigation clavier */
+  tabBoard: boolean
 }
 
 const KEY = 'pref.player'
-const DEFAULTS: PlayerSettings = { volume: 80, quality: 'medium', vibrations: true, animations: true }
+const DEFAULTS: PlayerSettings = { volume: 80, quality: 'medium', vibrations: true, animations: true, tabBoard: true }
 
 function read(): PlayerSettings {
   try {
@@ -28,6 +30,7 @@ function read(): PlayerSettings {
       quality: ['low', 'medium', 'high'].includes(raw.quality) ? raw.quality : DEFAULTS.quality,
       vibrations: typeof raw.vibrations === 'boolean' ? raw.vibrations : DEFAULTS.vibrations,
       animations: typeof raw.animations === 'boolean' ? raw.animations : DEFAULTS.animations,
+      tabBoard: typeof raw.tabBoard === 'boolean' ? raw.tabBoard : DEFAULTS.tabBoard,
     }
   } catch {
     return { ...DEFAULTS } // stockage indisponible (navigation privée stricte…)

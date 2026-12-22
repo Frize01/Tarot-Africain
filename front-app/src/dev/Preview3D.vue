@@ -8,12 +8,14 @@
  *   ?bilan          popup de fin de partie, avec un bilan inventé (rien n'est envoyé au serveur) ;
  *                   « Rejouer » tire une nouvelle partie au hasard. ?vies=5 : vies au départ ;
  *                   ?succes=2 : nombre de succès débloqués (popups), au hasard sinon
+ *   (sans ?bilan)   tableau de partie : maintenir Tab ou bouton sous le coin haut gauche, 6 manches inventées
  */
 import { computed, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import TarotTable3D from '@/modules/tarot_africain/3d/components/TarotTable3D.vue'
 import TarotHud from '@/modules/tarot_africain/3d/components/TarotHud.vue'
 import TarotGameSummary from '@/modules/tarot_africain/components/TarotGameSummary.vue'
+import TarotScoreboard from '@/modules/tarot_africain/components/TarotScoreboard.vue'
 import { randomTarotSummary } from './fakeTarotSummary'
 import AvatarGallery from './AvatarGallery.vue'
 import type { GameState, Phase } from '@/modules/tarot_africain/3d/game/types'
@@ -40,6 +42,13 @@ function reroll() {
 }
 const summaryColors = Object.fromEntries(names.slice(0, n).map((_, i) => [String(i + 1), colors[i]!]))
 
+/* 6 manches inventées pour le tableau de partie (pari tenu ou raté selon le siège) */
+const fakeHistory = Array.from({ length: 6 }, (_, k) => names.slice(0, n).map((_, i) => {
+  const bet = (i + k) % 3
+  const miss = (i * 7 + k * 3) % 5 === 0
+  return { player: i, bet, tricks: miss ? bet + 1 : bet, lost: miss ? 1 : 0, lives: 3 }
+}))
+
 const game = computed<GameState>(() => ({
   players: names.slice(0, n).map((name, i) => ({
     id: i, name, color: colors[i]!, lives: showSummary ? summary.value.players.find((p) => p.id === String(i + 1))!.final : 3, bet: 1, tricks: i % 2, eliminated: false,
@@ -54,6 +63,7 @@ const game = computed<GameState>(() => ({
   winners: showSummary ? summary.value.players.filter((p) => p.isWinner).map((p) => Number(p.id) - 1) : [],
   turnEndsAt: 0, maxLives: showSummary ? startLives : 3, isHost: true, hostName: 'Moi',
   simultaneous: false, iCommitted: false,
+  history: showSummary ? [] : fakeHistory, startedAt: Date.now() - 754_000,
 }))
 </script>
 
@@ -69,5 +79,6 @@ const game = computed<GameState>(() => ({
         <TarotGameSummary :key="summaryKey" room-id="dev" :preview="summary" :colors="summaryColors" my-id="1" :title="title" :stopped="stopped" />
       </template>
     </TarotHud>
+    <TarotScoreboard v-if="!showSummary && route.query.mode !== 'persos'" :game="game" />
   </div>
 </template>
