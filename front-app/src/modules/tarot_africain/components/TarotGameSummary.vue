@@ -7,7 +7,8 @@
  * Tout est calculé une seule fois par le serveur à la fin de la partie (App\Games\TarotAfricain\TarotSummary) :
  * ici, on ne fait que l'afficher.
  */
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
+import ChartFullscreen from '@/core/charts/ChartFullscreen.vue'
 import roomsApi from '@/core/api/rooms'
 import LineChart, { type LineSeries } from '@/core/charts/LineChart.vue'
 import { PLAYER_COLORS } from '../stores/useGameStore'
@@ -18,6 +19,7 @@ import VIcon from '@/components/VIcon.vue'
 import type { Summary } from '../summary'
 import { awardIcon } from '../awards'
 import AwardTiles from './AwardTiles.vue'
+import LivesRows from './LivesRows.vue'
 
 const props = defineProps<{
   roomId: string
@@ -33,6 +35,11 @@ const props = defineProps<{
 }>()
 
 const summary = ref<Summary | null>(null)
+/** écran étroit : courbe des vies ouverte en plein écran */
+const chartOpen = ref(false)
+/** popup des succès ouverte : les courbes attendent qu'on la ferme pour s'animer */
+const celebrating = ref(false)
+watch(() => summary.value?.unlocked?.achievements?.length ?? 0, (n) => { celebrating.value = n > 0 }, { immediate: true })
 const failed = ref(false)
 
 async function load(attempt = 0) {
@@ -120,10 +127,27 @@ const duration = computed(() => {
 
         <div class="sum-main">
           <h3 class="sum-h">Vies au fil des manches</h3>
+          <!-- écran large : les courbes ; écran étroit : une ligne par joueur, les courbes en plein écran sur demande -->
           <LineChart
+            class="wide-only" :paused="celebrating"
             :columns="summary.columns.map((c) => c.label)" :series="series" :y-max="summary.startLives"
             unit=" " unit-icon="heart" label="Vies de chaque joueur au fil des manches"
           />
+          <div class="narrow-only">
+            <LivesRows
+              :players="summary.players" :columns="summary.columns" :start-lives="summary.startLives" :color-of="colorOf" :my-id="myId" :paused="celebrating"
+            />
+            <button type="button" class="sum-more" @click="chartOpen = true">
+              Voir le graphique détaillé <VIcon name="arrow-right" aria-hidden="true" />
+            </button>
+          </div>
+          <ChartFullscreen v-slot="{ height }" :open="chartOpen" title="Vies au fil des manches" @close="chartOpen = false">
+            <LineChart
+              :columns="summary.columns.map((c) => c.label)" :series="series" :y-max="summary.startLives"
+              unit=" " unit-icon="heart" label="Vies de chaque joueur au fil des manches"
+              :height="height" :min-col-width="34"
+            />
+          </ChartFullscreen>
 
           <h3 class="sum-h">Statistiques</h3>
           <div class="sum-table-wrap">
@@ -156,7 +180,7 @@ const duration = computed(() => {
         </div>
 
         <!-- succès débloqués pendant la partie : une popup chacun, par-dessus le bilan -->
-        <AchievementUnlockedPopups :achievements="summary.unlocked?.achievements" />
+        <AchievementUnlockedPopups :achievements="summary.unlocked?.achievements" @close="celebrating = false" />
       </div>
 
       <p v-else-if="failed" class="sum-empty">Le bilan de la partie n'est pas disponible.</p>
@@ -211,6 +235,15 @@ const duration = computed(() => {
 .award-body b { font-size: 12px; color: var(--color-gold-200); }
 .award-who { font-size: 13px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .award-body small { font-size: 11px; color: color-mix(in srgb, var(--color-parchment-50) 65%, transparent); }
+
+.sum-more {
+  display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; margin-top: 6px; padding: 7px 10px;
+  border-radius: 8px; cursor: pointer; font-size: 12px; font-weight: 700; color: var(--color-gold-200);
+  background: color-mix(in srgb, var(--color-black) 18%, transparent);
+  border: 1px dashed color-mix(in srgb, var(--color-gold-500) 45%, transparent);
+}
+.sum-more:hover { background: color-mix(in srgb, var(--color-gold-500) 12%, transparent); }
+.sum-more:focus-visible { outline: 2px solid var(--color-gold-300); outline-offset: 2px; }
 
 .sum-table-wrap { overflow-x: auto; }
 .sum-table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }

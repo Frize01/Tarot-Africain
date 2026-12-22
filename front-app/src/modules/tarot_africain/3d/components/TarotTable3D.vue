@@ -6,7 +6,7 @@
  * La scène lit l'état de jeu (props.game) à chaque frame et place chaque carte
  * (main, pli en cours, plis gagnés). Elle n'émet qu'un événement : `play`.
  */
-import { ref, reactive, onMounted, onBeforeUnmount } from 'vue'
+import { ref, reactive, computed, watch, onMounted, onBeforeUnmount } from 'vue'
 import * as THREE from 'three'
 import type { GameState } from '../game/types'
 import type { LookSync } from '@/core/three/useLookSync'
@@ -494,8 +494,13 @@ function updateHover() {
   }
 }
 
+/** bilan de fin de partie affiché : la caméra ne bouge plus derrière */
+const camLocked = computed(() => props.game.phase === 'gameOver')
+watch(camLocked, (l) => { if (l) { drag = null; yawInput = 0; recenter() } })
+
 function onPointerDown(e: PointerEvent) {
   setPointer(e)
+  if (camLocked.value) return
   drag = { x: e.clientX, y: e.clientY, yaw: lookTarget.yaw, pitch: lookTarget.pitch, moved: false }
   renderer.domElement.setPointerCapture(e.pointerId)
 }
@@ -522,12 +527,13 @@ function onPointerUp(e: PointerEvent) {
 function onPointerLeave() { pointer.set(9, 9) }
 
 function onKey(e: KeyboardEvent, down: boolean) {
+  if (camLocked.value) { yawInput = 0; return }
   if (e.key === 'ArrowLeft' || e.key === 'q') yawInput = down ? 1 : yawInput === 1 ? 0 : yawInput
   if (e.key === 'ArrowRight' || e.key === 'd') yawInput = down ? -1 : yawInput === -1 ? 0 : yawInput
 }
 const onKeyDown = (e: KeyboardEvent) => onKey(e, true)
 const onKeyUp = (e: KeyboardEvent) => onKey(e, false)
-const startTurnCam = (dir: number) => { yawInput = -dir }
+const startTurnCam = (dir: number) => { if (!camLocked.value) yawInput = -dir }
 const stopTurnCam = () => { yawInput = 0 }
 const recenter = () => { lookTarget.yaw = CENTER_LOOK.yaw; lookTarget.pitch = CENTER_LOOK.pitch }
 
@@ -641,6 +647,7 @@ onBeforeUnmount(() => {
       </div>
     </template>
 
+    <template v-if="!camLocked">
     <button
       class="arrow left" :class="{ faded: peeking }" aria-label="Tourner à gauche"
       @pointerdown.prevent="startTurnCam(-1)" @pointerup="stopTurnCam"
@@ -652,6 +659,7 @@ onBeforeUnmount(() => {
       @pointerleave="stopTurnCam" @pointercancel="stopTurnCam" @contextmenu.prevent
     ><VIcon name="chevron-right" /></button>
     <button class="recenter" aria-label="Recentrer la caméra" @click="recenter"><VIcon name="recenter" /></button>
+    </template>
   </div>
 </template>
 

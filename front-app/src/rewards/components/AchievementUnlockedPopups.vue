@@ -15,6 +15,8 @@ const props = withDefaults(defineProps<{
   /** délai avant l'ouverture (ms) : on voit d'abord le bilan */
   delay?: number
 }>(), { delay: 700 })
+/** la popup est refermée : la suite du bilan peut s'animer */
+const emit = defineEmits<{ close: [] }>()
 
 const list = computed(() => props.achievements ?? [])
 const open = ref(false)
@@ -29,7 +31,11 @@ function start() {
   index.value = 0
   if (list.value.length) timer = window.setTimeout(() => { open.value = true }, props.delay)
 }
-function close() { open.value = false }
+function close() {
+  if (!open.value) return
+  open.value = false
+  emit('close')
+}
 
 /** va à la carte k (défilement doux, sauf mouvement réduit) */
 function go(k: number) {
