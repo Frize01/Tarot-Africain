@@ -40,6 +40,8 @@ const avatar = computed(() => logoEmblem)
 const page = (match: () => boolean) => computed(() => !panel.current.value && match())
 const is = {
   home: page(() => route.name === 'home'),
+  // la galerie et la fiche d'un jeu
+  games: page(() => route.name === 'games' || route.name === 'GameDetails'),
   account: page(() => route.path === '/account'),
   admin: page(() => route.path.startsWith('/admin')),
   inventory: computed(() => panel.current.value === 'inventory'),
@@ -86,6 +88,7 @@ const is = {
         <!-- tuiles -->
         <ul class="flex gap-[var(--nav-gap)]">
           <li><NavTile class="is-first" icon="home" label="Accueil" to="/" :active="is.home.value" /></li>
+          <li><NavTile icon="games" label="Jeux" to="/jeux" :active="is.games.value" /></li>
 
           <template v-if="isMember">
             <li><NavTile icon="account" label="Mon compte" to="/account" :active="is.account.value" /></li>

@@ -39,6 +39,14 @@ const router = createRouter({
       meta: { navbar: true, backdrop: 'castle' },
     },
 
+    // ---- « Nos jeux » : la galerie (un tableau par jeu) ----
+    {
+      path: '/jeux',
+      name: 'games',
+      component: () => import('@/views/GalleryView.vue'),
+      meta: { navbar: true },
+    },
+
     // ---- Communs à tous les jeux : fiche du jeu (salons publics, création) et lobby ----
     {
       path: '/jeux/:slug',
@@ -74,6 +82,7 @@ const router = createRouter({
 const prefetch = () => {
   for (const load of [
     () => import('@/views/LandingView.vue'),
+    () => import('@/views/GalleryView.vue'),
     () => import('@/views/AccountView.vue'),
     () => import('@/views/AuthView.vue'),
     () => import('@/core/lobby/GameDetails.vue'),

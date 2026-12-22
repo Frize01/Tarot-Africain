@@ -4,6 +4,7 @@
  */
 export const navIcons = {
   home: 'home',
+  games: 'card-back', // carte de jeu
   account: 'user',
   inventory: 'inventory', // coffre
   prefs: 'prefs',   // curseurs de réglage
@@ -17,6 +18,7 @@ export type NavIcon = keyof typeof navIcons
 /** Couleur propre à chaque tuile (fond de la tuile sélectionnée, teinte au survol) */
 export const navColors: Record<NavIcon, string> = {
   home: 'var(--color-gold-500)',    // or
+  games: 'var(--color-jade-500)',   // vert
   account: 'var(--color-sapphire-500)', // bleu
   inventory: 'var(--color-amethyst-500)',  // violet
   admin: 'var(--color-turquoise-500)',   // vert d'eau
