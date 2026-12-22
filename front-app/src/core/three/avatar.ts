@@ -33,6 +33,10 @@ const HEAD_R = .15
 const UPPER_ARM = .2
 const FOREARM = .21
 
+/** Penché vers le centre (lean = 1), à la limite de se lever : bascule du buste (rad), bassin soulevé
+ *  et avancé, allonge des mains (m) — le haut du corps passe au-dessus de la table */
+const LEAN = { tilt: .6, rise: .16, slide: .1, reach: .26, inward: .25, fanZ: .2, fanY: .02, speed: 3.5 }
+
 /** Bornes de rotation de la tête (rad) */
 export const HEAD_LIMITS = { yaw: 1.1, pitchUp: .45, pitchDown: .55 }
 
@@ -107,6 +111,8 @@ function bodyGeometry(def: AvatarLook, skin: string) {
       parts.push([sphere(.0095, 1, 1, 1, [x, y, z], 10, 8), nc])
     }
   }
+  const torsoGeo = merge(parts)
+  parts.length = 0
   // jambes (assis) : cuisses vers l'avant, tibias vers le sol, chaussures
   // pantalon : la couleur de la veste assombrie (gris anthracite sous une veste claire)
   const pants = luminance(def.coat) > .7 ? '#3a3a40' : shade(def.coat, .55)
@@ -119,7 +125,8 @@ function bodyGeometry(def: AvatarLook, skin: string) {
     parts.push([shin, pants])
     parts.push([new RoundedBoxGeometry(.09, .06, .16, 2, .025).translate(s * .095 * b, FLOOR_Y + .03, -.4), '#1d1612'])
   }
-  return merge(parts)
+  // deux maillages : le buste peut se pencher (pivot aux hanches), les jambes restent assises
+  return { torso: torsoGeo, legs: merge(parts) }
 }
 
 /* ------------------------------------------------------------------ */
@@ -260,6 +267,12 @@ export class Avatar {
   target = { yaw: 0, pitch: 0 }
   /** vitesse de suivi de la cible (1/s) */
   lookSpeed = 6
+  /** penché vers le centre de la table, 0 à 1 (le joueur regarde le pli de près) :
+   *  buste et tête avancent, les mains glissent sur le tapis */
+  lean = 0
+  private leanNow = 0
+  /** buste (pivot aux hanches) : porte le torse et le cou */
+  private readonly spine = new Group()
 
   private readonly neck = new Group()
   private readonly head = new Group()
@@ -295,13 +308,17 @@ export class Avatar {
     this.bodyMat = new MeshStandardMaterial({ vertexColors: true, roughness: .72 })
     this.root.name = 'Avatar'
 
-    const body = new Mesh(bodyGeometry(def, skinHex), this.bodyMat)
-    body.castShadow = true
-    body.receiveShadow = true
-    this.root.add(body)
+    const geos = bodyGeometry(def, skinHex)
+    const legs = new Mesh(geos.legs, this.bodyMat)
+    const torso = new Mesh(geos.torso, this.bodyMat)
+    for (const m of [legs, torso]) { m.castShadow = true; m.receiveShadow = true }
+    this.spine.position.set(0, HIP_Y, 0)
+    torso.position.set(0, -HIP_Y, 0)
+    this.spine.add(torso)
+    this.root.add(legs, this.spine)
 
     // cou et tête (pivots séparés : le cou prend 40 % de la rotation, la tête le reste)
-    this.neck.position.set(0, .2, 0)
+    this.neck.position.set(0, .2 - HIP_Y, 0)
     this.neck.rotation.order = 'YXZ'
     this.head.position.set(0, NECK_Y - .2, 0)
     this.head.rotation.order = 'YXZ'
@@ -309,7 +326,7 @@ export class Avatar {
     headMesh.castShadow = true
     this.head.add(headMesh)
     this.neck.add(this.head)
-    this.root.add(this.neck)
+    this.spine.add(this.neck)
     this.buildFace(def)
 
     // bras : épaule fixe, coude calculé à chaque image
@@ -462,6 +479,9 @@ export class Avatar {
     const lift = active && !blind ? .03 : 0
     // (main plus basse d'autant que la carte est remontée : la carte reste à côté du visage)
     const want = blind ? { x: .2, y: .3 - BLIND_HAND_DROP, z: -.2, rx: 1.45, ry: -.1 } : { x: .13, y: .1 + lift, z: -.27, rx: 1.2 - (active ? .1 : 0), ry: -.25 }
+    // penché vers le pli : l'éventail suit le buste
+    want.z -= LEAN.fanZ * this.leanNow
+    want.y -= LEAN.fanY * this.leanNow
     this.fan.position.x += (want.x - this.fan.position.x) * k
     this.fan.position.y += (want.y + bob - this.fan.position.y) * k
     this.fan.position.z += (want.z - this.fan.position.z) * k
@@ -484,8 +504,12 @@ export class Avatar {
     const k = damp(this.lookSpeed, Math.min(dt, .05))
     this.look.yaw += (this.target.yaw - this.look.yaw) * k
     this.look.pitch += (this.target.pitch - this.look.pitch) * k
+    // penché vers le centre : le buste bascule depuis les hanches
+    this.leanNow += (this.lean - this.leanNow) * damp(LEAN.speed, Math.min(dt, .05))
+    const lean = this.leanNow
     const yaw = Math.max(-HEAD_LIMITS.yaw, Math.min(HEAD_LIMITS.yaw, this.look.yaw))
-    const pitch = Math.max(-HEAD_LIMITS.pitchDown, Math.min(HEAD_LIMITS.pitchUp, this.look.pitch))
+    // le regard reste celui demandé (par rapport à la pièce) : le cou compense la bascule du buste
+    const pitch = Math.max(-HEAD_LIMITS.pitchDown, Math.min(HEAD_LIMITS.pitchUp, this.look.pitch + LEAN.tilt * lean))
     this.neck.rotation.set(pitch * .4, yaw * .4, 0)
     this.head.rotation.set(pitch * .6, yaw * .6, 0)
     // les pupilles anticipent un peu le mouvement de la tête
@@ -500,17 +524,26 @@ export class Avatar {
       if (u >= 1) { this.slamAt = -1; this.restHand.geometry = handGeometry('rest', this.skinHex, -1) }
       else { slamY = slamHeight(u); slamEnv = slamEnvelope(u) }
     }
+    // penché vers le centre : buste basculé, bassin soulevé, les mains glissent sur le tapis
+    this.spine.rotation.x = -LEAN.tilt * lean
+    this.spine.position.y = HIP_Y + LEAN.rise * lean
+    this.spine.position.z = -LEAN.slide * lean
+    const reach = LEAN.reach * lean, inward = 1 - LEAN.inward * lean
+    const b = girth(this.def.build)
+    this.restRight.position.set(.2 * b * inward, .045, -.34 - reach)
+    this.restHand.position.x = -.2 * b * inward
     this.restHand.position.y = .045 + slamY * .4
-    this.restHand.position.z = -.34 + slamY * .1
+    this.restHand.position.z = -.34 - reach + slamY * .1
     // poing basculé sur sa tranche (+90° de roulis pour la main gauche) → frappe du côté auriculaire
     this.restHand.rotation.set(slamEnv * .2, -.25, Math.PI / 2 * slamEnv)
 
     this.root.updateMatrixWorld()
+    this.spine.updateMatrix()
     this.solveArm(this.arms[0]!, this.wristOf(this.restHand))
     this.solveArm(this.arms[1]!, this.wristOf(this.fan.visible ? this.gripHand : this.restRight))
   }
 
-  private readonly tmp = { a: new Vector3(), b: new Vector3(), d: new Vector3(), e: new Vector3(), pole: new Vector3(), q: new Quaternion(), up: new Vector3(0, 1, 0) }
+  private readonly tmp = { s: new Vector3(), a: new Vector3(), b: new Vector3(), d: new Vector3(), e: new Vector3(), pole: new Vector3(), q: new Quaternion(), up: new Vector3(0, 1, 0) }
 
   /** Poignet d'une main, dans le repère du personnage. */
   private wristOf(hand: Mesh) {
@@ -520,7 +553,10 @@ export class Avatar {
   /** IK à deux os : place le coude (vers l'extérieur et le bas), puis oriente bras et avant-bras. */
   private solveArm(arm: { upper: Mesh; fore: Mesh; shoulder: Vector3; side: -1 | 1 }, wrist: Vector3) {
     const { d, e, pole, q, up } = this.tmp
-    const s = arm.shoulder
+    // épaule portée par le buste (qui peut être penché) : repère du buste → repère du personnage
+    const s = this.tmp.s.copy(arm.shoulder)
+    s.y -= HIP_Y
+    s.applyMatrix4(this.spine.matrix)
     d.subVectors(wrist, s)
     const dist = Math.min(d.length(), UPPER_ARM + FOREARM - .002)
     d.normalize()

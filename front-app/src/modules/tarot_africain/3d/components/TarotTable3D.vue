@@ -364,6 +364,27 @@ const HEAD_NEUTRAL_PITCH = -.05
 const REMOTE_GAIN = { yaw: 1.3, pitch: 1.8 }
 const REMOTE_LIMITS = { yawMax: HEAD_LIMITS.yaw, pitchMax: HEAD_LIMITS.pitchUp }
 const REMOTE_LOOK_SPEED = 14
+/* Regard d'un joueur vers le pli (zoom « pli » chez lui) : son personnage se penche vers le centre.
+   Déduit de son regard partagé (relatif au neutre) : rien de plus à transmettre. */
+const PEEK_SPAN = CENTER_LOOK.pitch - LOOK.pitchMin
+/** penché au-dessus de la table, la tête (≈ 1,5 m du centre, 0,35 m au-dessus du tapis) vise les cartes posées au centre */
+const LEAN_HEAD_PITCH = -.34
+/* dev : sans joueur réel derrière, le personnage se penche de lui-même de temps en temps vers le pli
+   (pour voir l'animation seul) : toutes les 5 à 12 s, pendant 2 à 3,5 s */
+const devLeans = new Map<number, { from: number; to: number }>()
+function devAutoLean(seat: number, now: number): number {
+  let l = devLeans.get(seat)
+  if (!l || now > l.to + 600) {
+    const from = now + 5000 + Math.random() * 7000
+    l = { from, to: from + 2000 + Math.random() * 1500 }
+    devLeans.set(seat, l)
+  }
+  return now >= l.from && now <= l.to ? 1 : 0
+}
+function remoteLean(pitch: number) {
+  const u = clamp((-pitch / PEEK_SPAN - .25) / .65, 0, 1)
+  return smoothstep(u)
+}
 const AUTO_LOOK_SPEED = 6
 function updateAvatars(dt: number) {
   const g = props.game
@@ -380,11 +401,20 @@ function updateAvatars(dt: number) {
 
     // Regard réel du joueur (souris / doigt), reçu en temps réel. Prioritaire sur le comportement
     // automatique, sauf pour un joueur absent (son siège est tenu par l'IA).
-    const remote = g.players[i]!.away ? undefined : props.lookSync?.get(i)
+    const devLook = import.meta.env.DEV ? (window as unknown as { __ta3d?: { remote?: Record<number, { yaw: number; pitch: number }> } }).__ta3d?.remote?.[i] : undefined
+    const remote = g.players[i]!.away ? undefined : devLook ?? props.lookSync?.get(i)
     av.lookSpeed = remote ? REMOTE_LOOK_SPEED : AUTO_LOOK_SPEED
+    av.lean = g.players[i]!.eliminated ? 0
+      : remote ? remoteLean(remote.pitch)
+      : import.meta.env.DEV ? devAutoLean(i, performance.now()) : 0
     if (remote) {
-      av.target.yaw = clamp(remote.yaw * REMOTE_GAIN.yaw, -REMOTE_LIMITS.yawMax, REMOTE_LIMITS.yawMax)
-      av.target.pitch = clamp(HEAD_NEUTRAL_PITCH + remote.pitch * REMOTE_GAIN.pitch, -REMOTE_LIMITS.pitchMax, REMOTE_LIMITS.pitchMax)
+      av.target.yaw = clamp(remote.yaw * REMOTE_GAIN.yaw, -REMOTE_LIMITS.yawMax, REMOTE_LIMITS.yawMax) * (1 - av.lean)
+      const pitch = clamp(HEAD_NEUTRAL_PITCH + remote.pitch * REMOTE_GAIN.pitch, -REMOTE_LIMITS.pitchMax, REMOTE_LIMITS.pitchMax)
+      av.target.pitch = pitch + (LEAN_HEAD_PITCH - pitch) * av.lean
+    } else if (av.lean > 0) {
+      // (dev) penché de lui-même : regarde le pli
+      av.target.yaw = 0
+      av.target.pitch = LEAN_HEAD_PITCH
     } else if (focus === i) {
       // regarde ses propres cartes / le pli
       av.target.yaw = 0
