@@ -26,7 +26,7 @@ const router = createRouter({
     {
       path:'/auth',
       component: () => import('@/views/AuthView.vue'),
-      meta: { navbar: true },
+      meta: { navbar: true, backdrop: 'sky' }, // même ciel que Mon compte
     },
     // Administration : /admin/titres, /admin/succes, /admin/joueurs…
     adminRoutes,
@@ -39,7 +39,7 @@ const router = createRouter({
       path:'/account',
       name: 'account',
       component: () => import('@/views/AccountView.vue'),
-      meta: { navbar: true, backdrop: 'castle' },
+      meta: { navbar: true, backdrop: 'sky' },
     },
 
     // ---- « Nos jeux » : la galerie (un tableau par jeu) ----

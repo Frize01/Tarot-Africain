@@ -10,10 +10,14 @@
  * sort d'une fumée épaisse (SmokeBackdrop) ; au retour, la fumée s'épaissit et la galerie recule
  * depuis le tableau de ce jeu. Vers l'accueil (navbar), même sortie dans la fumée, puis l'accueil
  * recule depuis une fenêtre du château.
+ * Vers Mon compte / l'authentification : on lève les yeux, le château descend et le ciel de nuit
+ * (SkyBackdrop) arrive par le haut ; au retour, les panneaux s'effacent dans le ciel et l'on
+ * redescend vers le château.
  */
 import { curtainShown, drawCurtain, liftCurtain } from '@/composables/pageCurtain'
+import nightSky from '@/assets/images/castle/night-sky.webp'
 
-export type Passage = 'window' | 'door' | 'painting'
+export type Passage = 'window' | 'door' | 'painting' | 'sky'
 
 let pending: Passage | null = null
 /** passage dont l'arrivée est en cours (l'accueil ne doit pas être remis en haut, cf. routeur) */
@@ -340,5 +344,89 @@ export async function playPaintingArrival(scene: HTMLElement, content: HTMLEleme
   liftCurtain(Math.round(duration * 0.55), 0)
   await anim.finished.catch(() => {})
   scene.style.transformOrigin = ''
+  endPassage()
+}
+
+// ─── Le ciel : accueil ⇄ Mon compte / authentification ───
+
+const SKY_ID = 'sky-veil'
+
+/**
+ * Calque du ciel de nuit, identique au décor SkyBackdrop (même cadrage, même assombrissement) :
+ * au-dessus des pages, sous la navbar. Prolongé vers le bas d'un dégradé qui le fond dans le ciel
+ * du château pendant le mouvement (le bas du ciel de nuit est plus clair).
+ */
+function skyVeil(): HTMLElement {
+  document.getElementById(SKY_ID)?.remove()
+  const veil = document.createElement('div')
+  veil.id = SKY_ID
+  veil.setAttribute('aria-hidden', 'true')
+  Object.assign(veil.style, {
+    position: 'fixed', left: '0', right: '0', top: '0', height: '100lvh', zIndex: '45',
+    pointerEvents: 'none', background: '#141c26',
+  })
+  veil.innerHTML = `
+    <img src="${nightSky}" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:70% 50%">
+    <div style="position:absolute;inset:0;background:linear-gradient(to bottom, transparent 40%, rgb(10 14 20 / 0.35) 100%)"></div>
+    <div style="position:absolute;left:0;right:0;top:100%;height:30vh;background:linear-gradient(to bottom, #33363a, rgb(23 49 66 / 0))"></div>`
+  document.body.appendChild(veil)
+  return veil
+}
+
+/** Le ciel arrive : passage tenu jusqu'à ce que la page d'arrivée retire le calque. */
+function holdSky() {
+  pending = 'sky'
+  arriving = 'sky'
+  window.clearTimeout(safety)
+  safety = window.setTimeout(() => {
+    pending = null
+    arriving = null
+    document.getElementById(SKY_ID)?.remove()
+  }, 5000)
+}
+
+const SKY_EASE = 'cubic-bezier(0.55, 0, 0.3, 1)'
+
+/** Accueil → Mon compte / authentification : on lève les yeux, la page (`page`, en haut) descend
+ *  et sort par le bas pendant que le ciel arrive par le haut ; le ciel reste pour la page suivante. */
+export async function playSkyRise(page: HTMLElement, duration = 1300) {
+  const veil = skyVeil()
+  const img = veil.querySelector('img')
+  await img?.decode().catch(() => {})
+  const fill = 'forwards' as const
+  const drop = veil.getBoundingClientRect().height
+  veil.animate([{ transform: 'translateY(-100%)' }, { transform: 'translateY(0)' }], { duration, easing: SKY_EASE, fill })
+  await page.animate([{ transform: 'translateY(0)' }, { transform: `translateY(${drop}px)` }], { duration, easing: SKY_EASE, fill }).finished
+  holdSky()
+}
+
+/** Arrivée sous le ciel (SkyBackdrop affiché) : le calque s'efface, la page apparaît dessous. */
+export async function arriveUnderSky() {
+  const veil = document.getElementById(SKY_ID)
+  if (!veil) return
+  await veil.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 450, easing: 'ease-out', fill: 'forwards' }).finished
+  veil.remove()
+  endPassage()
+}
+
+/** Mon compte / authentification → accueil : les panneaux s'effacent dans le ciel ; l'accueil
+ *  fera la descente (playSkyDescent). */
+export async function playSkyLeave(duration = 450) {
+  const veil = skyVeil()
+  await veil.querySelector('img')?.decode().catch(() => {})
+  await veil.animate([{ opacity: 0 }, { opacity: 1 }], { duration, easing: 'ease-in', fill: 'forwards' }).finished
+  holdSky()
+}
+
+/** Arrivée à l'accueil depuis le ciel : on redescend, le ciel part par le haut et la page (`page`)
+ *  remonte depuis le bas. */
+export async function playSkyDescent(page: HTMLElement, duration = 1300) {
+  const veil = document.getElementById(SKY_ID)
+  if (!veil) { endPassage(); return }
+  const drop = veil.getBoundingClientRect().height
+  const fill = 'forwards' as const
+  veil.animate([{ transform: 'translateY(0)' }, { transform: 'translateY(-100%)' }], { duration, easing: SKY_EASE, fill })
+  await page.animate([{ transform: `translateY(${drop}px)` }, { transform: 'translateY(0)' }], { duration, easing: SKY_EASE }).finished
+  veil.remove()
   endPassage()
 }

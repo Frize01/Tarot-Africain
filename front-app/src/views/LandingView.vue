@@ -2,7 +2,8 @@
 import { ref, onMounted } from 'vue'
 import { liftCurtain } from '@/composables/pageCurtain'
 import {
-  endPassage, leaveBy, lockNavigation, playWindowArrival, playWindowEnter, reducedMotion, smoothScrollTo, takePassage,
+  endPassage, leaveBy, lockNavigation, playSkyDescent, playSkyRise, playWindowArrival, playWindowEnter, reducedMotion,
+  smoothScrollTo, takePassage,
 } from '@/composables/pagePassage'
 import { onBeforeRouteLeave, useRouter } from 'vue-router'
 
@@ -84,6 +85,13 @@ onMounted(() => {
 const hero = ref<HTMLElement | null>(null)
 onMounted(async () => {
   const passage = takePassage()
+  // retour de Mon compte / l'authentification : on redescend du ciel vers le château
+  if (passage === 'sky') {
+    const page = hero.value?.parentElement
+    if (page) await playSkyDescent(page)
+    else endPassage()
+    return
+  }
   if (passage === 'door') {
     if (dungeon.value) await dungeon.value.leaveGallery()
     else liftCurtain(500, 0)
@@ -103,6 +111,16 @@ onMounted(async () => {
    elle-même son rideau : on la laisse faire. */
 let departing = false
 onBeforeRouteLeave(async (to) => {
+  // vers Mon compte / l'authentification (décor du ciel) : on lève les yeux vers le ciel
+  if (to.meta.backdrop === 'sky' && !departing && !reducedMotion() && !document.getElementById('page-curtain')) {
+    const page = hero.value?.parentElement
+    if (!page) return true
+    departing = true
+    lockNavigation(to.fullPath)
+    await smoothScrollTo(0)
+    await playSkyRise(page)
+    return true
+  }
   if (to.name !== 'games' || departing || reducedMotion() || document.getElementById('page-curtain')) return true
   const el = hero.value
   if (!el) return true

@@ -3,11 +3,13 @@ import { ref, computed } from 'vue'
 import { RouterLink } from 'vue-router'
 
 import logoEmblem from '@/assets/images/brand/logo-emblem.webp'
-import castle from '@/assets/images/castle/castle-full.webp'
-import HeroSection from '@/components/HeroSection.vue'
 import Login from '@/components/Login.vue'
 import Register from '@/components/Register.vue'
 import VIcon from '@/components/VIcon.vue'
+import { useSkyExit } from '@/composables/useSkyExit'
+
+// vers l'accueil : on redescend du ciel vers le château
+useSkyExit()
 
 type Tab = 'signup' | 'signin'
 const tab = ref<Tab>('signup')
@@ -28,7 +30,8 @@ const heading = computed(() =>
 <template>
 
   <!-- pt : place pour la navbar (plaque du joueur en haut à droite) -->
-  <HeroSection :image="castle" fixed class="relative flex min-h-screen items-center justify-center p-4 pt-28 sm:p-6 sm:pt-28">
+  <!-- fond : le ciel de nuit (SkyBackdrop, App.vue), commun avec Mon compte -->
+  <div class="relative flex min-h-screen items-center justify-center p-4 pt-28 sm:p-6 sm:pt-28">
     <div class="pointer-events-none absolute inset-x-0 bottom-0 h-48 bg-gradient-to-b from-transparent to-black/70" />
 
     <section class="relative z-10 w-full max-w-md pt-14 sm:max-w-lg">
@@ -79,7 +82,7 @@ const heading = computed(() =>
         </div>
       </div>
     </section>
-  </HeroSection>
+  </div>
 </template>
 
 <style scoped>

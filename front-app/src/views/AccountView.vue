@@ -23,6 +23,10 @@ import VSkeleton from '@/components/VSkeleton.vue'
 import TypeText from '@/components/TypeText.vue'
 import logoEmblem from '@/assets/images/brand/logo-emblem.webp'
 import VIcon from '@/components/VIcon.vue'
+import { useSkyExit } from '@/composables/useSkyExit'
+
+// vers l'accueil : on redescend du ciel vers le château
+useSkyExit()
 
 const { user, isLoggedIn, isGuest, loginUser } = useAuth()
 

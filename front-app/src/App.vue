@@ -4,7 +4,7 @@ import GuestIdentityModal from '@/components/GuestIdentityModal.vue'
 import { specialTransition } from '@/transitions/useRouteTransition'
 import AppNavbar from '@/components/AppNavbar.vue'
 import SidePanel from '@/components/SidePanel.vue'
-import CastleBackdrop from '@/components/CastleBackdrop.vue'
+import SkyBackdrop from '@/components/SkyBackdrop.vue'
 import SmokeBackdrop from '@/components/SmokeBackdrop.vue'
 import { useRoute } from 'vue-router'
 import { watchEffect } from 'vue'
@@ -21,7 +21,7 @@ watchEffect(() => document.documentElement.classList.toggle('scroll-always', !!r
   <!-- Navbar et décor communs : posés une fois, hors du fondu entre pages, ils ne clignotent plus
        en changeant de page (routes avec meta.navbar / meta.backdrop) -->
   <Transition name="backdrop">
-    <CastleBackdrop v-if="route.meta.backdrop === 'castle'" />
+    <SkyBackdrop v-if="route.meta.backdrop === 'sky'" />
     <SmokeBackdrop v-else-if="route.meta.backdrop === 'smoke'" />
   </Transition>
   <AppNavbar v-if="route.meta.navbar" />
@@ -52,7 +52,7 @@ watchEffect(() => document.documentElement.classList.toggle('scroll-always', !!r
   pointer-events: none;
 }
 .page-enter-from, .page-leave-to { opacity: 0; }
-/* décor commun (CastleBackdrop) : simple fondu, il reste en position fixe */
+/* décor commun (SkyBackdrop, SmokeBackdrop) : simple fondu, il reste en position fixe */
 .backdrop-enter-active { transition: opacity 0.25s ease-out; }
 .backdrop-leave-active { transition: opacity 0.18s ease-in; }
 .backdrop-enter-from, .backdrop-leave-to { opacity: 0; }
