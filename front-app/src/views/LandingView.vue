@@ -5,40 +5,36 @@ import { useRouter } from 'vue-router'
 import VButton from '@/components/VButton.vue'
 import ParallaxLayer from '@/components/ParallaxLayer.vue'
 import DungeonSection from '@/components/DungeonSection.vue'
-import CardGame from '@/components/CardGame.vue'
 import CryptSection from '@/components/CryptSection.vue'
 import CryptRocks from '@/components/CryptRocks.vue'
 import CharacterMirror from '@/components/CharacterMirror.vue'
-import VSkeleton from '@/components/VSkeleton.vue'
 import CastleWindows from '@/components/CastleWindows.vue'
 
 import bushCastle from '@/assets/images/castle/bushes.webp'
 import only_castle from '@/assets/images/castle/castle.webp'
 import only_background from '@/assets/images/castle/sky.webp'
 
-import apiMethods from '@/api/appApi'
-import { gamePath } from '@/core/games/registry'
-import type { GameInfo } from '@/types/game'
 import { useActiveGame } from '@/stores/useActiveGame'
 import VIcon from '@/components/VIcon.vue'
 
 const activeGame = useActiveGame()
 
-const games = ref<GameInfo[]>([])
-const gamesLoading = ref(true)
-
-const getGames = async () => {
-  try {
-    const response = await apiMethods.getGames()
-    games.value = response.data
-  } catch (error) {
-    console.error('Erreur lors de la récupération des jeux :', error)
-  } finally {
-    gamesLoading.value = false
-  }
-}
-
 const router = useRouter()
+
+/** Cachot : « Voir les jeux » entre dans la galerie par la porte, comme un clic sur elle. */
+const dungeon = ref<InstanceType<typeof DungeonSection> | null>(null)
+
+/*
+ * Hauteur du cachot : la porte doit rester au-dessus des rochers de la transition (CryptRocks), qui
+ * recouvrent le bas de la section sur 0,43 × leur hauteur (= largeur ≥ 1050 px × 0,4), soit
+ * OVERLAP = 0,172 × max(100vw, 1050px).
+ * - au moins un écran visible au-dessus des rochers : 100svh + OVERLAP ;
+ * - écran large et bas (image calée sur la largeur, rognée en haut et en bas) : le bas de la porte
+ *   (y = 754 sur 1024 dans dungeon-large) tombe à H/2 + 242 × (largeur / 1536) ; il faut donc
+ *   H ≥ 2 × OVERLAP + 0,315 × largeur, plus une marge.
+ */
+const OVERLAP = '0.172 * max(100vw, 1050px)'
+const DOOR_ROOM_HEIGHT = `max(calc(100svh + ${OVERLAP}), calc(2 * ${OVERLAP} + 0.315 * 100vw + 3rem))`
 
 // « Commencer maintenant » : descend en douceur jusqu'à « Nos Jeux ». Défilement maison (le « smooth »
 // du navigateur a une vitesse imposée) : accélère puis ralentit, s'interrompt si l'utilisateur fait
@@ -74,7 +70,6 @@ const scrollToGames = () => {
 }
 
 onMounted(() => {
-  getGames()
   activeGame.verify() // bulle « Partie en cours » : seulement si la partie existe encore
 })
 </script>
@@ -161,40 +156,19 @@ onMounted(() => {
     </div>
 
     <div class="relative z-30 w-full bg-black">
-      <DungeonSection top-fade bottom-fade left-fade right-fade lazy>
-        <!-- pb : les 3/4 de la hauteur des rochers de la transition (CryptRocks : largeur ≥ 1050 px × 0,4),
-             pour que leur crête reste bien à l'écart des dernières cartes -->
-        <div class="relative z-10 px-4 pt-24 pb-[calc(max(100%,1050px)*0.3)] sm:px-8 md:px-16">
-          <h2 id="nos-jeux" ref="gamesTitle" class="scroll-mt-28 font-luckiest mb-12 mt-12 text-center text-4xl text-parchment-50 sm:text-5xl [text-shadow:0_5px_0_var(--color-ink-975),0_10px_30px_var(--color-black)]">
+      <!-- Le cachot : on pousse la porte pour entrer dans la galerie des jeux. La section est assez
+           haute pour que la porte reste au-dessus des rochers de la transition (cf. DOOR_ROOM_HEIGHT) -->
+      <DungeonSection top-fade bottom-fade left-fade right-fade lazy door :min-height="DOOR_ROOM_HEIGHT" ref="dungeon">
+        <div class="pointer-events-none relative z-10 flex flex-col items-center px-4 pt-24 text-center sm:px-8">
+          <h2 id="nos-jeux" ref="gamesTitle" class="scroll-mt-28 font-luckiest mt-12 text-4xl text-parchment-50 sm:text-5xl [text-shadow:0_5px_0_var(--color-ink-975),0_10px_30px_var(--color-black)]">
             Nos Jeux
           </h2>
-
-          <div class="mx-auto grid max-w-5xl grid-cols-1 gap-6 sm:grid-cols-2">
-            <!-- Squelettes de cartes de jeu pendant le chargement -->
-            <template v-if="gamesLoading">
-              <div v-for="i in 2" :key="'sk-' + i"
-                   class="flex flex-col gap-4 border border-ember-600/30 p-5"
-                   style="background: linear-gradient(135deg, color-mix(in srgb, var(--color-ink-975) 85%, transparent), color-mix(in srgb, var(--color-ink-950) 90%, transparent), color-mix(in srgb, var(--color-ink-975) 85%, transparent));">
-                <VSkeleton class="h-4 w-28" />
-                <VSkeleton class="h-7 w-2/3" />
-                <div class="flex gap-2">
-                  <VSkeleton class="h-5 w-16 rounded-full" />
-                  <VSkeleton class="h-5 w-20 rounded-full" />
-                </div>
-                <VSkeleton class="h-3 w-full" />
-                <VSkeleton class="h-3 w-5/6" />
-              </div>
-            </template>
-            <CardGame
-              v-for="game in games"
-              :key="game.id"
-              :name="game.name"
-              :description="game.description"
-              :tags="game.tags"
-              class="game-card"
-              @click="router.push(gamePath(game.slug))"
-            />
-          </div>
+          <p class="mt-4 font-serif text-lg italic text-parchment-200 sm:text-xl [text-shadow:0_2px_8px_var(--color-black)]">
+            Poussez la porte de la cellule…
+          </p>
+          <VButton class="pointer-events-auto mt-5 rounded-lg text-sm" @click="dungeon?.enterDoor()">
+            VOIR LES JEUX
+          </VButton>
         </div>
       </DungeonSection>
     </div>

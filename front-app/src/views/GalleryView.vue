@@ -7,7 +7,7 @@
  * arrive face au jeu phare, et des points indiquent les autres tableaux.
  */
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
-import { useRouter } from 'vue-router'
+import { RouterLink, useRouter } from 'vue-router'
 
 import SceneFrame from '@/components/scene/SceneFrame.vue'
 import SceneTorch from '@/components/scene/SceneTorch.vue'
@@ -18,6 +18,8 @@ import {
 } from '@/components/gallery/galleryScene'
 import galleryImage from '@/assets/images/gallery/gallery.webp'
 import { placeRect, quadBounds } from '@/components/scene/scene'
+import VIcon from '@/components/VIcon.vue'
+import { liftCurtain } from '@/composables/pageCurtain'
 
 import apiMethods from '@/api/appApi'
 import { gamePath } from '@/core/games/registry'
@@ -27,11 +29,14 @@ const router = useRouter()
 
 // ─── Jeux (API) : un tableau n'est cliquable qu'une fois son jeu connu ───
 const games = ref<GameInfo[]>([])
+const gamesLoading = ref(true)
 onMounted(async () => {
   try {
     games.value = (await apiMethods.getGames()).data
   } catch (error) {
     console.error('Erreur lors de la récupération des jeux :', error)
+  } finally {
+    gamesLoading.value = false
   }
 })
 const gameBySlug = computed(() => new Map(games.value.map((g) => [g.slug, g])))
@@ -41,6 +46,12 @@ const gameBySlug = computed(() => new Map(games.value.map((g) => [g.slug, g])))
 const stops = GALLERY_CANVASES.map((canvas) => ({ id: canvas.id, style: placeRect(quadBounds(canvas.quad), GALLERY_SIZE) }))
 
 const openGame = (game: GameInfo) => router.push(gamePath(game.slug))
+
+/** Arrivée par la porte du cachot (DungeonSection) : on fait un pas dans la pièce, qui sort du noir
+ *  (le rideau tiré par la porte, levé une fois la galerie affichée). */
+const fromDoor = typeof history !== 'undefined' && !!history.state?.fromDoor
+// levé après le fondu de la page quittée (0,18 s, App.vue) : rien d'elle ne transparaît
+onMounted(() => { liftCurtain(1000, 300) })
 
 // ─── Parcours en glissant (écran plus étroit que l'image) ───
 const sceneRef = ref<InstanceType<typeof SceneFrame> | null>(null)
@@ -62,6 +73,11 @@ const goTo = (id: string, smooth = true) => {
   const target = stop.offsetLeft + stop.offsetWidth / 2 - el.clientWidth / 2
   el.scrollTo({ left: target, behavior: smooth && !reducedMotion() ? 'smooth' : 'auto' })
 }
+
+/** Tableaux voisins (GALLERY_CANVASES va de gauche à droite), pour les flèches. */
+const activeIndex = computed(() => GALLERY_CANVASES.findIndex((c) => c.id === activeStop.value))
+const previousStop = computed(() => GALLERY_CANVASES[activeIndex.value - 1]?.id ?? null)
+const nextStop = computed(() => GALLERY_CANVASES[activeIndex.value + 1]?.id ?? null)
 
 /** Tableau le plus proche du centre de l'écran (point allumé). */
 const updateActive = () => {
@@ -109,8 +125,15 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <main class="gallery-page">
+  <main class="gallery-page" :class="{ 'gallery-page--from-door': fromDoor }">
     <h1 class="sr-only">Nos jeux</h1>
+
+    <!-- Retour (comme sur la page d'un jeu) : en haut à gauche ; sur téléphone, sous la navbar
+         (elle occupe presque toute la largeur) -->
+    <RouterLink
+      :to="{ name: 'home' }"
+      class="v-btn absolute left-2.5 top-[6.5rem] z-20 border border-gold-300/40 bg-ink-975/60 text-gold-200 backdrop-blur-sm hover:bg-gold-300/10 sm:left-4 sm:top-4"
+    ><VIcon name="chevron-left" /> Retour</RouterLink>
 
     <SceneFrame ref="sceneRef" :width="GALLERY_SIZE.w" :height="GALLERY_SIZE.h" pan>
       <img :src="galleryImage" alt="" class="gallery-page__image" draggable="false" />
@@ -135,11 +158,32 @@ onBeforeUnmount(() => {
         :quad="canvas.quad"
         :art="canvas.art"
         :game="canvas.slug ? gameBySlug.get(canvas.slug) : null"
+        :loading="!!canvas.slug && gamesLoading"
         @open="openGame"
       />
     </SceneFrame>
 
     <!-- Mobile : un point par tableau, pour savoir où l'on est et y aller -->
+    <!-- Flèches pour tourner la tête (comme autour de la table de jeu), écran étroit seulement -->
+    <template v-if="scrollable">
+      <button
+        type="button"
+        class="gallery-page__arrow gallery-page__arrow--left"
+        :class="{ 'is-hidden': !previousStop }"
+        aria-label="Tableau précédent"
+        :tabindex="previousStop ? undefined : -1"
+        @click="previousStop && goTo(previousStop)"
+      ><VIcon name="chevron-left" /></button>
+      <button
+        type="button"
+        class="gallery-page__arrow gallery-page__arrow--right"
+        :class="{ 'is-hidden': !nextStop }"
+        aria-label="Tableau suivant"
+        :tabindex="nextStop ? undefined : -1"
+        @click="nextStop && goTo(nextStop)"
+      ><VIcon name="chevron-right" /></button>
+    </template>
+
     <nav v-if="scrollable" class="gallery-page__dots" aria-label="Tableaux de la galerie">
       <button
         v-for="canvas in GALLERY_CANVASES"
@@ -163,6 +207,18 @@ onBeforeUnmount(() => {
   background: var(--color-ink-975);
 }
 
+/* Arrivée par la porte : un dernier pas dans la pièce (le noir est le rideau, cf. pageCurtain) */
+.gallery-page--from-door > .scene {
+  animation: gallery-step-in 1.4s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+@keyframes gallery-step-in {
+  from { transform: scale(1.08); }
+  to { transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .gallery-page--from-door > .scene { animation: none; }
+}
+
 .gallery-page__image {
   position: absolute;
   inset: 0;
@@ -177,6 +233,33 @@ onBeforeUnmount(() => {
   pointer-events: none;
   scroll-snap-align: center;
 }
+
+/* Flèches : mêmes touches que pour tourner la caméra autour de la table (TarotTable3D) */
+.gallery-page__arrow {
+  position: absolute;
+  top: 50%;
+  z-index: 10;
+  display: grid;
+  place-items: center;
+  width: 50px;
+  height: 80px;
+  font-size: 46px;
+  line-height: 1;
+  color: var(--color-gold-300);
+  background: color-mix(in srgb, var(--color-ink-950) 45%, transparent);
+  border: none;
+  border-radius: 14px;
+  transform: translateY(-50%);
+  transition: opacity 0.25s, background 0.2s;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.gallery-page__arrow:active { background: color-mix(in srgb, var(--color-ink-600) 60%, transparent); }
+.gallery-page__arrow:focus-visible { outline: 2px solid var(--color-gold-200); outline-offset: 2px; }
+.gallery-page__arrow.is-hidden { opacity: 0; pointer-events: none; }
+.gallery-page__arrow--left { left: max(8px, env(safe-area-inset-left)); }
+.gallery-page__arrow--right { right: max(8px, env(safe-area-inset-right)); }
 
 .gallery-page__dots {
   position: absolute;
