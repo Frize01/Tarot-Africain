@@ -4,6 +4,8 @@
  *    (GalleryView), puis on ressort par une fenêtre éclairée du château, qui recule jusqu'au héros ;
  *  - par la porte (bouton Retour, retour du navigateur) : on recule hors de la galerie, puis on
  *    ressort par la porte du cachot, qui se referme (DungeonSection) — l'inverse de l'entrée.
+ * Et dans l'autre sens, de l'accueil vers la galerie (lien Jeux de la navbar) : on fonce dans une
+ * fenêtre éclairée du château, puis la galerie recule depuis sa fenêtre à barreaux.
  */
 import { drawCurtain, liftCurtain } from '@/composables/pageCurtain'
 
@@ -109,19 +111,25 @@ export async function playWindowExit(
 
 /** Arrivée à l'accueil : la vue (`hero`) part d'une fenêtre éclairée du château (la plus grande
  *  visible à l'écran) et recule jusqu'à la vue d'ensemble, pendant que le rideau se lève. */
-export async function playWindowArrival(hero: HTMLElement | null, duration = 1700) {
-  if (!hero) { liftCurtain(500, 0); endPassage(); return }
+/** Fenêtre éclairée du château (la plus grande entièrement à l'écran), images décodées. */
+async function castleWindow(hero: HTMLElement): Promise<DOMRect | null> {
   const lights = [...hero.querySelectorAll<HTMLImageElement>('.castle-windows__light')]
-  // vignettes et château décodés : sinon on reculerait depuis du vide
+  // vignettes et château décodés : sinon on zoomerait dans du vide
   await Promise.all([...hero.querySelectorAll('img')].map((img) => img.decode().catch(() => {})))
   const vw = window.innerWidth
   const vh = window.innerHeight
-  const visible = lights
+  return lights
     .map((img) => img.getBoundingClientRect())
     .filter((r) => r.width > 0 && r.height > 0 && r.left >= 0 && r.right <= vw && r.top >= 0 && r.bottom <= vh)
-    .sort((a, b) => b.width * b.height - a.width * a.height)
-  const win = visible[0]
+    .sort((a, b) => b.width * b.height - a.width * a.height)[0] ?? null
+}
+
+export async function playWindowArrival(hero: HTMLElement | null, duration = 1700) {
+  if (!hero) { liftCurtain(500, 0); endPassage(); return }
+  const win = await castleWindow(hero)
   if (!win) { liftCurtain(600, 0); endPassage(); return }
+  const vw = window.innerWidth
+  const vh = window.innerHeight
 
   const box = hero.getBoundingClientRect()
   const cx = win.left + win.width / 2
@@ -135,5 +143,83 @@ export async function playWindowArrival(hero: HTMLElement | null, duration = 170
   liftCurtain(Math.round(duration * 0.45), 0)
   await anim.finished.catch(() => {})
   hero.style.transformOrigin = ''
+  endPassage()
+}
+
+/** Défilement doux de la page jusqu'à `y` (résolu une fois arrivé). */
+export function smoothScrollTo(y: number): Promise<void> {
+  const start = window.scrollY
+  const distance = y - start
+  if (Math.abs(distance) < 2) return Promise.resolve()
+  const duration = Math.min(900, Math.max(400, Math.abs(distance) * 0.6))
+  const ease = (t: number) => (t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2)
+  return new Promise((resolve) => {
+    const t0 = performance.now()
+    const step = (now: number) => {
+      const t = Math.min(1, (now - t0) / duration)
+      window.scrollTo(0, start + distance * ease(t))
+      if (t < 1) requestAnimationFrame(step)
+      else resolve()
+    }
+    requestAnimationFrame(step)
+  })
+}
+
+/** Calque plein écran temporaire (lueur, noir), au-dessus de la page et sous le rideau. */
+function overlay(background: string) {
+  const el = document.createElement('div')
+  el.setAttribute('aria-hidden', 'true')
+  Object.assign(el.style, { position: 'fixed', inset: '0', zIndex: '250', pointerEvents: 'none', opacity: '0', background })
+  document.body.appendChild(el)
+  return el
+}
+
+/**
+ * Départ de l'accueil vers la galerie : on fonce dans une fenêtre éclairée du château (`hero`), sa
+ * lueur chaude monte un peu, puis le noir ; le rideau reste tiré pour la galerie. Faux si aucune
+ * fenêtre n'est à l'écran (rien n'a été joué).
+ */
+export async function playWindowEnter(hero: HTMLElement, duration = 1300): Promise<boolean> {
+  const win = await castleWindow(hero)
+  if (!win) return false
+  const vw = window.innerWidth
+  const vh = window.innerHeight
+  const box = hero.getBoundingClientRect()
+  const cx = win.left + win.width / 2
+  const cy = win.top + win.height / 2
+  const zoom = Math.min(30, Math.max(vw / win.width, vh / win.height) * 1.3)
+  hero.style.transformOrigin = `${cx - box.left}px ${cy - box.top}px`
+  const glow = overlay(`radial-gradient(circle at ${cx}px ${cy}px, rgb(255 214 150 / 0.55) 0%, rgb(255 170 90 / 0.25) 22%, transparent 55%)`)
+  const black = overlay('var(--color-black)')
+  const fill = 'forwards' as const
+  hero.animate(zoomPath(box, cx, cy, zoom).map((transform) => ({ transform })), { duration, easing: 'cubic-bezier(0.45, 0, 0.7, 0.7)', fill })
+  glow.animate([{ opacity: 0 }, { opacity: 0.15, offset: 0.4 }, { opacity: 0.45 }], { duration, easing: 'ease-in', fill })
+  await black.animate([{ opacity: 0 }, { opacity: 0, offset: 0.62 }, { opacity: 1 }], { duration, easing: 'ease-in', fill }).finished
+  drawCurtain()
+  glow.remove()
+  black.remove()
+  return true
+}
+
+/** Arrivée dans la galerie par sa fenêtre : la pièce (`scene`, image `content`) part collée à la
+ *  fenêtre à barreaux (`target`) et recule jusqu'à la vue d'ensemble, pendant que le rideau se lève. */
+export async function playGalleryArrival(scene: HTMLElement, content: HTMLElement, target: HTMLElement, duration = 1700) {
+  const img = content instanceof HTMLImageElement ? content : null
+  await img?.decode().catch(() => {})
+  const vw = window.innerWidth
+  const vh = window.innerHeight
+  const box = scene.getBoundingClientRect()
+  const win = target.getBoundingClientRect()
+  const cx = win.left + win.width / 2
+  const cy = win.top + win.height / 2
+  const zoom = Math.max(vw / win.width, vh / win.height) * 1.1
+  scene.style.transformOrigin = `${cx - box.left}px ${cy - box.top}px`
+  const anim = scene.animate(
+    zoomPath(content.getBoundingClientRect(), cx, cy, zoom).reverse().map((transform) => ({ transform })),
+    { duration, easing: 'cubic-bezier(0.25, 0.8, 0.25, 1)' },
+  )
+  liftCurtain(Math.round(duration * 0.45), 0)
+  await anim.finished.catch(() => {})
+  scene.style.transformOrigin = ''
   endPassage()
 }

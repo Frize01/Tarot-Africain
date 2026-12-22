@@ -60,7 +60,7 @@ const doorRef = ref<InstanceType<typeof DungeonDoor> | null>(null)
 
 /** Entrée par la porte lancée d'ailleurs (bouton « Voir les jeux ») : même animation qu'un clic sur elle. */
 function enterDoor() { enter() }
-defineExpose({ enterDoor, leaveGallery })
+defineExpose({ enterDoor, leaveGallery, doorDistance: () => Math.abs(doorDelta()) })
 
 /** Défilement qui amène la porte entièrement à l'écran (0 si elle y est déjà). */
 function doorDelta(): number {

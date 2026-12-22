@@ -1,8 +1,10 @@
 <script setup lang="ts">
 import { ref, onMounted } from 'vue'
 import { liftCurtain } from '@/composables/pageCurtain'
-import { endPassage, playWindowArrival, takePassage } from '@/composables/pagePassage'
-import { useRouter } from 'vue-router'
+import {
+  endPassage, leaveBy, playWindowArrival, playWindowEnter, reducedMotion, smoothScrollTo, takePassage,
+} from '@/composables/pagePassage'
+import { onBeforeRouteLeave, useRouter } from 'vue-router'
 
 import VButton from '@/components/VButton.vue'
 import ParallaxLayer from '@/components/ParallaxLayer.vue'
@@ -93,6 +95,29 @@ onMounted(async () => {
   if (page) page.style.overflow = 'clip'
   await playWindowArrival(hero.value)
   if (page) page.style.overflow = ''
+})
+
+/* Vers la galerie (lien Jeux de la navbar) : l'inverse du retour par la fenêtre. On fonce dans une
+   fenêtre éclairée du château (après être remonté en haut si besoin) ; si le cachot est plus près
+   que le haut de la page, on entre plutôt par sa porte. La porte (clic, « Voir les jeux ») tire
+   elle-même son rideau : on la laisse faire. */
+let departing = false
+onBeforeRouteLeave(async (to) => {
+  if (to.name !== 'games' || departing || reducedMotion() || document.getElementById('page-curtain')) return true
+  const el = hero.value
+  if (!el) return true
+  const doorDistance = dungeon.value?.doorDistance() ?? Infinity
+  if (doorDistance < window.scrollY) {
+    dungeon.value?.enterDoor()
+    return false
+  }
+  departing = true
+  await smoothScrollTo(0)
+  const page = el.parentElement
+  if (page) page.style.overflow = 'clip'
+  if (await playWindowEnter(el)) leaveBy('window')
+  else if (page) page.style.overflow = ''
+  return true
 })
 </script>
 

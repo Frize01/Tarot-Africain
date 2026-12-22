@@ -24,7 +24,7 @@ import galleryImage from '@/assets/images/gallery/gallery.webp'
 import { placeRect, quadBounds, roomDarkness } from '@/components/scene/scene'
 import VIcon from '@/components/VIcon.vue'
 import { liftCurtain } from '@/composables/pageCurtain'
-import { leaveBy, playStepBack, playWindowExit } from '@/composables/pagePassage'
+import { leaveBy, playGalleryArrival, playStepBack, playWindowExit, takePassage } from '@/composables/pagePassage'
 
 import apiMethods from '@/api/appApi'
 import { gamePath } from '@/core/games/registry'
@@ -75,7 +75,18 @@ const moonlight = computed(() => {
  *  (le rideau tiré par la porte, levé une fois la galerie affichée). */
 const fromDoor = typeof history !== 'undefined' && !!history.state?.fromDoor
 // levé après le fondu de la page quittée (0,18 s, App.vue) : rien d'elle ne transparaît
-onMounted(() => { liftCurtain(1000, 300) })
+// arrivée par la fenêtre (lien Jeux depuis l'accueil) : la pièce recule depuis sa fenêtre à barreaux
+const viaWindow = takePassage() === 'window'
+onMounted(async () => {
+  if (!viaWindow) { liftCurtain(1000, 300); return }
+  // une fois la page en place (sur mobile : défilée jusqu'au jeu phare)
+  await nextTick()
+  await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))
+  const scene = sceneRef.value?.root
+  const image = scene?.querySelector<HTMLElement>('.gallery-page__image')
+  if (!scene || !image || !windowAnchor.value) { liftCurtain(600, 0); return }
+  await playGalleryArrival(scene, image, windowAnchor.value)
+})
 
 // ─── Sortie vers l'accueil : par la porte (Retour) ou par la fenêtre (navbar) ───
 const windowStyle = placeRect(GALLERY_WINDOW, GALLERY_SIZE)
