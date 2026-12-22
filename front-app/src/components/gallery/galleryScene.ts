@@ -8,6 +8,8 @@ import type { SceneQuad, SceneSize } from '@/components/scene/scene'
 
 import torch1 from '@/assets/images/gallery/torches/torch-1.webp'
 import torch2 from '@/assets/images/gallery/torches/torch-2.webp'
+import torch1Off from '@/assets/images/gallery/torches/torch-1-off.webp'
+import torch2Off from '@/assets/images/gallery/torches/torch-2-off.webp'
 import tarotPainting from '@/assets/images/gallery/paintings/tarot-africain.webp'
 
 /** Repère des positions (format d'origine de l'image), pas forcément la taille du fichier. */
@@ -37,8 +39,8 @@ export const GALLERY_CANVASES: GalleryCanvas[] = [
 export const GALLERY_START = 'tarot'
 
 export const GALLERY_TORCHES = [
-  { sprite: torch1, strip: { x: 35, y: 218, w: 108, h: 106 }, cx: 89, cy: 290, flameDuration: 1.3, flameDelay: 0, glowDuration: 2.9, glowDelay: -0.7 },
-  { sprite: torch2, strip: { x: 1105, y: 223, w: 106, h: 104 }, cx: 1158, cy: 294, flameDuration: 1.45, flameDelay: -0.6, glowDuration: 3.7, glowDelay: -2.1 },
+  { sprite: torch1, off: torch1Off, strip: { x: 35, y: 218, w: 108, h: 106 }, cx: 89, cy: 290, flameDuration: 1.3, flameDelay: 0, glowDuration: 2.9, glowDelay: -0.7 },
+  { sprite: torch2, off: torch2Off, strip: { x: 1105, y: 223, w: 106, h: 104 }, cx: 1158, cy: 294, flameDuration: 1.45, flameDelay: -0.6, glowDuration: 3.7, glowDelay: -2.1 },
 ]
 
 /** Flammes des bougies (centre) : seulement leur lumière qui palpite. */

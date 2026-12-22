@@ -72,8 +72,16 @@ defineExpose({ root })
   inset: 0;
   overflow: hidden;
   pointer-events: none;
+  /* décor : on clique dessus (torches, porte, tableaux) sans pouvoir le sélectionner ni le glisser */
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
   container-type: size;
   container-name: scene;
+}
+
+.scene :deep(img) {
+  -webkit-user-drag: none;
 }
 
 /* Largeur qui couvre la zone (object-cover), hauteur déduite du rapport de l'image */

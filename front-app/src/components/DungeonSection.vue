@@ -41,6 +41,9 @@ withDefaults(
  * de la porte, elle s'ouvre, la lumière monte, puis fondu au noir : un rideau noir (pageCurtain)
  * couvre le changement de page et la galerie le lève.
  */
+/** torches allumées (rallumées à chaque chargement) ; partagées avec la copie de l'entrée */
+const torchesLit = ref([true, true])
+
 const router = useRouter()
 const { isMobile } = useBreakpoint()
 const GALLERY = '/jeux'
@@ -158,8 +161,8 @@ async function enter() {
     :image-desktop="dungeon_large"
     :lazy="lazy">
 
-    <!-- Torches qui brûlent (flamme animée + lumière sur les murs) -->
-    <DungeonTorches />
+    <!-- Torches qui brûlent (flamme animée + lumière sur les murs) ; un clic les éteint / rallume -->
+    <DungeonTorches v-model:lit="torchesLit" interactive />
 
     <!-- Porte : on la pousse pour entrer dans la galerie -->
     <DungeonDoor v-if="door" ref="doorRef" interactive class="z-20" @enter="enter()" />
@@ -180,7 +183,7 @@ async function enter() {
           :style="{ left: `${entrance.box.left}px`, top: `${entrance.box.top}px`, width: `${entrance.box.width}px`, height: `${entrance.box.height}px` }"
         >
           <img :src="isMobile ? dungeon_small : dungeon_large" alt="" class="door-entrance__img" />
-          <DungeonTorches />
+          <DungeonTorches :lit="torchesLit" />
           <DungeonDoor :open="doorOpen" />
         </div>
         <div ref="veil" class="door-entrance__veil" />

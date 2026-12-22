@@ -13,11 +13,12 @@ import SceneFrame from '@/components/scene/SceneFrame.vue'
 import SceneTorch from '@/components/scene/SceneTorch.vue'
 import SceneGlow from '@/components/scene/SceneGlow.vue'
 import GalleryPainting from '@/components/gallery/GalleryPainting.vue'
+import GalleryMoonlight from '@/components/gallery/GalleryMoonlight.vue'
 import {
   GALLERY_CANDLES, GALLERY_CANVASES, GALLERY_SIZE, GALLERY_START, GALLERY_TORCHES,
 } from '@/components/gallery/galleryScene'
 import galleryImage from '@/assets/images/gallery/gallery.webp'
-import { placeRect, quadBounds } from '@/components/scene/scene'
+import { placeRect, quadBounds, roomDarkness } from '@/components/scene/scene'
 import VIcon from '@/components/VIcon.vue'
 import { liftCurtain } from '@/composables/pageCurtain'
 
@@ -46,6 +47,18 @@ const gameBySlug = computed(() => new Map(games.value.map((g) => [g.slug, g])))
 const stops = GALLERY_CANVASES.map((canvas) => ({ id: canvas.id, style: placeRect(quadBounds(canvas.quad), GALLERY_SIZE) }))
 
 const openGame = (game: GameInfo) => router.push(gamePath(game.slug))
+
+/** Torches allumées (rallumées à chaque chargement) : un clic les éteint ; la pièce s'assombrit. */
+const torchesLit = ref(GALLERY_TORCHES.map(() => true))
+// toutes éteintes, la lune éclaire encore un peu : la pièce s'assombrit moins que le cachot
+const darkness = computed(() => Math.min(roomDarkness(torchesLit.value), 0.34))
+/** renfort de la lumière des bougies, à mesure que la pièce s'assombrit (0 à 1) */
+const candleBoost = computed(() => darkness.value / 0.34)
+/** clair de lune par la fenêtre : il se devine quand une torche s'éteint, domine quand toutes le sont */
+const moonlight = computed(() => {
+  const off = torchesLit.value.filter((l) => !l).length
+  return off === torchesLit.value.length ? 1 : off * 0.3
+})
 
 /** Arrivée par la porte du cachot (DungeonSection) : on fait un pas dans la pièce, qui sort du noir
  *  (le rideau tiré par la porte, levé une fois la galerie affichée). */
@@ -138,19 +151,6 @@ onBeforeUnmount(() => {
     <SceneFrame ref="sceneRef" :width="GALLERY_SIZE.w" :height="GALLERY_SIZE.h" pan>
       <img :src="galleryImage" alt="" class="gallery-page__image" draggable="false" />
 
-      <SceneTorch v-for="(torch, i) in GALLERY_TORCHES" :key="`torch-${i}`" :scene="GALLERY_SIZE" v-bind="torch" />
-      <SceneGlow
-        v-for="(candle, i) in GALLERY_CANDLES"
-        :key="`candle-${i}`"
-        :scene="GALLERY_SIZE"
-        :cx="candle.cx"
-        :cy="candle.cy"
-        :size="130"
-        :duration="candle.duration"
-        :delay="candle.delay"
-        :intensity="0.8"
-      />
-
       <div v-for="stop in stops" :key="`stop-${stop.id}`" class="gallery-page__stop" :data-stop="stop.id" :style="stop.style" />
       <GalleryPainting
         v-for="canvas in GALLERY_CANVASES"
@@ -161,6 +161,47 @@ onBeforeUnmount(() => {
         :loading="!!canvas.slug && gamesLoading"
         @open="openGame"
       />
+
+      <!-- la pièce s'assombrit quand on éteint les torches (tableaux compris) ; les torches et la
+           lumière des bougies restent par-dessus -->
+      <div class="gallery-page__dark" :style="{ opacity: darkness }" aria-hidden="true" />
+      <SceneTorch
+        v-for="(torch, i) in GALLERY_TORCHES"
+        :key="`torch-${i}`"
+        :scene="GALLERY_SIZE"
+        v-bind="torch"
+        :lit="torchesLit[i]"
+        interactive
+        @toggle="torchesLit[i] = !torchesLit[i]"
+      />
+      <SceneGlow
+        v-for="(candle, i) in GALLERY_CANDLES"
+        :key="`candle-${i}`"
+        :scene="GALLERY_SIZE"
+        :cx="candle.cx"
+        :cy="candle.cy"
+        :size="130"
+        :duration="candle.duration"
+        :delay="candle.delay"
+        :intensity="0.8"
+        class="gallery-page__candle"
+      />
+      <!-- dans le noir, les bougies éclairent plus loin, et leur flamme reste vive -->
+      <div class="gallery-page__candles-boost" :style="{ opacity: candleBoost }" aria-hidden="true">
+        <template v-for="(candle, i) in GALLERY_CANDLES" :key="`boost-${i}`">
+          <SceneGlow
+            :scene="GALLERY_SIZE"
+            :cx="candle.cx"
+            :cy="candle.cy"
+            :size="300"
+            :duration="candle.duration"
+            :delay="candle.delay"
+            :intensity="0.9"
+          />
+          <SceneGlow :scene="GALLERY_SIZE" :cx="candle.cx" :cy="candle.cy - 2" :size="34" :duration="candle.duration" :delay="candle.delay" :intensity="2.4" />
+        </template>
+      </div>
+      <GalleryMoonlight :scene="GALLERY_SIZE" :strength="moonlight" />
     </SceneFrame>
 
     <!-- Mobile : un point par tableau, pour savoir où l'on est et y aller -->
@@ -217,6 +258,31 @@ onBeforeUnmount(() => {
 }
 @media (prefers-reduced-motion: reduce) {
   .gallery-page--from-door > .scene { animation: none; }
+}
+
+.gallery-page__dark {
+  position: absolute;
+  z-index: 2; /* au-dessus des morceaux de décor des torches, sous leurs lumières (cf. SceneTorch) */
+  inset: 0;
+  pointer-events: none;
+  background: var(--color-black);
+  transition: opacity 0.9s ease;
+}
+@media (prefers-reduced-motion: reduce) {
+  .gallery-page__dark { transition: none; }
+}
+
+/* bougies : leur lumière reste au-dessus du voile (calque 3, cf. SceneTorch) */
+.gallery-page__candle { z-index: 3; }
+.gallery-page__candles-boost {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  transition: opacity 0.9s ease;
+}
+@media (prefers-reduced-motion: reduce) {
+  .gallery-page__candles-boost { transition: none; }
 }
 
 .gallery-page__image {

@@ -75,3 +75,14 @@ export function quadMatrix3d(q: SceneQuad, w: number, h: number) {
 
 /** Échelle de l'image affichée (largeur affichée / largeur de l'image), fournie par SceneFrame. */
 export const SCENE_SCALE: InjectionKey<Ref<number>> = Symbol('scene-scale')
+
+/**
+ * Voile sombre d'une pièce dont on éteint les torches (opacité 0 à 1). Tant qu'une torche brûle,
+ * il reste léger (l'ombre locale de chaque torche éteinte fait le reste, cf. SceneTorch) ; toutes
+ * éteintes, la pièce plonge dans la pénombre.
+ */
+export function roomDarkness(lit: readonly boolean[]) {
+  const off = lit.filter((l) => !l).length
+  if (off === 0) return 0
+  return off === lit.length ? 0.45 : 0.12 * off
+}

@@ -61,12 +61,12 @@ defineExpose({ rect: () => door.value?.getBoundingClientRect() ?? null })
         : { 'aria-hidden': 'true' }"
       @click="interactive && onClick()"
     >
-      <span class="door__beyond" aria-hidden="true"><img :src="galleryImage" alt="" decoding="async" /></span>
+      <span class="door__beyond" aria-hidden="true"><img :src="galleryImage" alt="" decoding="async" draggable="false" /></span>
       <span class="door__flicker" aria-hidden="true" />
       <span class="door__glow" aria-hidden="true" />
       <span class="door__leaves" aria-hidden="true">
-        <img class="door__leaf door__leaf--left" :src="scene.leaves[0]" :style="{ width: leftWidth }" alt="" />
-        <img class="door__leaf door__leaf--right" :src="scene.leaves[1]" :style="{ width: rightWidth }" alt="" />
+        <img class="door__leaf door__leaf--left" :src="scene.leaves[0]" :style="{ width: leftWidth }" alt="" draggable="false" />
+        <img class="door__leaf door__leaf--right" :src="scene.leaves[1]" :style="{ width: rightWidth }" alt="" draggable="false" />
       </span>
     </component>
   </SceneFrame>
