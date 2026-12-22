@@ -66,6 +66,12 @@ const cap = (r: number, theta: number) => new SphereGeometry(r, 28, 12, 0, Math.
 const girth = (build: number) => 1 + (build - 1) * 1.8
 
 function bodyGeometry(def: AvatarLook, skin: string) {
+  const { torso, legs } = bodyParts(def, skin)
+  return { torso: merge(torso), legs: merge(legs) }
+}
+
+/** Pièces du corps : buste (avec ce qui se porte au cou, rangé à part dans `neck`) et jambes. */
+function bodyParts(def: AvatarLook, skin: string) {
   const b = girth(def.build)
   const parts: Part[] = []
   const torso: Profile = [[0, -.31], [.14, -.31], [.17, -.26], [.165, -.12], [.155, 0], [.168, .08], [.172, .12], [.15, .165], [.09, .195], [.05, .205], [0, .21]]
@@ -87,6 +93,7 @@ function bodyGeometry(def: AvatarLook, skin: string) {
   // cou
   parts.push([taperedCapsule(.048, .045, .08, 16, 3).translate(0, .18, 0), skin])
   // ce qui se porte au cou
+  const neckFrom = parts.length
   const nc = def.neckColor
   if (def.neck === 'cravate') {
     parts.push([sphere(.016, 1, .9, .7, [0, .165, front + .002]), nc])
@@ -111,7 +118,8 @@ function bodyGeometry(def: AvatarLook, skin: string) {
       parts.push([sphere(.0095, 1, 1, 1, [x, y, z], 10, 8), nc])
     }
   }
-  const torsoGeo = merge(parts)
+  const torsoParts = parts.slice()
+  const neckParts = parts.slice(neckFrom)
   parts.length = 0
   // jambes (assis) : cuisses vers l'avant, tibias vers le sol, chaussures
   // pantalon : la couleur de la veste assombrie (gris anthracite sous une veste claire)
@@ -126,16 +134,24 @@ function bodyGeometry(def: AvatarLook, skin: string) {
     parts.push([new RoundedBoxGeometry(.09, .06, .16, 2, .025).translate(s * .095 * b, FLOOR_Y + .03, -.4), '#1d1612'])
   }
   // deux maillages : le buste peut se pencher (pivot aux hanches), les jambes restent assises
-  return { torso: torsoGeo, legs: merge(parts) }
+  return { torso: torsoParts, neck: neckParts, legs: parts }
 }
 
 /* ------------------------------------------------------------------ */
 /*  Tête (crâne, oreilles, nez, cheveux, chapeau, barbe, lunettes)     */
 /* ------------------------------------------------------------------ */
 function headGeometry(def: AvatarLook, skin: string) {
+  return merge(headParts(def, skin))
+}
+
+/** Morceaux de la tête : crâne, cheveux, chapeau, pilosité, lunettes (`only` : un seul, pour l'aperçu d'un cosmétique). */
+type HeadPiece = 'skull' | 'hair' | 'hat' | 'facial' | 'glasses'
+function headParts(def: AvatarLook, skin: string, only?: HeadPiece) {
   const parts: Part[] = []
+  const want = (p: HeadPiece) => !only || only === p
   const c = HEAD_C
   const at = (x: number, y: number, z: number): [number, number, number] => [c.x + x, c.y + y, c.z + z]
+  if (want('skull')) {
   parts.push([sphere(HEAD_R, 1, 1, .96, at(0, 0, 0), 48, 36), skin])
   parts.push([sphere(.122, 1.02, .82, .95, at(0, -.05, -.012), 44, 32), skin]) // joues / mâchoire
   for (const s of [-1, 1]) {
@@ -143,10 +159,11 @@ function headGeometry(def: AvatarLook, skin: string) {
     parts.push([sphere(.016, .4, .8, .6, at(s * .152, -.005, .002)), shade(skin, .8)])
   }
   parts.push([sphere(.025, 1, .9, 1, at(0, -.025, -.148)), shade(skin, .94)]) // nez
+  }
 
   const hc = def.hairColor
   const hairCap = (theta: number, tilt: number, r = HEAD_R + .008) => cap(r, theta).rotateX(-tilt).translate(...at(0, .004, .006))
-  switch (def.hair) {
+  if (want('hair')) switch (def.hair) {
     case 'court': parts.push([hairCap(Math.PI * .45, -.45), hc]); break
     case 'plaque':
       parts.push([hairCap(Math.PI * .44, -.5), hc])
@@ -179,7 +196,7 @@ function headGeometry(def: AvatarLook, skin: string) {
 
   const hat = def.hatColor
   const band = def.hatBand
-  switch (def.hat) {
+  if (want('hat')) switch (def.hat) {
     case 'feutre':
       parts.push([new CylinderGeometry(.24, .24, .012, 40).scale(1, 1, .92).translate(...at(0, .085, .01)), hat])
       parts.push([lathe([[.14, 0], [.135, .1], [.11, .13], [0, .118]], 32).translate(...at(0, .085, .01)), hat])
@@ -210,7 +227,7 @@ function headGeometry(def: AvatarLook, skin: string) {
   }
 
   const fc = def.hairColor
-  if (def.beard === 'pleine' || def.beard === 'courte') {
+  if (!want('facial')) { /* rien */ } else if (def.beard === 'pleine' || def.beard === 'courte') {
     const r = def.beard === 'pleine' ? .132 : .126
     const beard = new SphereGeometry(r, 48, 20, 0, Math.PI * 2, Math.PI * .5, Math.PI * .4)
     beard.scale(1.02, def.beard === 'pleine' ? 1.25 : .95, .98).translate(...at(0, -.035, -.01))
@@ -218,11 +235,11 @@ function headGeometry(def: AvatarLook, skin: string) {
   } else if (def.beard === 'bouc') {
     parts.push([sphere(.028, 1, 1.25, .6, at(0, -.112, -.1)), fc]) // collé au menton
   }
-  if (def.mustache) for (const s of [-1, 1]) parts.push([sphere(.03, 1.1, .38, .6, at(s * .026, -.055, -.142)), fc])
+  if (def.mustache && want('facial')) for (const s of [-1, 1]) parts.push([sphere(.03, 1.1, .38, .6, at(s * .026, -.055, -.142)), fc])
 
   // lunettes : montures dorées devant les yeux (cf. buildFace pour la position des yeux)
   const GOLD = '#c9a24a'
-  if (def.glasses === 'rondes') {
+  if (!want('glasses')) { /* rien */ } else if (def.glasses === 'rondes') {
     for (const s of [-1, 1]) parts.push([new TorusGeometry(.036, .0045, 8, 28).translate(...at(s * .05, .018, -.152)), GOLD])
     parts.push([new CylinderGeometry(.003, .003, .03, 6).rotateZ(Math.PI / 2).translate(...at(0, .026, -.156)), GOLD])
     for (const s of [-1, 1]) parts.push([new CylinderGeometry(.003, .003, .13, 6).rotateX(Math.PI / 2).translate(...at(s * .088, .02, -.085)), GOLD])
@@ -231,7 +248,20 @@ function headGeometry(def: AvatarLook, skin: string) {
     // chaînette qui pend vers le col
     for (let i = 0; i < 8; i++) parts.push([sphere(.003, 1, 1, 1, at(.085 + i * .004, -.02 - i * .018, -.13 + i * .006), 6, 4), GOLD])
   }
-  return merge(parts)
+  return parts
+}
+
+/**
+ * Aperçu d'un cosmétique seul (inventaire) : la géométrie d'un morceau du personnage, sans le reste.
+ * Coordonnées du personnage (à recentrer par l'appelant).
+ */
+export function pieceGeometry(look: AvatarLook, piece: 'hair' | 'hat' | 'facial' | 'glasses' | 'neck' | 'torso') {
+  const skin = SKINS[look.skin].base
+  if (piece === 'neck' || piece === 'torso') {
+    const { torso, neck } = bodyParts(look, skin)
+    return merge(piece === 'neck' ? neck : torso)
+  }
+  return merge(headParts(look, skin, piece))
 }
 
 /* ------------------------------------------------------------------ */
@@ -413,6 +443,11 @@ export class Avatar {
   }
 
   private shown: Expression | null = null
+
+  /** Pour cadrer un aperçu (inventaire) : la tête, ou le buste (torse, cou et tête). */
+  focus(part: 'head' | 'bust'): Group {
+    return part === 'head' ? this.head : this.spine
+  }
 
   setExpression(mood: Expression) {
     if (mood === this.shown) return
