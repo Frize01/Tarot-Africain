@@ -1,0 +1,29 @@
+/*
+ * Rangs des blasons (emblems.ts) : trois teintes de métal par rang, du reflet à l'ombre.
+ *   --tier-hi : reflet (emblème obtenu)   --tier-mid : métal   --tier-lo : ombre du liseré
+ */
+.tier-bronze {
+  /* brun cuivré, terne : bien distinct du diamant (bleuté) et de l'or */
+  --tier-hi: color-mix(in srgb, var(--color-parchment-300) 55%, var(--color-ink-500));
+  --tier-mid: var(--color-ink-500);
+  --tier-lo: var(--color-ink-700);
+}
+.tier-silver {
+  --tier-hi: var(--color-mist-50);
+  --tier-mid: var(--color-mist-300);
+  --tier-lo: var(--color-mist-600);
+}
+.tier-gold {
+  --tier-hi: var(--color-gold-100);
+  --tier-mid: var(--color-gold-300);
+  --tier-lo: var(--color-gold-700);
+}
+/* diamant : glace bleutée aux reflets turquoise et améthyste (bleuté même verrouillé, jamais pris pour du bronze) */
+.tier-mythic {
+  --tier-hi: color-mix(in srgb, var(--color-mist-50) 45%, var(--color-turquoise-500));
+  --tier-mid: color-mix(in srgb, var(--color-sapphire-500) 80%, var(--color-mist-300));
+  --tier-lo: color-mix(in srgb, var(--color-amethyst-500) 75%, var(--color-night-950));
+}
+
+/* emblème cité dans une ligne de texte (administration) : à la couleur du métal de son rang */
+.emblem-inline { color: var(--tier-hi); flex-shrink: 0; }

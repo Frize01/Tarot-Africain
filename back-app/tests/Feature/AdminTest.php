@@ -6,10 +6,12 @@
 use App\Rewards\RewardCatalog;
 use App\Models\{Achievement, Game, Title, User};
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Fixtures\GameRewardsForTest;
 
 uses(RefreshDatabase::class);
 
 beforeEach(function () {
+    config(['games.rewards.tarot_africain' => GameRewardsForTest::class]); // le Tarot n'a plus de succès pour l'instant
     Game::create([
         'name' => 'Tarot Africain', 'slug' => 'tarot_africain',
         'min_players' => 3, 'max_players' => 5, 'url' => '/tarot_africain', 'description' => 'test',
@@ -44,23 +46,32 @@ function setRewards($test, Achievement|int $achievement, array $titleIds, array 
     return $test->putJson("/api/admin/achievements/{$id}/rewards", ['title_ids' => $titleIds, 'cosmetic_ids' => $cosmeticIds]);
 }
 
-it('reprend les liens du code : succès → titres et cosmétiques, titres seuls → succès spéciaux', function () {
+it('ne garde que les succès et titres retenus, avec ce qu\'ils donnent', function () {
     as_(admin());
     $titles = collect($this->getJson('/api/admin/titles')->assertOk()->json())->keyBy('code');
-    expect($titles['regular']['achievements'][0]['label'])->toBe('Habitué')
+    expect($titles->keys()->sort()->values()->all())->toBe(['beta_tester', 'legend', 'veteran'])
+        ->and($titles['veteran']['achievements'][0]['label'])->toBe('Vétéran')
+        ->and($titles['legend']['label'])->toBe('Légende vivante')
         ->and($titles['beta_tester']['label'])->toBe("L'Immortel")
         ->and($titles['beta_tester']['effect'])->toBe('flame')
         ->and($titles['beta_tester']['achievements'][0]['custom'])->toBeTrue();
 
     $list = collect($this->getJson('/api/admin/achievements')->assertOk()->json())->keyBy('code');
     expect($list['ta_metronome']['game']['slug'])->toBe('tarot_africain')
-        ->and($list['ta_metronome']['titles'][0]['label'])->toBe('Le Métronome')
+        ->and($list['ta_metronome']['titles'])->toBe([])
         ->and($list['ta_metronome']['goal'])->toBe(50)
         ->and($list['ta_metronome']['custom'])->toBeFalse()
         ->and($list['first_win']['game'])->toBeNull()
         ->and($list['first_win']['titles'])->toBe([])
         ->and(collect($list['veteran']['cosmetics'])->pluck('code')->all())->toBe(['hat.hautdeforme'])
-        ->and($list['special_beta_tester']['custom'])->toBeTrue();
+        ->and(collect($list['regular']['cosmetics'])->pluck('code')->all())->toBe(['color.pourpre']) // repris d'Invincible
+        ->and($list->keys()->intersect(['first_game', 'invincible', 'ta_grace'])->all())->toBe([])
+        ->and($list['special_beta_tester']['custom'])->toBeTrue()
+        // blasons : emblème dessiné et rang
+        ->and([$list['first_win']['icon'], $list['first_win']['tier']])->toBe(['flame', 'bronze'])
+        ->and([$list['special_beta_tester']['icon'], $list['special_beta_tester']['tier']])->toBe(['phoenix', 'mythic']);
+
+    $this->postJson('/api/admin/achievements', ['label' => 'X', 'tier' => 'platine'])->assertStatus(422);
 
     // texte d'un succès du code : seulement dans le code
     $this->patchJson("/api/admin/achievements/{$list['first_win']['id']}", ['label' => 'X'])->assertStatus(422);
@@ -79,7 +90,7 @@ it('crée un succès spécial qui donne un titre, l\'attribue, le retire puis le
         ->assertOk()->assertJsonPath('label', 'Pirate des sept mers');
 
     $special = $this->postJson('/api/admin/achievements', ['label' => 'Pirate', 'description' => 'Événement de juin'])
-        ->assertCreated()->assertJsonPath('custom', true)->assertJsonPath('icon', '🎖️')->json();
+        ->assertCreated()->assertJsonPath('custom', true)->assertJsonPath('icon', 'medal')->assertJsonPath('tier', null)->json();
     $this->patchJson("/api/admin/achievements/{$special['id']}", ['label' => 'Pirate', 'description' => 'Événement de juin 2027', 'icon' => '🏴‍☠️'])
         ->assertOk()->assertJsonPath('description', 'Événement de juin 2027');
     setRewards($this, $special['id'], [$title['id']])->assertOk()->assertJsonPath('titles.0.label', 'Pirate des sept mers');
@@ -165,7 +176,7 @@ it('affiche la fiche d\'un joueur et gère son rôle admin', function () {
     expect($fiche->json('player.id'))->toBe($bob->id)
         ->and($fiche->json('stats.played'))->toBe(0)
         ->and(collect($fiche->json('titles'))->firstWhere('code', 'beta_tester')['earnedAt'])->not->toBeNull()
-        ->and(collect($fiche->json('titles'))->firstWhere('code', 'regular')['earnedAt'])->toBeNull()
+        ->and(collect($fiche->json('titles'))->firstWhere('code', 'veteran')['earnedAt'])->toBeNull()
         ->and(collect($fiche->json('achievements'))->firstWhere('code', 'ta_untouchable')['label'])->toBe('Intouchable'); // l'admin voit les secrets
     $this->getJson("/api/admin/players/{$guest->id}")->assertNotFound();
 
@@ -185,10 +196,10 @@ it('gère les effets des titres et les renvoie partout', function () {
     $this->patchJson("/api/admin/titles/{$id}", ['label' => 'Étoile'])->assertOk()->assertJsonPath('effect', null);
     $this->patchJson("/api/admin/titles/{$id}", ['label' => 'Étoile', 'effect' => 'shimmer'])->assertOk();
     // un titre venu du code se modifie aussi
-    $regular = Title::where('code', 'regular')->value('id');
-    $this->patchJson("/api/admin/titles/{$regular}", ['label' => 'Pilier du comptoir'])->assertOk();
+    $veteran = Title::where('code', 'veteran')->value('id');
+    $this->patchJson("/api/admin/titles/{$veteran}", ['label' => 'Vieux briscard'])->assertOk();
     app(RewardCatalog::class)->sync();
-    expect(Title::find($regular)->label)->toBe('Pilier du comptoir');
+    expect(Title::find($veteran)->label)->toBe('Vieux briscard');
 
     // le joueur le voit avec son effet (Mon compte)
     $special = $this->postJson('/api/admin/achievements', ['label' => 'Étoile'])->json('id');
@@ -208,7 +219,7 @@ it('liste les cosmétiques : gratuits, ou donnés par des succès', function () 
 
     // un succès qui donne aussi l'or
     $legend = Achievement::where('code', 'legend')->firstOrFail();
-    $first  = Achievement::where('code', 'first_game')->firstOrFail();
+    $first  = Achievement::where('code', 'first_win')->firstOrFail();
     setRewards($this, $first, [], [$items['color.or']['id']])->assertOk()->assertJsonPath('cosmetics.0.code', 'color.or');
     $this->postJson("/api/admin/achievements/{$first->id}/holders", ['user_id' => $bob->id])->assertOk();
 
@@ -216,7 +227,7 @@ it('liste les cosmétiques : gratuits, ou donnés par des succès', function () 
         ->assertJsonCount(2, 'achievements');
     $this->getJson("/api/admin/cosmetics/{$items['color.or']['id']}/holders")->assertOk()->assertJsonPath('0.id', $bob->id);
     $card = collect($this->getJson("/api/admin/players/{$bob->id}")->json('cosmetics'))->keyBy('code');
-    expect($card['color.or']['via'])->toBe(['Première partie'])
+    expect($card['color.or']['via'])->toBe(['Baptême du feu'])
         ->and($card['hat.hautdeforme']['via'])->toBe([])
         ->and($card)->not->toHaveKey('hat.feutre');
     expect($legend->cosmetics()->pluck('code')->all())->toBe(['color.or']);

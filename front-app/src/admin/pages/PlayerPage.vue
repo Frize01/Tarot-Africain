@@ -81,7 +81,7 @@ async function adjustGold(p: AdminPlayer) {
 /* succès : aperçu des blasons (l'admin voit aussi les secrets) */
 const selected = ref<Achievement | null>(null)
 const shields = computed<Achievement[]>(() => (data.value?.achievements ?? []).map((a) => ({
-  code: a.code, label: a.label, description: a.description ?? '', icon: a.icon, hidden: a.hidden, game: a.game, earnedAt: a.earnedAt,
+  code: a.code, label: a.label, description: a.description ?? '', icon: a.icon, tier: a.tier, hidden: a.hidden, game: a.game, earnedAt: a.earnedAt,
 })))
 const earnedCount = computed(() => shields.value.filter((a) => a.earnedAt).length)
 /** succès sélectionné, tel que renvoyé par l'administration (id pour l'attribuer / le retirer) */

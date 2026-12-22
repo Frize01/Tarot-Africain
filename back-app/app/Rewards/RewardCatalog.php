@@ -88,6 +88,7 @@ class RewardCatalog
             'label'       => $a->getLabel(),
             'description' => $a->getDescription(),
             'icon'        => $a->getIcon(),
+            'tier'        => $a->getTier(),
             'hidden'      => $a->isHidden(),
             'goal'        => $a->getCondition()?->goal(),
             'sort'        => $a->getSort(),

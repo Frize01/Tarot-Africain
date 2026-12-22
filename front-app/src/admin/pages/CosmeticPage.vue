@@ -7,6 +7,7 @@ import type { AdminCosmetic, AdminUser } from '../types'
 import { COSMETIC_CATEGORIES } from '../labels'
 import { ui } from '../ui'
 import VIcon from '@/components/VIcon.vue'
+import { AchievementEmblem, tierClass } from '@/rewards'
 
 const props = defineProps<{ id: number }>()
 
@@ -42,7 +43,7 @@ watch(() => props.id, load, { immediate: true })
         <p class="mt-3 text-sm text-mist-300">Donné par :</p>
         <ul class="mt-1 flex flex-col gap-1">
           <li v-for="a in item.achievements" :key="a.id" class="text-sm">
-            <RouterLink :to="{ name: 'admin-achievement', params: { id: a.id } }" class="font-bold text-ember-200 hover:underline">{{ a.icon }} {{ a.label }}</RouterLink>
+            <RouterLink :to="{ name: 'admin-achievement', params: { id: a.id } }" class="inline-flex items-center gap-1.5 font-bold text-ember-200 hover:underline"><AchievementEmblem :icon="a.icon" class="emblem-inline h-4 w-4" :class="tierClass(a.tier)" /> {{ a.label }}</RouterLink>
             <span v-if="a.custom" class="ml-1 text-[11px] text-mist-400">(spécial, attribué à la main)</span>
           </li>
         </ul>

@@ -14,7 +14,7 @@ use Illuminate\Database\Eloquent\Relations\{BelongsTo, BelongsToMany};
  */
 class Achievement extends Model
 {
-    protected $fillable = ['code', 'game_id', 'label', 'description', 'icon', 'hidden', 'goal', 'sort', 'custom'];
+    protected $fillable = ['code', 'game_id', 'label', 'description', 'icon', 'tier', 'hidden', 'goal', 'sort', 'custom'];
 
     protected $casts = ['hidden' => 'boolean', 'custom' => 'boolean', 'goal' => 'integer', 'sort' => 'integer', 'earned_at' => 'datetime'];
 

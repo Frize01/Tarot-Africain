@@ -10,10 +10,13 @@ use App\Models\{Game, PlayerStat, Room, User};
 use App\Rewards\{Achievement, RewardCatalog, RewardSet};
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\{DB, Event};
+use Tests\Fixtures\GameRewardsForTest;
 
 uses(RefreshDatabase::class);
 
 beforeEach(function () {
+    // le Tarot n'a plus de succès pour l'instant : succès de jeu de test (cumul, partie, secret)
+    config(['games.rewards.tarot_africain' => GameRewardsForTest::class]);
     Event::fake([DealerSet::class, AllPlayersAnnounced::class, CardPlayed::class, TrickResolved::class, RoundScored::class, GameOver::class]);
 
     $GLOBALS['gameId'] = Game::create([
@@ -64,6 +67,7 @@ it('met à jour les compteurs une seule fois par partie (victoires, séries, cum
 it("attribue les succès aux joueurs inscrits seulement, avec ce qu'ils donnent", function () {
     [$a, $b] = makeUsers(2);
     $guest = User::create(['firstname' => 'Invité', 'lastname' => '', 'email' => uniqid('g') . '@guest.local', 'password' => 'x', 'is_guest' => true]);
+    GameRewardsForTest::title('ta_zero', 'Amateur de zéros');
 
     // 10 annonces de 0 réussies d'un coup → « Roi du néant » + son titre ; victoire à 1 vie → « Sur le fil »
     $room = finishGameFor([
@@ -74,16 +78,16 @@ it("attribue les succès aux joueurs inscrits seulement, avec ce qu'ils donnent"
 
     $codes = fn (User $u) => DB::table('user_achievements')->join('achievements', 'achievements.id', '=', 'achievement_id')
         ->where('user_id', $u->id)->pluck('code')->sort()->values()->all();
-    expect($codes($a))->toBe(['first_game', 'first_win', 'ta_thread', 'ta_zero'])
-        ->and($codes($b))->toBe(['first_game'])
+    expect($codes($a))->toBe(['first_win', 'ta_thread', 'ta_zero'])
+        ->and($codes($b))->toBe([])
         ->and($codes($guest))->toBe([]);
 
     // l'écran de fin montre les succès obtenus pendant la partie
     as_($a);
     $unlocked = collect($this->getJson("/api/rooms/{$room->id}/summary")->assertOk()->json('unlocked.achievements'));
-    expect($unlocked->pluck('code')->sort()->values()->all())->toBe(['first_game', 'first_win', 'ta_thread', 'ta_zero'])
+    expect($unlocked->pluck('code')->sort()->values()->all())->toBe(['first_win', 'ta_thread', 'ta_zero'])
         ->and($unlocked->firstWhere('code', 'ta_zero')['titles'][0]['label'])->toBe('Amateur de zéros')
-        ->and($unlocked->firstWhere('code', 'first_game')['titles'])->toBe([]);
+        ->and($unlocked->firstWhere('code', 'first_win')['titles'])->toBe([]);
 
     // titres : on ne peut choisir qu'un titre obtenu
     $list    = $this->getJson('/api/me/achievements')->assertOk()->json();
@@ -113,16 +117,18 @@ it('affiche la progression des succès chiffrés et cache les succès secrets', 
     $list = collect($this->getJson('/api/me/achievements')->assertOk()->json('achievements'))->keyBy('code');
     expect($list['regular']['progress'])->toBe(['current' => 4, 'goal' => 10])
         ->and($list['ta_metronome']['progress'])->toBe(['current' => 12, 'goal' => 50])
-        ->and($list['first_game']['earnedAt'])->not->toBeNull()
-        ->and($list['first_game']['progress'])->toBeNull()
         ->and($list['ta_untouchable']['label'])->toBe('Succès secret')
+        ->and([$list['ta_untouchable']['icon'], $list['ta_untouchable']['tier']])->toBe(['secret', null])
+        ->and($list['legend']['tier'])->toBe('gold')
         ->and($list['ta_untouchable']['game']['slug'])->toBe('tarot_africain')
-        ->and($list['first_game']['game'])->toBeNull();
+        ->and($list['regular']['game'])->toBeNull();
 
     // le secret est révélé une fois obtenu (victoire sans perdre de vie, au moins 3 manches)
     finishGameFor([p($a, true, [], 5, ['roundsPlayed' => 4, 'livesLost' => 0]), p($b, false)]);
     $list = collect($this->getJson('/api/me/achievements')->json('achievements'))->keyBy('code');
-    expect($list['ta_untouchable']['label'])->toBe('Intouchable')->and($list['ta_untouchable']['earnedAt'])->not->toBeNull();
+    expect($list['ta_untouchable']['label'])->toBe('Intouchable')->and($list['ta_untouchable']['earnedAt'])->not->toBeNull()
+        ->and($list['first_win']['earnedAt'])->not->toBeNull()
+        ->and($list['first_win']['progress'])->toBeNull(); // obtenu : plus de progression
 });
 
 it('reconstruit les compteurs et les succès à partir de l\'historique (stats:rebuild)', function () {
@@ -164,6 +170,7 @@ class DuplicateCodesForTest implements RewardSet
 
 it('indique comment obtenir un titre, sans dévoiler ceux des succès secrets', function () {
     as_(makeUsers(1)[0]);
+    GameRewardsForTest::title('ta_untouchable', "L'Intouchable");
     $titles = collect($this->getJson('/api/me/achievements')->assertOk()->json('titles'))->keyBy('code');
     expect($titles['veteran']['hint'])->toBe('Succès « Vétéran »')
         ->and($titles['beta_tester']['hint'])->toBe('Réservé aux bêta-testeurs') // succès spécial : sa description

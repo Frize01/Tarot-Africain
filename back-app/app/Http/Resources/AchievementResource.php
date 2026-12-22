@@ -7,7 +7,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 /**
- * Un succès (blason), au même format partout : { code, label, description, icon, hidden, game }.
+ * Un succès (blason), au même format partout : { code, label, description, icon, tier, hidden, game }.
  * Chargé avec Achievement::earnedBy($user) : { earnedAt, progress } (progress = objectif chiffré pas
  * encore atteint, posé par PlayerRewards) ; un succès secret non obtenu reste masqué.
  * Avec les relations titles / cosmetics chargées : ce qu'il donne (masqué tant qu'un succès secret n'est pas obtenu).
@@ -25,7 +25,8 @@ class AchievementResource extends JsonResource
             'code'        => $this->code,
             'label'       => $secret ? 'Succès secret' : $this->label,
             'description' => $secret ? 'À toi de le découvrir…' : $this->description,
-            'icon'        => $secret ? '❔' : $this->icon,
+            'icon'        => $secret ? 'secret' : $this->icon,
+            'tier'        => $secret ? null : $this->tier,
             'hidden'      => $this->hidden,
             'game'        => $this->whenLoaded('game', fn () => ['slug' => $this->game->slug, 'name' => $this->game->name]),
             'earnedAt'    => $this->when($forPlayer, fn () => $this->earned_at?->toIso8601String()),

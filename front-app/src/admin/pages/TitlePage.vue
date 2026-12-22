@@ -3,7 +3,7 @@
 import { ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { useToast } from 'vue-toastification'
-import { TitleBadge } from '@/rewards'
+import { AchievementEmblem, TitleBadge, tierClass } from '@/rewards'
 import adminApi from '../adminApi'
 import HoldersList from '../components/HoldersList.vue'
 import TitleForm from '../components/TitleForm.vue'
@@ -88,8 +88,8 @@ async function remove(t: AdminTitle) {
         </p>
         <ul v-else class="flex flex-col gap-1">
           <li v-for="a in title.achievements" :key="a.id" class="text-sm">
-            <RouterLink :to="{ name: 'admin-achievement', params: { id: a.id } }" class="hover:text-ember-200">
-              {{ a.icon }} {{ a.label }}
+            <RouterLink :to="{ name: 'admin-achievement', params: { id: a.id } }" class="inline-flex items-center gap-1.5 hover:text-ember-200">
+              <AchievementEmblem :icon="a.icon" class="emblem-inline h-4 w-4" :class="tierClass(a.tier)" /> {{ a.label }}
             </RouterLink>
             <span v-if="a.custom" class="ml-1 text-[11px] text-mist-400">(spécial, attribué à la main)</span>
             <span v-if="a.hidden" class="ml-1 text-[11px] text-mist-400">(secret)</span>

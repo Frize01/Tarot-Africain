@@ -2,12 +2,15 @@
 /** Écran de fin : les succès que je viens d'obtenir pendant la partie, et ce qu'ils me donnent. */
 import { computed } from 'vue'
 import type { UnlockedInGame } from '../types'
+import { tierClass } from '../emblems'
+import AchievementEmblem from './AchievementEmblem.vue'
 
 const props = defineProps<{ unlocked: UnlockedInGame | null | undefined }>()
 
 const items = computed(() => (props.unlocked?.achievements ?? []).map((a) => ({
   key: a.code,
-  icon: a.icon ?? '★',
+  icon: a.icon,
+  tier: tierClass(a.tier),
   label: a.label,
   description: a.description,
   titles: (a.titles ?? []).map((t) => t.label),
@@ -20,7 +23,7 @@ const items = computed(() => (props.unlocked?.achievements ?? []).map((a) => ({
     <h3 class="unlocked-h">{{ items.length > 1 ? 'Succès débloqués !' : 'Succès débloqué !' }}</h3>
     <ul>
       <li v-for="(u, k) in items" :key="u.key" class="unlock" :style="{ '--d': `${k * 160 + 200}ms` }">
-        <span class="unlock-icon" aria-hidden="true">{{ u.icon }}</span>
+        <span class="unlock-icon" :class="u.tier"><AchievementEmblem :icon="u.icon" /></span>
         <span class="unlock-body">
           <b>{{ u.label }}</b>
           <small v-if="u.description">{{ u.description }}</small>
@@ -42,7 +45,11 @@ const items = computed(() => (props.unlocked?.achievements ?? []).map((a) => ({
   border: 1px solid color-mix(in srgb, var(--color-gold-200) 80%, transparent);
   animation: unlock-in 0.5s cubic-bezier(0.2, 1.4, 0.4, 1) both; animation-delay: var(--d);
 }
-.unlock-icon { font-size: 24px; line-height: 1; }
+.unlock-icon {
+  display: grid; place-items: center; flex-shrink: 0; width: 30px; font-size: 24px; line-height: 1;
+  color: var(--tier-hi); filter: drop-shadow(0 0 4px color-mix(in srgb, var(--tier-mid) 60%, transparent));
+}
+.unlock-icon svg { width: 28px; height: 28px; }
 .unlock-body { display: flex; flex-direction: column; line-height: 1.25; min-width: 0; }
 .unlock-body b { font-size: 12px; color: var(--color-gold-200); }
 .unlock-body small { font-size: 11px; color: color-mix(in srgb, var(--color-parchment-50) 65%, transparent); }

@@ -21,7 +21,10 @@ export interface Achievement {
   code: string
   label: string
   description: string
+  /** clé d'un emblème dessiné (emblems.ts : EMBLEMS, « secret »), ou un emoji */
   icon: string | null
+  /** rang : liseré du blason (bronze, silver, gold, mythic) ; null = or */
+  tier?: string | null
   hidden: boolean
   /** null = commun à tous les jeux */
   game?: { slug: string; name: string } | null

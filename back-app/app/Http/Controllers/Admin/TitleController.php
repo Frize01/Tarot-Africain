@@ -71,6 +71,6 @@ class TitleController extends Controller
     {
         $this->catalog->ensureSynced(); // texte des succès qui le donnent
 
-        return $query->withHoldersCount()->with('achievements:id,label,icon,custom,hidden');
+        return $query->withHoldersCount()->with('achievements:id,label,icon,tier,custom,hidden');
     }
 }

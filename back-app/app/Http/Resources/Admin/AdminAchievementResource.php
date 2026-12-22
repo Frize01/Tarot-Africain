@@ -22,6 +22,7 @@ class AdminAchievementResource extends JsonResource
             'label'       => $this->label,
             'description' => $this->description,
             'icon'        => $this->icon,
+            'tier'        => $this->tier,
             'hidden'      => $this->hidden,
             'custom'      => $this->custom,
             'goal'        => $this->goal,
@@ -40,9 +41,9 @@ class AdminAchievementResource extends JsonResource
         ];
     }
 
-    /** Résumé d'un succès cité ailleurs (titre, cosmétique) : { id, label, icon, custom, hidden }. */
+    /** Résumé d'un succès cité ailleurs (titre, cosmétique) : { id, label, icon, tier, custom, hidden }. */
     public static function brief(Achievement $a): array
     {
-        return ['id' => $a->id, 'label' => $a->label, 'icon' => $a->icon, 'custom' => (bool) $a->custom, 'hidden' => (bool) $a->hidden];
+        return ['id' => $a->id, 'label' => $a->label, 'icon' => $a->icon, 'tier' => $a->tier, 'custom' => (bool) $a->custom, 'hidden' => (bool) $a->hidden];
     }
 }

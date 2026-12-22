@@ -56,7 +56,7 @@ class PlayerController extends Controller
         $achievements = Achievement::earnedBy($player)->with('game:id,slug,name', 'titles:id,label', 'cosmetics:id,code,category,label,value')
             ->orderBy('custom')->orderBy('sort')->orderBy('achievements.id')->get()
             ->filter(fn (Achievement $a) => $a->earned_at || $this->catalog->declares($a));
-        $titles = Title::earnedBy($player)->with('achievements:id,label,icon,custom,hidden')
+        $titles = Title::earnedBy($player)->with('achievements:id,label,icon,tier,custom,hidden')
             ->orderBy('sort')->orderBy('titles.id')->get();
 
         return response()->json([

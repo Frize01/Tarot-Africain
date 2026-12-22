@@ -5,16 +5,23 @@ namespace App\Rewards;
 /**
  * Succès (blason) déclaré dans le code : un code stable, un texte, une condition d'obtention.
  *
- *   Achievement::make('ta_metronome', 'Métronome')->icon('🎯')
- *       ->description('Réussir 50 manches sans perdre de vie')
- *       ->when(Condition::counter('tarot_africain', 'perfectRounds', 50));
+ *   Achievement::make('veteran', 'Vétéran')->icon('laurel')->tier('silver')
+ *       ->description('Jouer 50 parties')
+ *       ->when(Condition::total('played', 50));
+ *
+ * icon : emblème dessiné (front-app/src/assets/icons/emblem-<icon>.svg), ou un emoji à défaut.
+ * tier : liseré du blason selon sa rareté (TIERS).
  *
  * Ce qu'il donne (titres, cosmétiques) se règle dans l'administration. Le code fait le lien avec
  * la base : il ne doit plus changer une fois en prod ; le reste peut changer.
  */
 class Achievement
 {
+    /** Rangs, du plus courant au plus rare. */
+    public const TIERS = ['bronze', 'silver', 'gold', 'mythic'];
+
     protected ?string $icon = null;
+    protected ?string $tier = null;
     protected string $description = '';
     protected bool $hidden = false;
     protected ?Condition $condition = null;
@@ -32,6 +39,16 @@ class Achievement
     public function icon(string $icon): static
     {
         $this->icon = $icon;
+
+        return $this;
+    }
+
+    public function tier(string $tier): static
+    {
+        if (!in_array($tier, self::TIERS, true)) {
+            throw new \InvalidArgumentException("Rang inconnu : {$tier}");
+        }
+        $this->tier = $tier;
 
         return $this;
     }
@@ -59,6 +76,7 @@ class Achievement
     }
 
     public function getIcon(): ?string { return $this->icon; }
+    public function getTier(): ?string { return $this->tier; }
     public function getLabel(): string { return $this->label; }
     public function getDescription(): string { return $this->description; }
     public function isHidden(): bool { return $this->hidden; }

@@ -36,17 +36,17 @@ async function load() {
 watch(() => props.id, load, { immediate: true })
 
 const asShield = (a: AdminAchievement): Achievement => ({
-  code: a.code, label: a.label, description: a.description, icon: a.icon, hidden: a.hidden, earnedAt: 'aperçu',
+  code: a.code, label: a.label, description: a.description, icon: a.icon, tier: a.tier, hidden: a.hidden, earnedAt: 'aperçu',
 })
 
 /** ce que le succès donne, en une ligne (confirmation de retrait) */
 const givesText = (a: AdminAchievement) => [...a.titles.map((t) => `le titre « ${t.label} »`), ...a.cosmetics.map((c) => c.label)].join(', ')
 
 /* texte d'un succès spécial */
-const form = ref<AchievementText>({ label: '', description: '', icon: '', hidden: false })
+const form = ref<AchievementText>({ label: '', description: '', icon: 'medal', tier: 'gold', hidden: false })
 const saving = ref(false)
 function startEdit(a: AdminAchievement) {
-  form.value = { label: a.label, description: a.description, icon: a.icon ?? '', hidden: a.hidden }
+  form.value = { label: a.label, description: a.description, icon: a.icon ?? '', tier: a.tier ?? 'gold', hidden: a.hidden }
   editing.value = true
 }
 async function save(a: AdminAchievement) {

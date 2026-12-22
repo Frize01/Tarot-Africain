@@ -11,8 +11,10 @@ export interface TitleText {
 export interface AchievementText {
   label: string
   description: string
-  /** emoji du blason */
+  /** emblème du blason (clé de EMBLEMS, ou un emoji) */
   icon: string
+  /** rang (liseré du blason) ; null = or */
+  tier: string | null
   hidden: boolean
 }
 
@@ -27,6 +29,7 @@ export interface AchievementRef {
   id: number
   label: string
   icon: string | null
+  tier: string | null
   /** succès spécial (créé ici, attribué à la main) */
   custom: boolean
   hidden: boolean
@@ -59,6 +62,7 @@ export interface AdminAchievement {
   description: string
   hidden: boolean
   icon: string | null
+  tier: string | null
   /** succès spécial : créé ici, sans condition, attribué à la main */
   custom: boolean
   goal: number | null

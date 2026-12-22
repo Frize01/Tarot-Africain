@@ -41,7 +41,7 @@ class CosmeticController extends Controller
 
     private function withDetails($query)
     {
-        return $query->withHoldersCount()->with('achievements:id,label,icon,custom,hidden');
+        return $query->withHoldersCount()->with('achievements:id,label,icon,tier,custom,hidden');
     }
 
     private function item(CatalogItem $c, Cosmetic $record): array

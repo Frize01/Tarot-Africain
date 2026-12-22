@@ -37,11 +37,11 @@ const groups = computed(() => {
 
 // aperçu du blason tel que le voit un joueur qui l'a obtenu (earnedAt renseigné = blason doré)
 const asShield = (a: AdminAchievement): Achievement => ({
-  code: a.code, label: a.label, description: a.description, icon: a.icon, hidden: a.hidden, earnedAt: 'aperçu',
+  code: a.code, label: a.label, description: a.description, icon: a.icon, tier: a.tier, hidden: a.hidden, earnedAt: 'aperçu',
 })
 
 /* création d'un succès spécial */
-const draft = ref<AchievementText>({ label: '', description: '', icon: '', hidden: false })
+const draft = ref<AchievementText>({ label: '', description: '', icon: 'medal', tier: 'gold', hidden: false })
 const creating = ref(false)
 async function create() {
   creating.value = true
