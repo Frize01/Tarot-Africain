@@ -159,7 +159,7 @@ export async function playWindowExit(
   const cx = win.left + win.width / 2
   const cy = win.top + win.height / 2
   // au bout, l'ouverture déborde de l'écran : on passe à travers
-  const zoom = Math.max(vw / win.width, vh / win.height) * 1.3
+  const zoom = Math.max(vw / win.width, vh / win.height) * 0.92 // la fenêtre approche du plein écran sans le remplir
   scene.style.transformOrigin = `${cx - box.left}px ${cy - box.top}px`
   const fill = 'forwards' as const
   scene.animate(
@@ -197,7 +197,7 @@ export async function playWindowArrival(hero: HTMLElement | null, duration = 170
   const box = hero.getBoundingClientRect()
   const cx = win.left + win.width / 2
   const cy = win.top + win.height / 2
-  const zoom = Math.min(30, Math.max(vw / win.width, vh / win.height) * 1.1)
+  const zoom = Math.min(30, Math.max(vw / win.width, vh / win.height) * 0.78) // part près de la fenêtre, sans la remplir
   hero.style.transformOrigin = `${cx - box.left}px ${cy - box.top}px`
   const anim = hero.animate(
     zoomPath(box, cx, cy, zoom).reverse().map((transform) => ({ transform })),
@@ -250,7 +250,7 @@ export async function playWindowEnter(hero: HTMLElement, duration = 1300): Promi
   const box = hero.getBoundingClientRect()
   const cx = win.left + win.width / 2
   const cy = win.top + win.height / 2
-  const zoom = Math.min(30, Math.max(vw / win.width, vh / win.height) * 1.3)
+  const zoom = Math.min(30, Math.max(vw / win.width, vh / win.height) * 0.92) // la fenêtre approche du plein écran sans le remplir
   hero.style.transformOrigin = `${cx - box.left}px ${cy - box.top}px`
   const glow = overlay(`radial-gradient(circle at ${cx}px ${cy}px, rgb(255 214 150 / 0.55) 0%, rgb(255 170 90 / 0.25) 22%, transparent 55%)`)
   const black = overlay('var(--color-black)')
@@ -275,7 +275,7 @@ export async function playGalleryArrival(scene: HTMLElement, content: HTMLElemen
   const win = target.getBoundingClientRect()
   const cx = win.left + win.width / 2
   const cy = win.top + win.height / 2
-  const zoom = Math.max(vw / win.width, vh / win.height) * 1.1
+  const zoom = Math.max(vw / win.width, vh / win.height) * 0.78 // part près de la fenêtre, sans la remplir
   scene.style.transformOrigin = `${cx - box.left}px ${cy - box.top}px`
   const anim = scene.animate(
     zoomPath(content.getBoundingClientRect(), cx, cy, zoom).reverse().map((transform) => ({ transform })),
