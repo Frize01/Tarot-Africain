@@ -30,6 +30,7 @@ export interface GalleryCanvas {
 /** Toiles de gauche à droite (ordre du parcours sur mobile). */
 export const GALLERY_CANVASES: GalleryCanvas[] = [
   { id: 'tarot', slug: 'tarot_africain', quad: [[220, 246.5], [369.4, 263.7], [367.8, 439.8], [220, 441.5]], art: tarotPainting },
+  { id: 'petit-gauche', slug: null, quad: [[456.5, 315.5], [523.5, 320], [523.5, 434], [456.5, 434]] },
   { id: 'grand-droite', slug: null, quad: [[693.8, 258.8], [826, 241.8], [826, 439.4], [694.1, 438.2]] },
   { id: 'dernier-verre', slug: 'le_dernier_verre', quad: [[919.6, 265.2], [1028, 253.4], [1028, 350.5], [921.1, 356]] },
   { id: 'petit-droite', slug: null, quad: [[975.5, 415.1], [1059, 414.8], [1059, 477.2], [977, 474.4]] },

@@ -4,7 +4,8 @@
  *
  * Écran large : toute la pièce est visible. Écran étroit (mobile en portrait) : l'image garde
  * toute la hauteur et l'on « tourne la tête » en glissant, avec arrêt sur chaque tableau ; on
- * arrive face au jeu phare, et des points indiquent les autres tableaux.
+ * arrive face au jeu phare, et des points indiquent les autres tableaux. Le parcours va aussi
+ * jusqu'aux torches, aux deux bouts, pour pouvoir les éteindre.
  */
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
@@ -44,7 +45,14 @@ const gameBySlug = computed(() => new Map(games.value.map((g) => [g.slug, g])))
 
 /** Ancres d'arrêt du glissement : rectangle englobant de chaque toile (les tableaux eux-mêmes sont
  *  déformés en perspective, ce que l'aimantation du défilement gère mal). */
-const stops = GALLERY_CANVASES.map((canvas) => ({ id: canvas.id, style: placeRect(quadBounds(canvas.quad), GALLERY_SIZE) }))
+const stops = [
+  ...GALLERY_CANVASES.map((canvas) => {
+    const box = quadBounds(canvas.quad)
+    return { id: canvas.id, x: box.x + box.w / 2, style: placeRect(box, GALLERY_SIZE) }
+  }),
+  // les torches, aux deux bouts de la pièce (on y arrive en butée)
+  ...GALLERY_TORCHES.map((torch, i) => ({ id: `torche-${i + 1}`, x: torch.cx, style: placeRect(torch.strip, GALLERY_SIZE) })),
+].sort((a, b) => a.x - b.x)
 
 const openGame = (game: GameInfo) => router.push(gamePath(game.slug))
 
@@ -87,23 +95,37 @@ const goTo = (id: string, smooth = true) => {
   el.scrollTo({ left: target, behavior: smooth && !reducedMotion() ? 'smooth' : 'auto' })
 }
 
-/** Tableaux voisins (GALLERY_CANVASES va de gauche à droite), pour les flèches. */
-const activeIndex = computed(() => GALLERY_CANVASES.findIndex((c) => c.id === activeStop.value))
-const previousStop = computed(() => GALLERY_CANVASES[activeIndex.value - 1]?.id ?? null)
-const nextStop = computed(() => GALLERY_CANVASES[activeIndex.value + 1]?.id ?? null)
+/** Arrêts voisins (de gauche à droite, torches comprises), pour les flèches. */
+const activeIndex = computed(() => stops.findIndex((s) => s.id === activeStop.value))
+const previousStop = computed(() => stops[activeIndex.value - 1]?.id ?? null)
+const nextStop = computed(() => stops[activeIndex.value + 1]?.id ?? null)
 
-/** Tableau le plus proche du centre de l'écran (point allumé). */
+/** Position de défilement qui centre un arrêt (avant butée). */
+const centeredAt = (id: string) => {
+  const el = scroller.value
+  const stop = stopElement(id)
+  return el && stop ? stop.offsetLeft + stop.offsetWidth / 2 - el.clientWidth / 2 : 0
+}
+
+/** Arrêt le plus proche du centre de l'écran (point allumé s'il s'agit d'un tableau). En butée,
+ *  c'est la torche du bout (elle ne peut pas venir au centre), sauf si le tableau voisin est
+ *  lui-même en butée (écran assez large). */
 const updateActive = () => {
   const el = scroller.value
   if (!el) return
+  const max = el.scrollWidth - el.clientWidth
+  const first = stops[0]!.id, second = stops[1]!.id
+  const last = stops[stops.length - 1]!.id, beforeLast = stops[stops.length - 2]!.id
+  if (el.scrollLeft <= 1) { activeStop.value = centeredAt(second) <= 1 ? second : first; return }
+  if (el.scrollLeft >= max - 1) { activeStop.value = centeredAt(beforeLast) >= max - 1 ? beforeLast : last; return }
   const center = el.scrollLeft + el.clientWidth / 2
   let best = activeStop.value
   let bestDistance = Infinity
-  for (const canvas of GALLERY_CANVASES) {
-    const stop = stopElement(canvas.id)
+  for (const { id } of stops) {
+    const stop = stopElement(id)
     if (!stop) continue
     const distance = Math.abs(stop.offsetLeft + stop.offsetWidth / 2 - center)
-    if (distance < bestDistance) { bestDistance = distance; best = canvas.id }
+    if (distance < bestDistance) { bestDistance = distance; best = id }
   }
   activeStop.value = best
 }
@@ -211,7 +233,7 @@ onBeforeUnmount(() => {
         type="button"
         class="gallery-page__arrow gallery-page__arrow--left"
         :class="{ 'is-hidden': !previousStop }"
-        aria-label="Tableau précédent"
+        aria-label="Vers la gauche"
         :tabindex="previousStop ? undefined : -1"
         @click="previousStop && goTo(previousStop)"
       ><VIcon name="chevron-left" /></button>
@@ -219,7 +241,7 @@ onBeforeUnmount(() => {
         type="button"
         class="gallery-page__arrow gallery-page__arrow--right"
         :class="{ 'is-hidden': !nextStop }"
-        aria-label="Tableau suivant"
+        aria-label="Vers la droite"
         :tabindex="nextStop ? undefined : -1"
         @click="nextStop && goTo(nextStop)"
       ><VIcon name="chevron-right" /></button>
