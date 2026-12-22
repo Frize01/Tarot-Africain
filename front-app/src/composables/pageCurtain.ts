@@ -13,6 +13,7 @@ export function drawCurtain() {
   if (document.getElementById(ID)) return
   const el = document.createElement('div')
   el.id = ID
+  el.dataset.pageCurtain = '' // reste pendant le fondu de levée (l'id, lui, est retiré)
   el.setAttribute('aria-hidden', 'true')
   Object.assign(el.style, {
     position: 'fixed',
@@ -34,3 +35,6 @@ export function liftCurtain(duration = 1000, delay = 100): boolean {
   fade.finished.finally(() => el.remove())
   return true
 }
+
+/** Un rideau est-il à l'écran (tiré, ou en train de se lever) ? */
+export const curtainShown = () => !!document.querySelector('[data-page-curtain]')

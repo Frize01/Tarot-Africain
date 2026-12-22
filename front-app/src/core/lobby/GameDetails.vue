@@ -12,7 +12,7 @@ import VIcon from '@/components/VIcon.vue'
 import RunningGames from './RunningGames.vue'
 
 import { liftCurtain } from '@/composables/pageCurtain'
-import { endPassage, playPaintingExit, reducedMotion, takePassage } from '@/composables/pagePassage'
+import { endPassage, lockNavigation, playSmokeExit, reducedMotion, takePassage } from '@/composables/pagePassage'
 import { openSmoke, resetSmoke, thickenSmoke } from '@/composables/smoke'
 import VSkeleton from '@/components/VSkeleton.vue'
 
@@ -32,14 +32,17 @@ if (takePassage() === 'painting') {
   })
 } else resetSmoke()
 
-// retour vers la galerie (bouton Retour, navbar, retour du navigateur) : la page s'efface dans la
-// fumée qui s'épaissit, puis la galerie recule depuis le tableau de ce jeu
+// la page s'efface dans la fumée qui s'épaissit, puis :
+//  - vers la galerie (Retour, navbar, retour du navigateur) : elle recule depuis le tableau de ce jeu ;
+//  - vers l'accueil (navbar) : il recule depuis une fenêtre éclairée du château
 const page = ref<HTMLElement | null>(null)
 let leaving = false
 onBeforeRouteLeave(async (to) => {
-  if (to.name !== 'games' || leaving || reducedMotion() || !page.value) return true
+  const toGallery = to.name === 'games'
+  if ((!toGallery && to.name !== 'home') || leaving || reducedMotion() || !page.value) return true
   leaving = true
-  await playPaintingExit(page.value, props.slug, thickenSmoke)
+  lockNavigation(to.fullPath)
+  await playSmokeExit(page.value, toGallery ? 'painting' : 'window', toGallery ? props.slug : null, thickenSmoke)
   return true
 })
 

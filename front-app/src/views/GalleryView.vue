@@ -25,7 +25,7 @@ import { placeRect, quadBounds, roomDarkness } from '@/components/scene/scene'
 import VIcon from '@/components/VIcon.vue'
 import { liftCurtain } from '@/composables/pageCurtain'
 import {
-  leaveBy, passagePainting, playGalleryArrival, playPaintingArrival, playPaintingEnter, playStepBack,
+  leaveBy, lockNavigation, passagePainting, playGalleryArrival, playPaintingArrival, playPaintingEnter, playStepBack,
   playWindowExit, takePassage,
 } from '@/composables/pagePassage'
 
@@ -69,6 +69,7 @@ const openGame = async (game: GameInfo) => {
   const target = canvas ? stopElement(canvas.id) : null
   if (reducedMotion() || !scene || !image || !target || !exitBlack.value) { router.push(gamePath(game.slug)); return }
   leaving = true
+  lockNavigation(gamePath(game.slug))
   await playPaintingEnter(scene, image, target, exitBlack.value)
   router.push(gamePath(game.slug))
 }
@@ -128,6 +129,7 @@ onBeforeRouteLeave(async (to, from) => {
   const image = scene?.querySelector<HTMLElement>('.gallery-page__image')
   if (!scene || !image || !windowAnchor.value || !moonGlow.value || !exitBlack.value || !exitVignette.value) return true
   leaving = true
+  lockNavigation(to.fullPath)
   if (viaDoor) {
     await playStepBack(scene, exitVignette.value, exitBlack.value)
     leaveBy('door')

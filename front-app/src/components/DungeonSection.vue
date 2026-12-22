@@ -7,6 +7,7 @@ import DungeonDoor from '@/components/DungeonDoor.vue'
 import { useBreakpoint } from '@/composables/useBreakpoint'
 import { reducedMotion } from '@/core/settings/usePlayerSettings'
 import { drawCurtain, liftCurtain } from '@/composables/pageCurtain'
+import { lockNavigation, releaseNavigation } from '@/composables/pagePassage'
 import dungeon from '@/assets/images/dungeon/dungeon.webp'
 import dungeon_large from '@/assets/images/dungeon/dungeon-large.webp'
 import dungeon_small from '@/assets/images/dungeon/dungeon-small.webp'
@@ -106,6 +107,7 @@ async function enter() {
   if (busy) return
   if (!el || !doorRef.value?.rect() || reducedMotion()) { router.push(GALLERY); return }
   busy = true
+  lockNavigation(GALLERY)
 
   await revealDoor()
   const door = doorRef.value?.rect()
@@ -154,6 +156,7 @@ async function enter() {
   if (failure) {
     entrance.value = null
     busy = false
+    releaseNavigation()
     liftCurtain(0)
   }
 }

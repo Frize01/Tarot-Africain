@@ -8,9 +8,10 @@
  * fenêtre éclairée du château, puis la galerie recule depuis sa fenêtre à barreaux.
  * Enfin, de la galerie vers un jeu : on s'approche du tableau, fondu au noir, et la fiche du jeu
  * sort d'une fumée épaisse (SmokeBackdrop) ; au retour, la fumée s'épaissit et la galerie recule
- * depuis le tableau de ce jeu.
+ * depuis le tableau de ce jeu. Vers l'accueil (navbar), même sortie dans la fumée, puis l'accueil
+ * recule depuis une fenêtre du château.
  */
-import { drawCurtain, liftCurtain } from '@/composables/pageCurtain'
+import { curtainShown, drawCurtain, liftCurtain } from '@/composables/pageCurtain'
 
 export type Passage = 'window' | 'door' | 'painting'
 
@@ -24,6 +25,55 @@ let painting: string | null = null
 export const reducedMotion = () =>
   document.documentElement.hasAttribute('data-reduced-motion')
   || window.matchMedia('(prefers-reduced-motion: reduce)').matches
+
+/*
+ * File d'attente des navigations : pendant une transition, une autre navigation (navbar, lien…)
+ * annulerait celle en cours et laisserait le rideau tiré. Elle est donc mise de côté (la dernière
+ * demandée), puis jouée une fois la transition finie : destination atteinte, rideau levé,
+ * arrivée terminée (cf. routeur). Filet de sécurité : verrou rendu au bout de 8 s.
+ */
+let lockedTo: string | null = null
+let lockTimer = 0
+let queued: unknown = null
+
+/** Transition lancée vers `path` : les autres navigations attendront. */
+export function lockNavigation(path: string) {
+  lockedTo = path
+  window.clearTimeout(lockTimer)
+  lockTimer = window.setTimeout(releaseNavigation, 8000)
+}
+
+/** Transition abandonnée : navigation rendue, file vidée. */
+export function releaseNavigation() {
+  lockedTo = null
+  queued = null
+  window.clearTimeout(lockTimer)
+}
+
+/** Une transition vers une autre page que `path` est en cours : la navigation doit attendre. */
+export const navigationLocked = (path: string) => lockedTo !== null && path !== lockedTo
+
+/** Met une navigation de côté (remplace celle déjà en attente). */
+export function queueNavigation(to: unknown) { queued = to }
+
+/**
+ * Page `path` atteinte : si c'est la destination de la transition, attend la fin de l'arrivée
+ * (rideau entièrement levé, passage terminé ; 3 s au plus), rend la navigation et renvoie celle mise en
+ * attente (null s'il n'y en a pas).
+ */
+export async function settleNavigation(path: string): Promise<unknown> {
+  if (lockedTo === null || path !== lockedTo) return null
+  const t0 = performance.now()
+  while ((curtainShown() || arriving) && performance.now() - t0 < 3000) {
+    await new Promise((r) => window.setTimeout(r, 100))
+  }
+  if (lockedTo !== path) return null // verrou repris entre-temps
+  const next = queued
+  queued = null
+  lockedTo = null
+  window.clearTimeout(lockTimer)
+  return next
+}
 
 /** Fin de la sortie (galerie) : rideau tiré, l'accueil fera l'arrivée. */
 export function leaveBy(passage: Passage, slug: string | null = null) {
@@ -258,15 +308,18 @@ export async function playPaintingEnter(scene: HTMLElement, content: HTMLElement
   leaveBy('painting')
 }
 
-/** Fiche d'un jeu → galerie : la page s'efface (`content`) dans la fumée qui s'épaissit, puis le
- *  noir ; le rideau reste tiré, la galerie recule depuis le tableau du jeu (`slug`). */
-export async function playPaintingExit(content: HTMLElement, slug: string, thicken: (ms: number) => Promise<void>, duration = 900) {
+/** Sortie d'une fiche de jeu : la page s'efface (`content`) dans la fumée qui s'épaissit, puis le
+ *  noir ; le rideau reste tiré pour la page suivante, qui arrive par `passage` (galerie : depuis
+ *  le tableau du jeu `slug` ; accueil : par une fenêtre du château). */
+export async function playSmokeExit(
+  content: HTMLElement, passage: Passage, slug: string | null, thicken: (ms: number) => Promise<void>, duration = 900,
+) {
   const fill = 'forwards' as const
   const black = overlay('var(--color-black)')
   content.animate([{ opacity: 1 }, { opacity: 0 }], { duration: duration * 0.6, easing: 'ease-in', fill })
   black.animate([{ opacity: 0 }, { opacity: 0, offset: 0.5 }, { opacity: 1 }], { duration, easing: 'ease-in', fill })
   await thicken(duration)
-  leaveBy('painting', slug)
+  leaveBy(passage, slug)
   black.remove()
 }
 

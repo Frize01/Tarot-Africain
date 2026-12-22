@@ -1,7 +1,7 @@
 import { createRouter, createWebHistory, type RouteLocationNormalized } from 'vue-router'
 import { gameRoutes, getGameModule } from '@/core/games/registry'
 import { adminRoutes } from '@/admin/routes'
-import { holdsScroll } from '@/composables/pagePassage'
+import { holdsScroll, navigationLocked, queueNavigation, settleNavigation } from '@/composables/pagePassage'
 
 /** Jeu inconnu dans l'URL (/jeux/<slug>/…) → accueil */
 const requireKnownGame = (to: RouteLocationNormalized) =>
@@ -97,6 +97,27 @@ const prefetch = () => {
 router.isReady().then(() => {
   if ('requestIdleCallback' in window) window.requestIdleCallback(prefetch, { timeout: 3000 })
   else setTimeout(prefetch, 1500)
+})
+
+// Transition entre pages en cours (cf. pagePassage) : un lien vers une autre page attend la fin de
+// la transition (sinon elle serait annulée en plein noir) ; seul le dernier clic est gardé
+type Target = Parameters<typeof router.push>[0]
+const push = router.push
+const replace = router.replace
+router.push = (to: Target) => {
+  if (!navigationLocked(router.resolve(to).fullPath)) return push(to)
+  queueNavigation({ to, replace: false })
+  return Promise.resolve()
+}
+router.replace = (to: Target) => {
+  if (!navigationLocked(router.resolve(to).fullPath)) return replace(to)
+  queueNavigation({ to, replace: true })
+  return Promise.resolve()
+}
+router.afterEach(async (to, _from, failure) => {
+  if (failure) return // navigation refusée (ex. l'accueil qui entre plutôt par la porte du cachot)
+  const next = (await settleNavigation(to.fullPath)) as { to: Target, replace: boolean } | null
+  if (next) (next.replace ? router.replace : router.push)(next.to)
 })
 
 export default router

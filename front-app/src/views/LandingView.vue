@@ -2,7 +2,7 @@
 import { ref, onMounted } from 'vue'
 import { liftCurtain } from '@/composables/pageCurtain'
 import {
-  endPassage, leaveBy, playWindowArrival, playWindowEnter, reducedMotion, smoothScrollTo, takePassage,
+  endPassage, leaveBy, lockNavigation, playWindowArrival, playWindowEnter, reducedMotion, smoothScrollTo, takePassage,
 } from '@/composables/pagePassage'
 import { onBeforeRouteLeave, useRouter } from 'vue-router'
 
@@ -112,6 +112,7 @@ onBeforeRouteLeave(async (to) => {
     return false
   }
   departing = true
+  lockNavigation(to.fullPath)
   await smoothScrollTo(0)
   const page = el.parentElement
   if (page) page.style.overflow = 'clip'
