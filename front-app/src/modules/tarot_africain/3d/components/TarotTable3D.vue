@@ -466,15 +466,9 @@ function loop() {
   const dt = Math.min(clock.getDelta(), .05)
   const t = clock.elapsedTime
 
-  // spectateur : la caméra suit le regard du joueur suivi (sauf pendant qu'on fait glisser soi-même)
-  if (props.game.spectating && !drag) {
-    const r = props.lookSync?.get(props.game.me)
-    if (r) {
-      lookTarget.yaw = clamp(r.yaw, -LOOK.yaw, LOOK.yaw)
-      lookTarget.pitch = clamp(CENTER_LOOK.pitch + r.pitch, LOOK.pitchMin, LOOK.pitchMax)
-    }
-  }
-  const k = 1 - Math.exp(-dt * 10)
+  // spectateur : la caméra est celle du joueur suivi (on ne la pilote pas), lissée un peu plus qu'en jeu
+  if (props.game.spectating) spectatorLook(performance.now())
+  const k = 1 - Math.exp(-dt * (props.game.spectating ? 6 : 10))
   look.yaw += (lookTarget.yaw - look.yaw) * k
   look.pitch += (lookTarget.pitch - look.pitch) * k
 
@@ -563,6 +557,8 @@ watch(camLocked, (l) => { if (l) { drag = null; yawInput = 0; recenter() } })
 function onPointerDown(e: PointerEvent) {
   setPointer(e)
   if (camLocked.value || e.button !== 0) return
+  // spectateur : la caméra est celle du joueur suivi
+  if (props.game.spectating) return
   drag = { x: e.clientX, y: e.clientY, yaw: lookTarget.yaw, pitch: lookTarget.pitch, moved: false }
   renderer.domElement.setPointerCapture(e.pointerId)
 }
@@ -586,6 +582,42 @@ function onPointerUp(e: PointerEvent) {
   const card = pickMyCard()
   if (card) emit('play', card.userData.id)
 }
+/* Spectateur : regard du joueur suivi ; sans regard partagé (IA, absent, vue 2D), la caméra regarde
+   celui qui doit jouer, et quand c'est à lui, plonge SPECTATOR_PEEK_MS sur le centre de la table. */
+const SPECTATOR_PEEK_MS = 1600
+const SPECTATOR_YAW = .5
+let spectatorTurnKey = ''
+let spectatorPeekUntil = 0
+function spectatorLook(now: number) {
+  const g = props.game
+  const watched = g.players[g.me]
+  const r = !watched || watched.away || watched.isBot ? undefined : props.lookSync?.get(g.me)
+  if (r) {
+    lookTarget.yaw = clamp(r.yaw, -LOOK.yaw, LOOK.yaw)
+    lookTarget.pitch = clamp(CENTER_LOOK.pitch + r.pitch, LOOK.pitchMin, LOOK.pitchMax)
+    return
+  }
+  const active = ['betting', 'playing', 'excuse'].includes(g.phase)
+  const hisTurn = active && g.current === g.me
+  // début de son tour (nouvelle manche, nouveau pli…) : coup d'œil au centre de la table
+  const key = hisTurn ? `${g.round}:${g.phase}:${g.trick.length}` : ''
+  if (key && key !== spectatorTurnKey) spectatorPeekUntil = now + SPECTATOR_PEEK_MS
+  spectatorTurnKey = key
+  if (hisTurn) {
+    lookTarget.yaw = 0
+    lookTarget.pitch = now < spectatorPeekUntil ? LOOK.pitchMin : CENTER_LOOK.pitch
+    return
+  }
+  // sinon : vers celui qui joue (ou qui remporte le pli)
+  const focus = g.phase === 'trickEnd' && g.lastTrickWinner !== null ? g.lastTrickWinner : g.current
+  const seat = seats[focus]
+  if (!seat || focus === g.me) { lookTarget.yaw = 0; lookTarget.pitch = CENTER_LOOK.pitch; return }
+  const dx = seat.chair.x, dz = seat.chair.z - 2.035
+  // tourné vers lui sans perdre la table de vue (un voisin direct est presque de côté)
+  lookTarget.yaw = clamp(Math.atan2(-dx, -dz), -SPECTATOR_YAW, SPECTATOR_YAW)
+  lookTarget.pitch = CENTER_LOOK.pitch + .08
+}
+
 /** Spectateur : clic droit = joueur à gauche de celui qu'on regarde, Maj + clic droit = à sa droite (et jamais le menu du navigateur) */
 function onContextMenu(e: MouseEvent) {
   e.preventDefault()
@@ -604,7 +636,7 @@ watch(() => props.game.me, () => {
 function onPointerLeave() { pointer.set(9, 9) }
 
 function onKey(e: KeyboardEvent, down: boolean) {
-  if (camLocked.value) { yawInput = 0; return }
+  if (camLocked.value || props.game.spectating) { yawInput = 0; return }
   if (e.key === 'ArrowLeft' || e.key === 'q') yawInput = down ? 1 : yawInput === 1 ? 0 : yawInput
   if (e.key === 'ArrowRight' || e.key === 'd') yawInput = down ? -1 : yawInput === -1 ? 0 : yawInput
 }
@@ -726,7 +758,7 @@ onBeforeUnmount(() => {
       </div>
     </template>
 
-    <template v-if="!camLocked">
+    <template v-if="!camLocked && !game.spectating">
     <button
       class="arrow left" :class="{ faded: peeking }" aria-label="Tourner à gauche"
       @pointerdown.prevent="startTurnCam(-1)" @pointerup="stopTurnCam"
