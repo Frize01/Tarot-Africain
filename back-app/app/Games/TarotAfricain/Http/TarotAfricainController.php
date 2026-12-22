@@ -30,6 +30,16 @@ class TarotAfricainController extends Controller
         ]);
     }
 
+    /** Mode spectateur : mains des autres joueurs, pour un joueur éliminé si l'hôte l'autorise. */
+    public function spectatorHands(Request $request, Room $room) {
+        $hands = $this->game->spectatorHands($room, (string) $request->user()->id);
+        if ($hands === null) {
+            return response()->json(['message' => 'Mains non visibles.'], 403);
+        }
+
+        return response()->json(['hands' => (object) $hands]);
+    }
+
     public function announce(Request $request, Room $room) {
         $request->validate(['count' => 'required|integer|min:0']);
 

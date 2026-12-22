@@ -65,6 +65,8 @@ export const useGameStore = defineStore('game', {
     trickHistory: [] as any[],
     // résumé ki joué koi
     roundHistory: [] as any[],
+    // mode spectateur : le serveur a refusé les mains (réglage de l'hôte coupé) → plus de demande jusqu'à la manche suivante
+    spectatorDenied: false,
     // début de la partie (horloge client, ms ; 0 = inconnu) : durée du tableau de partie (Tab)
     startedAt: 0,
     // bilan de la manche qui vient de finir (écran de fin de manche, en attente de l'host)
@@ -137,6 +139,7 @@ export const useGameStore = defineStore('game', {
         this.trick = []
         this.lastResults = []
         this.blindCards = {}
+        this.spectatorDenied = false
           this.players.forEach(p => {
             p.announced = null
             p.tricksWon = 0
@@ -178,6 +181,8 @@ export const useGameStore = defineStore('game', {
         this.phase = Phase.Announcing
         // la réponse de /deal (DealerSet) a pu arriver avant : on réapplique les cartes visibles
         this.applyBlindCards(this.blindCards)
+        // éliminé : mains des autres (mode spectateur, si l'hôte l'autorise)
+        this.loadSpectatorHands()
         // filet : si on a raté DealerSet, on récupère notre vraie main maintenant
         const me = this.players.find(p => sameId(p.id, lobby.myId))
         if (me && !this.hasMyHand()) {
@@ -222,7 +227,8 @@ export const useGameStore = defineStore('game', {
         const player = this.players.find(p => sameId(p.id, data.playerId))
         // retire carte
         if (player && player.hand) {
-          if (sameId(player.id, lobby.myId)) {
+          // ma main, ou une main connue en mode spectateur : on retire la carte jouée
+          if (sameId(player.id, lobby.myId) || player.hand.some(c => c != null)) {
             player.hand = player.hand.filter(c => c?.id !== data.card.id)
           } else {
             player.hand = player.hand.slice(1)
@@ -240,7 +246,9 @@ export const useGameStore = defineStore('game', {
         if (this.trick.some(t => sameId(t.playerId, pid))) return
         this.trick.push({ playerId: pid, card: null as any, excuseValue: undefined })
         const player = this.players.find(p => sameId(p.id, pid))
-        if (player && player.hand && player.hand.length) player.hand = player.hand.slice(1)
+        // main connue (spectateur) : la carte posée est encore secrète → on relit les mains au serveur
+        if (player?.hand?.some(c => c != null)) this.loadSpectatorHands()
+        else if (player && player.hand && player.hand.length) player.hand = player.hand.slice(1)
       })
 
       channel.listen('TrickResolved', (data: any) => {
@@ -365,6 +373,22 @@ export const useGameStore = defineStore('game', {
     },
 
     /** Charge l'état de présence (qui est "away") depuis le backend générique. */
+    /**
+     * Mode spectateur : joueur local éliminé → mains des autres joueurs (si l'hôte l'autorise ;
+     * le serveur vérifie). Sans réponse, les autres mains restent des dos de cartes.
+     */
+    async loadSpectatorHands() {
+      const lobby = useLobbyStore()
+      const me = this.players.find(p => sameId(p.id, lobby.myId))
+      if (!me || (me.lives ?? 0) > 0 || this.spectatorDenied || !lobby.roomId) return
+      const res = await apiTarot.getSpectatorHands(lobby.roomId)
+      if (!res.success) { this.spectatorDenied = true; return }
+      for (const [id, cards] of Object.entries((res.data?.hands ?? {}) as Record<string, any[]>)) {
+        const player = this.players.find(p => sameId(p.id, id))
+        if (player && !sameId(player.id, lobby.myId) && cards.length) player.hand = cards
+      }
+    },
+
     async hydratePresence() {
       const lobby = useLobbyStore()
       const res = await appApi.getRoomPresence(lobby.roomId)
@@ -557,6 +581,7 @@ export const useGameStore = defineStore('game', {
         this.pausedAt = state.pausedAt ? Date.now() - Math.max(0, (state.serverNow ?? 0) - state.pausedAt) : 0
         // manche à 1 carte en cours d'annonce : cartes des autres visibles, la sienne cachée
         this.applyBlindCards(state.blindCards)
+        this.loadSpectatorHands()
         this.phase = state.phase === 'finished' ? Phase.GameOver : (state.phase as Phase) ?? Phase.Dealing
         // refresh pendant l'écran de fin de manche : on réaffiche le bilan
         this.lastResults = (state.lastResults ?? []).map((r: any) => ({ ...r, id: String(r.id) }))

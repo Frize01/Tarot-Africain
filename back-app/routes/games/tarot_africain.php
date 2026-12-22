@@ -11,6 +11,7 @@ Route::middleware(['room.game:tarot_africain', 'throttle:game-actions'])->group(
         Route::post('/announce', [TarotAfricainController::class, 'announce']);
         Route::post('/play', [TarotAfricainController::class, 'playCard']);
         Route::post('/next-round', [TarotAfricainController::class, 'nextRound']);
+        Route::get('/spectator-hands', [TarotAfricainController::class, 'spectatorHands']);
     });
 
     // anciennes adresses (front pas encore rechargé après un déploiement) — à retirer

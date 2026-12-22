@@ -10,7 +10,7 @@ import { ref, reactive, computed, watch, onMounted, onBeforeUnmount } from 'vue'
 import * as THREE from 'three'
 import type { GameState } from '../game/types'
 import type { LookSync } from '@/core/three/useLookSync'
-import { avatarForSeat, sanitizeLook } from '@/core/three/characters'
+import { avatarForSeat, sanitizeLook, type AvatarLook } from '@/core/three/characters'
 import { useAvatarLook } from '@/composables/useAvatarLook'
 import { clamp } from '@/core/three/math'
 import { buildRoom, roomFog, ROOM_LIGHTS } from '@/core/three/room'
@@ -33,7 +33,7 @@ const props = defineProps<{
   /** Regard synchronisé entre joueurs (absent en mode local/démo) */
   lookSync?: LookSync
 }>()
-const emit = defineEmits<{ play: [id: string] }>()
+const emit = defineEmits<{ play: [id: string]; spectate: [dir: 1 | -1] }>()
 
 /* Bornes du regard du joueur local.
  * yaw volontairement réduit en vue assise : au-delà on verrait notre corps vide derrière. */
@@ -97,8 +97,12 @@ let raf = 0
 let unmounted = false
 let fp: FirstPersonRig
 
-type Seat = { angle: number; chair: THREE.Vector3; group: THREE.Group; avatar?: Avatar; label: number }
+/* Toutes les places ont leur chaise et leur personnage ; celle vue face caméra (`me`) les cache.
+   Mode spectateur : changer de joueur suivi replace seulement les places (layoutSeats), sans rebâtir la scène. */
+type Seat = { angle: number; chair: THREE.Vector3; group: THREE.Group; chairMesh: THREE.Object3D; avatar: Avatar; look: AvatarLook; label: number }
 const seats: Seat[] = []
+/** décor et lumières de la pièce, qui tournent selon la place vue (cf. roomTurn) */
+const roomTurning: THREE.Object3D[] = []
 const cards = new Map<string, CardObject>()
 
 const look = { yaw: CENTER_LOOK.yaw, pitch: CENTER_LOOK.pitch }
@@ -125,6 +129,39 @@ function seatAngle(i: number) {
   const n = props.game.players.length
   // signe − : le joueur suivant est à MA GAUCHE → on joue dans le sens des aiguilles d'une montre
   return -((i - props.game.me + n) % n) / n * Math.PI * 2
+}
+
+/** Place chaises et personnages autour de la table, vus depuis la place `me` (la pièce tourne avec). */
+function layoutSeats() {
+  const turn = roomTurn()
+  roomTurning.forEach((o) => { o.rotation.y = turn })
+  seats.forEach((seat, i) => {
+    const a = seatAngle(i)
+    seat.angle = a
+    // table ronde : toutes les chaises à la même distance du centre
+    seat.chair.set(Math.sin(a) * 2.0, FLOOR_Y, Math.cos(a) * 2.0)
+    seat.group.position.set(seat.chair.x, 0, seat.chair.z)
+    seat.group.rotation.y = a
+    seat.chairMesh.position.copy(seat.chair)
+    seat.chairMesh.rotation.y = a
+    // la place vue : la caméra y est assise, on ne voit que ses mains (FirstPersonRig)
+    const viewed = i === props.game.me
+    seat.group.visible = !viewed
+    seat.chairMesh.visible = !viewed
+  })
+}
+
+/** Mains et manches à la première personne : les nôtres (miroir), ou celles du joueur suivi. */
+function buildFirstPerson() {
+  if (fp) {
+    // ses cartes passent à la scène avant de retirer l'ancien bras (elles seront reprises par leur nouvelle main)
+    for (const c of cards.values()) if (c.parent && c.parent !== scene) { let o: THREE.Object3D | null = c.parent; while (o && o !== fp.root) o = o.parent; if (o) scene.attach(c) }
+    scene.remove(fp.root)
+  }
+  const g = props.game
+  const look = g.spectating ? seats[g.me]!.look : useAvatarLook().look.value
+  fp = new FirstPersonRig(look.skin, look.coat)
+  scene.add(fp.root)
 }
 
 function init() {
@@ -157,7 +194,7 @@ function init() {
   // tournent avec la pièce (cf. roomTurn) : la lumière bleutée vient toujours de la fenêtre
   const roomLights = new THREE.Group()
   roomLights.add(key, fill)
-  roomLights.rotation.y = roomTurn()
+  roomTurning.push(roomLights)
   scene.add(roomLights)
   // Lampe au-dessus de la table : flaque de lumière chaude sur le tapis
   const pool = new THREE.SpotLight('#ffcf8f', 9, 6, .62, .55, 1.4)
@@ -169,38 +206,21 @@ function init() {
   scene.add(pool, pool.target)
 
   const { group: roomGroup } = buildRoom(quality === 'low' ? 'low' : 'standard')
-  roomGroup.rotation.y = roomTurn()
+  roomTurning.push(roomGroup)
   scene.add(roomGroup, buildTable())
 
   props.game.players.forEach((p, i) => {
-    const a = seatAngle(i)
-    const sx = Math.sin(a), sz = Math.cos(a)
-    // table ronde : toutes les chaises à la même distance du centre
-    const chair = new THREE.Vector3(sx * 2.0, FLOOR_Y, sz * 2.0)
     // look choisi par le joueur dans le miroir, sinon un personnage attribué selon le siège
     const look = p.look ? sanitizeLook(p.look) : avatarForSeat(i)
     const group = new THREE.Group()
-    group.position.set(chair.x, 0, chair.z)
-    group.rotation.y = a
-    scene.add(group)
-    const seat: Seat = { angle: a, chair, group, label: .7 }
-    if (i !== props.game.me) {
-      const chairMesh = buildChair()
-      chairMesh.position.copy(chair)
-      chairMesh.rotation.y = a
-      scene.add(chairMesh)
-      const avatar = new Avatar(look)
-      group.add(avatar.root)
-      seat.avatar = avatar
-      seat.label = avatar.labelHeight
-    }
-    seats.push(seat)
+    const chairMesh = buildChair()
+    const avatar = new Avatar(look)
+    group.add(avatar.root)
+    scene.add(group, chairMesh)
+    seats.push({ angle: 0, chair: new THREE.Vector3(), group, chairMesh, avatar, look, label: avatar.labelHeight })
   })
-
-  // nos mains et nos manches : teint et veste choisis dans le miroir de la crypte
-  const mine = useAvatarLook().look.value
-  fp = new FirstPersonRig(mine.skin, mine.coat)
-  scene.add(fp.root)
+  layoutSeats()
+  buildFirstPerson()
 
   clock = new THREE.Clock()
   // dev : pilotage de la caméra depuis la console / les captures automatiques (banc /dev/3d)
@@ -341,7 +361,7 @@ function syncCards(dt: number, t: number) {
     : active && g.current === i
   seats.forEach((seat, i) => {
     if (i === g.me) return
-    seat.avatar!.holdCards(handCards[i]!, g.blind, dt, seatActive(i), t)
+    seat.avatar.holdCards(handCards[i]!, g.blind, dt, seatActive(i), t)
   })
   if (hovered && !handCards[g.me]!.includes(hovered)) hovered = null
   const myTurn = ['betting', 'playing', 'excuse'].includes(g.phase)
@@ -391,7 +411,7 @@ function updateAvatars(dt: number) {
   const focus = g.phase === 'trickEnd' && g.lastTrickWinner !== null ? g.lastTrickWinner : g.current
   seats.forEach((seat, i) => {
     const av = seat.avatar
-    if (!av) return
+    if (i === g.me) return
     av.setAlive(!g.players[i]!.eliminated)
     if (g.phase === 'roundEnd') {
       const r = g.results.find((x) => x.player === i)
@@ -446,6 +466,14 @@ function loop() {
   const dt = Math.min(clock.getDelta(), .05)
   const t = clock.elapsedTime
 
+  // spectateur : la caméra suit le regard du joueur suivi (sauf pendant qu'on fait glisser soi-même)
+  if (props.game.spectating && !drag) {
+    const r = props.lookSync?.get(props.game.me)
+    if (r) {
+      lookTarget.yaw = clamp(r.yaw, -LOOK.yaw, LOOK.yaw)
+      lookTarget.pitch = clamp(CENTER_LOOK.pitch + r.pitch, LOOK.pitchMin, LOOK.pitchMax)
+    }
+  }
   const k = 1 - Math.exp(-dt * 10)
   look.yaw += (lookTarget.yaw - look.yaw) * k
   look.pitch += (lookTarget.pitch - look.pitch) * k
@@ -489,7 +517,7 @@ function loop() {
   if (Math.abs(camera.fov - fov) > 1e-3) { camera.fov = fov; camera.updateProjectionMatrix() }
 
   // Partage notre regard (relatif au regard neutre, qui dépend de l'orientation de l'écran)
-  if (camMode.value === 'seat') props.lookSync?.publish(look.yaw, look.pitch - CENTER_LOOK.pitch)
+  if (camMode.value === 'seat' && !props.game.spectating) props.lookSync?.publish(look.yaw, look.pitch - CENTER_LOOK.pitch)
 
   syncCards(dt, t)
   updateAvatars(dt)
@@ -534,7 +562,7 @@ watch(camLocked, (l) => { if (l) { drag = null; yawInput = 0; recenter() } })
 
 function onPointerDown(e: PointerEvent) {
   setPointer(e)
-  if (camLocked.value) return
+  if (camLocked.value || e.button !== 0) return
   drag = { x: e.clientX, y: e.clientY, yaw: lookTarget.yaw, pitch: lookTarget.pitch, moved: false }
   renderer.domElement.setPointerCapture(e.pointerId)
 }
@@ -558,6 +586,21 @@ function onPointerUp(e: PointerEvent) {
   const card = pickMyCard()
   if (card) emit('play', card.userData.id)
 }
+/** Spectateur : clic droit = joueur à gauche de celui qu'on regarde, Maj + clic droit = à sa droite (et jamais le menu du navigateur) */
+function onContextMenu(e: MouseEvent) {
+  e.preventDefault()
+  if (props.game.spectating && !camLocked.value) emit('spectate', e.shiftKey ? -1 : 1)
+}
+// changement de place vue (spectateur) : on replace la table et les mains, regard recentré
+watch(() => props.game.me, () => {
+  if (!seats.length) return
+  layoutSeats()
+  buildFirstPerson()
+  hovered = null
+  look.yaw = lookTarget.yaw = CENTER_LOOK.yaw
+  look.pitch = lookTarget.pitch = CENTER_LOOK.pitch
+})
+
 function onPointerLeave() { pointer.set(9, 9) }
 
 function onKey(e: KeyboardEvent, down: boolean) {
@@ -608,6 +651,7 @@ onMounted(() => {
   el.addEventListener('pointerup', onPointerUp)
   el.addEventListener('pointercancel', () => { drag = null })
   el.addEventListener('pointerleave', onPointerLeave)
+  el.addEventListener('contextmenu', onContextMenu)
   window.addEventListener('resize', onResize)
   window.addEventListener('keydown', onKeyDown)
   window.addEventListener('keyup', onKeyUp)
@@ -633,6 +677,7 @@ function disposeScene() {
   scene.clear()
   cards.clear()
   seats.length = 0
+  roomTurning.length = 0
   hovered = null
 }
 

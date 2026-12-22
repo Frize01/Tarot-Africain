@@ -4,7 +4,7 @@ import type { GameState } from '../game/types'
 import VIcon from '@/components/VIcon.vue'
 
 const props = defineProps<{ game: GameState; forbiddenBet: number | null; nextLoading?: boolean }>()
-const emit = defineEmits<{ bet: [n: number]; excuse: [v: 0 | 22]; restart: []; next: []; quit: [] }>()
+const emit = defineEmits<{ bet: [n: number]; excuse: [v: 0 | 22]; restart: []; next: []; quit: []; spectate: [dir: 1 | -1] }>()
 
 /** État d'un cœur de l'écran de fin de manche : plein, perdu à cette manche (se brise), ou déjà perdu. */
 function heartState(i: number, lives: number, lost: number): 'full' | 'broken' | 'empty' {
@@ -13,14 +13,21 @@ function heartState(i: number, lives: number, lost: number): 'full' | 'broken' |
   return 'empty'
 }
 
+/** joueur vu face caméra : soi, ou celui qu'on suit en mode spectateur (éliminé) */
 const me = computed(() => props.game.players[props.game.me])
-const myTurn = computed(() => props.game.current === props.game.me)
+/** notre propre siège (≠ game.me en mode spectateur) */
+const selfSeat = computed(() => props.game.self ?? props.game.me)
+const spectating = computed(() => !!props.game.spectating)
+/** à NOUS de jouer (jamais en spectateur : on ne joue pas à la place de l'autre) */
+const myTurn = computed(() => !spectating.value && props.game.current === props.game.me)
+// clic droit seulement avec une souris (sur mobile : les flèches)
+const hasMouse = typeof window !== 'undefined' && !!window.matchMedia?.('(hover: hover) and (pointer: fine)').matches
 const currentName = computed(() => props.game.players[props.game.current]?.name ?? '')
 // Mode simultané : « à moi de jouer » = je n'ai pas encore posé ma carte pour ce pli.
-const canPlayNow = computed(() => props.game.phase === 'playing'
+const canPlayNow = computed(() => props.game.phase === 'playing' && !spectating.value
   && (props.game.simultaneous ? !props.game.iCommitted : myTurn.value))
 // Panneau Excuse : en simultané, le choix 0/22 est local au poseur (pas de « tour » serveur).
-const canChooseExcuse = computed(() => props.game.phase === 'excuse' && (myTurn.value || props.game.simultaneous))
+const canChooseExcuse = computed(() => props.game.phase === 'excuse' && !spectating.value && (myTurn.value || props.game.simultaneous))
 
 // Horloge locale qui tick pour le compte à rebours du tour
 const now = ref(Date.now())
@@ -69,9 +76,9 @@ const status = computed(() => {
     case 'dealing': return 'Distribution des cartes…'
     case 'betting': return myTurn.value ? 'À toi d’annoncer tes plis' : `${currentName.value} annonce…`
     case 'playing':
-      if (g.simultaneous) return g.iCommitted ? 'Carte posée — en attente des autres…' : 'Posez tous votre carte !'
+      if (g.simultaneous) return spectating.value ? 'Tout le monde pose sa carte…' : g.iCommitted ? 'Carte posée — en attente des autres…' : 'Posez tous votre carte !'
       return myTurn.value ? 'À toi de jouer' : `C’est à ${currentName.value} de jouer`
-    case 'excuse': return (myTurn.value || g.simultaneous) ? 'Choisis la valeur de l’Excuse' : `${currentName.value} choisit la valeur de l’Excuse`
+    case 'excuse': return canChooseExcuse.value ? 'Choisis la valeur de l’Excuse' : `${currentName.value} choisit la valeur de l’Excuse`
     case 'trickEnd': return g.lastTrickWinner == null ? 'Pli terminé' : `${g.players[g.lastTrickWinner]?.name ?? '?'} remporte le pli`
     case 'roundEnd': return 'Fin de la manche'
     case 'gameOver': return 'Partie terminée'
@@ -137,12 +144,12 @@ const totalBets = computed(() => props.game.players.reduce((s, p) => s + (p.bet 
         <ul class="re-list">
           <li
             v-for="(r, k) in game.results" :key="r.player"
-            class="re-row" :class="{ me: r.player === game.me, out: r.lives <= 0 }"
+            class="re-row" :class="{ me: r.player === selfSeat, out: r.lives <= 0 }"
             :style="{ '--d': `${k * 90}ms` }"
           >
             <div class="re-head">
               <span class="dot" :style="{ background: game.players[r.player]?.color }" />
-              <span class="re-name">{{ game.players[r.player]?.name }}<small v-if="r.player === game.me"> (toi)</small></span>
+              <span class="re-name">{{ game.players[r.player]?.name }}<small v-if="r.player === selfSeat"> (toi)</small></span>
               <span class="re-bet">pari {{ r.bet }} · plis {{ r.tricks }}</span>
               <span v-if="r.lives <= 0" class="re-tag out">Éliminé</span>
               <span v-else-if="r.lost" class="re-tag lost">−{{ r.lost }} <VIcon name="heart" /></span>
@@ -197,6 +204,17 @@ const totalBets = computed(() => props.game.players.reduce((s, p) => s + (p.bet 
             <VIcon v-for="i in game.maxLives" :key="i" name="heart" :class="{ empty: i > me.lives }" />
           </div>
         </div>
+      </div>
+      <!-- Mode spectateur (éliminé) : on suit un autre joueur, flèches ou clic droit pour changer -->
+      <div v-if="spectating" class="spec" role="group" aria-label="Mode spectateur">
+        <!-- le joueur suivant (dans l'ordre du jeu) est assis à GAUCHE de celui qu'on regarde -->
+        <button type="button" class="spec-arrow" aria-label="Joueur à sa gauche" @click="emit('spectate', 1)"><VIcon name="chevron-left" /></button>
+        <div class="spec-text" aria-live="polite">
+          <small><span class="spec-out">Éliminé · </span>tu regardes</small>
+          <b>{{ me?.name }}</b>
+          <small v-if="hasMouse" class="spec-hint">clic droit : joueur à sa gauche</small>
+        </div>
+        <button type="button" class="spec-arrow" aria-label="Joueur à sa droite" @click="emit('spectate', -1)"><VIcon name="chevron-right" /></button>
       </div>
       <div class="me-stats">
         <!-- Par défaut : pari / plis du Tarot. Un jeu peut fournir d'autres indicateurs via ce slot. -->
@@ -384,6 +402,21 @@ td:first-child { text-align: left; }
   .re-row, .heart.broken, .dots i { animation: none; }
 }
 
+/* ---------- mode spectateur, au centre de la barre du bas ---------- */
+.spec { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.spec-text { display: flex; flex-direction: column; align-items: center; line-height: 1.15; min-width: 0; text-align: center; }
+.spec-text small { font-size: 10px; letter-spacing: .06em; text-transform: uppercase; color: var(--color-gold-300); }
+.spec-text b { font-size: 15px; color: var(--color-parchment-50); max-width: 14ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.spec-text .spec-hint { text-transform: none; letter-spacing: 0; color: color-mix(in srgb, var(--color-parchment-100) 55%, transparent); }
+.spec-arrow {
+  display: grid; place-items: center; flex: none; width: 34px; height: 34px; padding: 0;
+  border: 1px solid color-mix(in srgb, var(--color-gold-500) 55%, transparent); border-radius: 999px;
+  background: color-mix(in srgb, var(--color-black) 25%, transparent); color: var(--color-gold-200); cursor: pointer;
+}
+.spec-arrow:hover { background: color-mix(in srgb, var(--color-black) 40%, transparent); }
+.spec-arrow:focus-visible { outline: 2px solid var(--color-gold-300); outline-offset: 2px; }
+.spec-arrow :deep(svg) { width: 18px; height: 18px; }
+
 @media (max-width: 820px) {
   .re-hearts { font-size: 14px; }
   .turn-pill { padding: 4px 12px; }
@@ -392,6 +425,10 @@ td:first-child { text-align: left; }
   .bet-panel { bottom: var(--hud-panel-bottom-sm, 78px); padding: 10px 12px; max-width: 92vw; }
   .chip { min-width: 40px; height: 40px; font-size: 16px; }
   .me-bar { padding: 6px 12px calc(6px + env(safe-area-inset-bottom)); }
+  .spec-out, .spec-text .spec-hint { display: none; }
+  .spec { gap: 4px; }
+  .spec-arrow { width: 30px; height: 30px; }
+  .spec-text b { font-size: 14px; max-width: 9ch; }
   .hearts { font-size: 11px; }
   .hud-avatar { width: 32px; height: 32px; font-size: 12px; }
 }

@@ -24,6 +24,16 @@ return [
             'type'    => 'toggle',
             'help'    => 'Tout le monde pose sa carte en même temps, à l’aveugle, puis on révèle. Les annonces restent chacun son tour.',
         ],
+        // Mode spectateur : un joueur éliminé suit la partie depuis la place d'un autre. Ce réglage
+        // l'autorise à voir aussi les cartes en main (à couper entre inconnus : un éliminé pourrait les souffler).
+        'spectatorHands' => [
+            'label'   => 'Les éliminés voient les mains',
+            'min'     => 0,
+            'max'     => 1,
+            'default' => 1,
+            'type'    => 'toggle',
+            'help'    => 'Un joueur éliminé suit la partie à la place d’un autre, et voit ses cartes. À couper si tu joues avec des inconnus.',
+        ],
     ],
 
     // Écran de fin de manche : l'host lance la suivante ; sans clic, elle démarre seule après ce délai.

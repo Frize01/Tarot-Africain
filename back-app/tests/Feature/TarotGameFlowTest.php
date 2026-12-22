@@ -940,7 +940,7 @@ it("laisse l'hôte régler le nombre de vies dans le lobby (1 à 20), appliqué 
     // réglages en vigueur et possibles renvoyés au lobby, 10 vies par défaut
     as_($users[1]);
     $lobby = $this->postJson("/api/rooms/{$room->code}/join")->assertOk()->json();
-    expect($lobby['settings'])->toBe(['lives' => 10, 'simultaneous' => 0])
+    expect($lobby['settings'])->toBe(['lives' => 10, 'simultaneous' => 0, 'spectatorHands' => 1])
         ->and($lobby['settingsSchema']['lives'])->toMatchArray(['min' => 1, 'max' => 20]);
 
     $this->putJson("/api/rooms/{$room->id}/settings", ['lives' => 5])->assertForbidden();
@@ -1412,4 +1412,29 @@ it('renvoie les stats du joueur et le classement du jeu', function () {
         ->assertJsonPath('0.winRate', '67 %')
         ->assertJsonPath('1.wins', 1)
         ->assertJsonCount(2);
+});
+
+it("montre les mains aux éliminés seulement, et si l'hôte l'autorise (mode spectateur)", function () {
+    $users = makeUsers(3);
+    $room  = setupRoom($users);
+    as_($users[0]);
+    $this->postJson("/api/rooms/{$room->id}/game/init")->assertOk();
+    dealAll($room, $users);
+
+    $url = "/api/rooms/{$room->id}/tarot-africain/spectator-hands";
+    // joueur en vie : jamais
+    as_($users[1]);
+    $this->getJson($url)->assertForbidden();
+
+    // éliminé : les mains des autres (pas la sienne)
+    $s = state($room);
+    $s['lives'][(string) $users[1]->id] = 0;
+    Cache::put("game:{$room->id}", $s, 3600);
+    $hands = $this->getJson($url)->assertOk()->json('hands');
+    expect(array_keys($hands))->toEqualCanonicalizing([(string) $users[0]->id, (string) $users[2]->id])
+        ->and($hands[(string) $users[0]->id])->toEqual(array_values($s['hands'][(string) $users[0]->id]));
+
+    // réglage de l'hôte coupé : plus rien
+    $room->update(['settings' => array_merge($room->settings ?? [], ['spectatorHands' => 0])]);
+    $this->getJson($url)->assertForbidden();
 });

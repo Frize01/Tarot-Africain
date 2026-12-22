@@ -566,6 +566,33 @@ class TarotAfricainEngine implements GameEngine
             ->all();
     }
 
+    /**
+     * Mode spectateur (réglage d'hôte « spectatorHands ») : les mains de tous les autres joueurs,
+     * pour un joueur ÉLIMINÉ seulement. null si ce n'est pas permis. Manche à 1 carte pendant les
+     * annonces : rien de plus (les cartes des autres sont déjà visibles, cf. visibleCards ; celle du
+     * joueur suivi reste cachée, comme pour lui).
+     *
+     * @return array<string, array>|null
+     */
+    public function spectatorHands(Room $room, string $playerId): ?array
+    {
+        $state = $this->store->cached($room->id);
+        if ($state === null || empty($room->gameSettings()['spectatorHands'])) {
+            return null;
+        }
+        if (!array_key_exists($playerId, $state['lives'] ?? []) || ($state['lives'][$playerId] ?? 0) > 0) {
+            return null; // seulement un joueur de la partie, et éliminé
+        }
+        if ($this->isBlindRound($state)) {
+            return [];
+        }
+
+        return collect($state['hands'] ?? [])
+            ->reject(fn($hand, $id) => (string) $id === $playerId)
+            ->mapWithKeys(fn($hand, $id) => [(string) $id => array_values($hand)])
+            ->all();
+    }
+
     public function blindCards(string $roomId, string $playerId): array
     {
         $state = $this->store->cached($roomId);

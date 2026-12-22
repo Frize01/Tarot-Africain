@@ -57,8 +57,12 @@ export interface RoundResult {
 
 export interface GameState {
   players: Player[]
-  /** index du joueur local (toujours face caméra) */
+  /** siège vu face caméra : le joueur local, ou celui qu'il suit en mode spectateur */
   me: number
+  /** siège du joueur local (≠ me quand il est éliminé et suit un autre joueur) */
+  self: number
+  /** mode spectateur : le joueur local est éliminé et regarde la partie depuis la place de `me` */
+  spectating: boolean
   round: number
   cardsPerRound: number
   dealer: number

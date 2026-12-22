@@ -55,6 +55,8 @@ export function useTarotStoreGame() {
   const state = reactive<GameState>({
     players: [],
     me: 0,
+    self: 0,
+    spectating: false,
     round: 1,
     cardsPerRound: 0,
     dealer: 0,
@@ -79,11 +81,48 @@ export function useTarotStoreGame() {
     startedAt: 0,
   })
 
+  /* Mode spectateur : éliminé, on suit la partie depuis la place d'un joueur encore en vie
+     (clic droit / flèches pour changer). null = choix automatique (le voisin suivant en vie). */
+  const watched = ref<string | null>(null)
+  const isOut = (p: any) => !(p.isAlive ?? (p.lives ?? 0) > 0)
+
+  /** siège regardé : le joueur suivi s'il est en vie, sinon le prochain en vie après `from` */
+  function viewSeat(players: any[], self: number): number {
+    const chosen = players.findIndex((p) => watched.value != null && sameId(p.id, watched.value))
+    if (chosen >= 0 && !isOut(players[chosen])) return chosen
+    for (let k = 1; k < players.length; k++) {
+      const i = (self + k) % players.length
+      if (!isOut(players[i])) return i
+    }
+    return self
+  }
+
+  /** passe au joueur suivant (dir = 1) ou précédent (-1) encore en vie */
+  function spectate(dir: 1 | -1) {
+    if (!state.spectating) return
+    const n = state.players.length
+    for (let k = 1; k < n; k++) {
+      const i = (state.me + dir * k + n * n) % n
+      if (i !== state.self && !state.players[i]!.eliminated) {
+        watched.value = state.players[i]!.userId ?? null
+        return
+      }
+    }
+  }
+
   // Synchronise le GameState 3D à chaque changement du store
   watchEffect(() => {
     const players = store.players as any[]
     const myIdx = players.findIndex((p) => sameId(p.id, lobby.myId))
-    state.me = myIdx < 0 ? 0 : myIdx
+    const self = myIdx < 0 ? 0 : myIdx
+    // éliminé pendant la partie : on regarde depuis la place d'un autre (pas au bilan de fin)
+    const spectating = myIdx >= 0 && isOut(players[myIdx]) && store.phase !== Phase.GameOver
+      && players.some((p, i) => i !== myIdx && !isOut(p))
+    const view = spectating ? viewSeat(players, self) : self
+    const viewId = players[view]?.id
+    state.self = self
+    state.spectating = spectating
+    state.me = view
     state.round = store.currentRound
     state.cardsPerRound = store.cardsPerPlayer
     state.dealer = store.dealer
@@ -91,7 +130,7 @@ export function useTarotStoreGame() {
     state.simultaneous = store.simultaneous
     // mode simultané : ai-je déjà posé ma carte pour ce pli ?
     state.iCommitted = store.simultaneous
-      && store.trick.some((t) => sameId(t.playerId, lobby.myId))
+      && store.trick.some((t) => sameId(t.playerId, viewId))
     // Phase locale « excuse » : le joueur local a posé l'Excuse et doit choisir 0/22.
     state.phase = pendingExcuse.value ? 'excuse' : (PHASE_MAP[store.phase] ?? 'idle')
     state.turnEndsAt = store.turnEndsAt
@@ -106,9 +145,13 @@ export function useTarotStoreGame() {
       // ma main = vraies cartes, triées du plus petit au plus grand ; mains adverses = placeholders
       // masqués ('X…'). L'éventail suit cet ordre (cards.get(id) mappe l'id → objet 3D), et le jeu
       // se fait par id de carte : trier l'ordre d'affichage est sans effet sur la logique.
-      hand: (sameId(p.id, lobby.myId)
-              ? [...(p.hand ?? [])].sort((a: any, b: any) => (a?.value ?? -1) - (b?.value ?? -1))
-              : (p.hand ?? [])
+      // (spectateur : la main du joueur suivi est triée comme la nôtre ; en manche à 1 carte il ne
+      // voit pas la sienne → on la montre de dos, comme lui)
+      hand: (i === view && spectating && store.cardsPerPlayer === 1
+              ? (p.hand ?? []).map(() => null)
+              : i === view
+                ? [...(p.hand ?? [])].sort((a: any, b: any) => (a?.value ?? -1) - (b?.value ?? -1))
+                : (p.hand ?? [])
             ).map((c: any, k: number) => (c == null ? `X${i}_${k}` : cardId(c))),
       bet: p.announced ?? null,
       tricks: p.tricksWon ?? 0,
@@ -343,8 +386,8 @@ export function useTarotStoreGame() {
   }
 
   // Classique : c'est mon tour. Simultané : phase de jeu et je n'ai pas encore posé.
-  const canPlay = computed(() => state.phase === 'playing'
+  const canPlay = computed(() => state.phase === 'playing' && !state.spectating
     && (state.simultaneous ? !state.iCommitted : state.current === state.me))
 
-  return { state, forbiddenBet, placeBet, playCard, chooseExcuse, nextRound, nextRoundLoading, init, leave, leaveBeacon, abandon, canPlay, lookSync, dispose }
+  return { state, forbiddenBet, placeBet, playCard, chooseExcuse, nextRound, nextRoundLoading, init, leave, leaveBeacon, abandon, canPlay, lookSync, dispose, spectate }
 }

@@ -48,7 +48,7 @@ function onPlay(id: string) {
 watch(mode, (m) => game.lookSync.setActive(m === '3d'), { immediate: true })
 
 // Vibration quand la main passe au joueur local (rouage → Préférences → Vibrations)
-const myTurn = computed(() =>
+const myTurn = computed(() => !state.spectating &&
   (state.simultaneous && state.phase === 'playing'
     ? !state.iCommitted
     : state.current === state.me) && ['betting', 'playing', 'excuse'].includes(state.phase))
@@ -137,8 +137,9 @@ onUnmounted(() => {
   <div class="game-wrapper" :class="`mode-${mode}`">
     <template v-if="state.players.length">
       <!-- :key → changer la qualité recrée la scène 3D -->
-      <TarotTable3D v-if="mode === '3d'" :key="settings.quality" :quality="settings.quality" :game="state" :can-play="canPlay" :look-sync="game.lookSync" @play="onPlay" />
-      <TarotTable2D v-else :game="state" :can-play="canPlay" @play="onPlay" />
+      <TarotTable3D v-if="mode === '3d'" :key="settings.quality" :quality="settings.quality" :game="state" :can-play="canPlay" :look-sync="game.lookSync" @play="onPlay" @spectate="game.spectate" />
+      <!-- 2D : clic droit = joueur suivant en mode spectateur (comme en 3D) -->
+      <TarotTable2D v-else :game="state" :can-play="canPlay" @play="onPlay" @contextmenu.prevent="(e: MouseEvent) => state.spectating && game.spectate(e.shiftKey ? -1 : 1)" />
       <TarotHud
         :game="state"
         :forbidden-bet="game.forbiddenBet.value"
@@ -148,6 +149,7 @@ onUnmounted(() => {
         @quit="router.push({ name: 'home' })"
         :next-loading="game.nextRoundLoading.value"
         @next="game.nextRound"
+        @spectate="game.spectate"
       >
         <template v-if="lobby.roomId" #game-over="{ title, stopped }">
           <TarotGameSummary :room-id="String(lobby.roomId)" :colors="summaryColors" :my-id="myUserId" :title="title" :stopped="stopped" />

@@ -71,7 +71,7 @@ const rows = computed<Row[]>(() => {
       lives: p.lives,
       out: p.eliminated,
       bot: !!(p.isBot || p.away || p.abandoned),
-      me: seat === g.me,
+      me: seat === (g.self ?? g.me),
       turn: !p.eliminated && ACTIVE.includes(g.phase)
         && (g.simultaneous && g.phase === 'playing' ? false : g.current === seat),
       bet: p.eliminated ? null : p.bet,

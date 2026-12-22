@@ -8,6 +8,7 @@
  *   ?bilan          popup de fin de partie, avec un bilan inventé (rien n'est envoyé au serveur) ;
  *                   « Rejouer » tire une nouvelle partie au hasard. ?vies=5 : vies au départ ;
  *                   ?succes=2 : nombre de succès débloqués (popups), au hasard sinon
+ *   ?spectateur     « Moi » est éliminé et suit les autres (clic droit / flèches de la barre du bas)
  *   (sans ?bilan)   tableau de partie : maintenir Tab ou bouton sous le coin haut gauche, 6 manches inventées
  */
 import { computed, ref } from 'vue'
@@ -33,6 +34,12 @@ const colors = ['#c0392b', '#2980b9', '#27ae60', '#8e44ad', '#d35400']
 const showSummary = route.query.bilan !== undefined
 const startLives = Math.min(20, Math.max(1, Number(route.query.vies ?? 5)))
 const unlocked = route.query.succes !== undefined ? Number(route.query.succes) : undefined
+/* mode spectateur (?spectateur) : siège regardé, « Moi » (siège 0) éliminé */
+const spectator = route.query.spectateur !== undefined
+const viewed = ref(1)
+function spectate(dir: 1 | -1) {
+  viewed.value = ((viewed.value - 1 + dir + (n - 1)) % (n - 1)) + 1
+}
 const fake = () => randomTarotSummary({ names: names.slice(0, n), lives: startLives, unlocked })
 const summary = ref(fake())
 const summaryKey = ref(0)
@@ -51,11 +58,13 @@ const fakeHistory = Array.from({ length: 6 }, (_, k) => names.slice(0, n).map((_
 
 const game = computed<GameState>(() => ({
   players: names.slice(0, n).map((name, i) => ({
-    id: i, name, color: colors[i]!, lives: showSummary ? summary.value.players.find((p) => p.id === String(i + 1))!.final : 3, bet: 1, tricks: i % 2, eliminated: false,
+    id: i, name, color: colors[i]!, lives: showSummary ? summary.value.players.find((p) => p.id === String(i + 1))!.final : spectator && i === 0 ? 0 : 3,
+    bet: spectator && i === 0 ? null : 1, tricks: i % 2, eliminated: spectator && i === 0,
     isHuman: i === 0, away: false,
-    hand: i === 0 ? (blind ? ['X0'] : ['3', '9', '14', '18', 'E']) : Array.from({ length: per - (i < 3 ? 1 : 0) }, (_, k) => blind ? String(4 + i) : `X${i}${k}`),
+    hand: spectator ? (i === 0 ? [] : i === viewed.value ? ['1', '8', '13', '20', '21'].slice(0, per) : Array.from({ length: per }, (_, k) => `X${i}${k}`))
+      : i === 0 ? (blind ? ['X0'] : ['3', '9', '14', '18', 'E']) : Array.from({ length: per - (i < 3 ? 1 : 0) }, (_, k) => blind ? String(4 + i) : `X${i}${k}`),
   })),
-  me: 0, round: showSummary ? summary.value.rounds : 1, cardsPerRound: per, dealer: 1, current: 0,
+  me: spectator ? viewed.value : 0, self: 0, spectating: spectator, round: showSummary ? summary.value.rounds : 1, cardsPerRound: per, dealer: 1, current: spectator ? 2 : 0,
   phase: showSummary ? 'gameOver' : phase, blind,
   trick: blind ? [] : [{ player: 1, card: '12', value: 12 }, { player: 2, card: '7', value: 7 }],
   wonPiles: names.slice(0, n).map((_, i) => (i === 3 ? ['2', '5', '11'] : [])),
@@ -70,10 +79,10 @@ const game = computed<GameState>(() => ({
 <template>
   <div class="fixed inset-0 bg-black">
     <AvatarGallery v-if="route.query.mode === 'persos'" />
-    <TarotTable3D v-else :game="game" :can-play="true" quality="high" />
+    <TarotTable3D v-else :game="game" :can-play="!spectator" quality="high" @spectate="spectate" />
     <TarotHud
-      v-if="showSummary" :game="game" :forbidden-bet="null"
-      @restart="reroll" @quit="router.push('/')"
+      v-if="showSummary || spectator" :game="game" :forbidden-bet="null"
+      @restart="reroll" @quit="router.push('/')" @spectate="spectate"
     >
       <template #game-over="{ title, stopped }">
         <TarotGameSummary :key="summaryKey" room-id="dev" :preview="summary" :colors="summaryColors" my-id="1" :title="title" :stopped="stopped" />

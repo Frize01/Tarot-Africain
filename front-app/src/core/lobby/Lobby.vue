@@ -326,7 +326,8 @@ onUnmounted(async () => {
                   <span class="flex min-w-0 flex-col gap-0.5">
                     <span class="flex items-center gap-1.5 text-sm font-semibold text-parchment-50/85">
                       <VIcon v-if="key === 'lives'" name="heart" class="h-4 w-4" />
-                      <VIcon v-else-if="key === 'simultaneous'" name="card-back" class="h-4 w-4" />{{ rule.label }}
+                      <VIcon v-else-if="key === 'simultaneous'" name="card-back" class="h-4 w-4" />
+                      <VIcon v-else-if="key === 'spectatorHands'" name="eye" class="h-4 w-4" />{{ rule.label }}
                     </span>
                     <span v-if="rule.help" class="text-xs italic text-parchment-50/55">{{ rule.help }}</span>
                   </span>

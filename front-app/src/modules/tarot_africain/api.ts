@@ -9,6 +9,11 @@ export default {
     return apiHandler('post', `/api/rooms/${roomId}/tarot-africain/deal`)
   },
 
+  /** mode spectateur (joueur éliminé, si l'hôte l'autorise) : mains des autres joueurs, par id */
+  getSpectatorHands(roomId: string | number) {
+    return apiHandler('get', `/api/rooms/${roomId}/tarot-africain/spectator-hands`)
+  },
+
   announceTricks(roomId: string, count: number) {
     return apiHandler('post', `/api/rooms/${roomId}/tarot-africain/announce`, { count })
   },
