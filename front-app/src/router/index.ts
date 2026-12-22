@@ -57,8 +57,9 @@ const router = createRouter({
       component: () => import('@/core/lobby/GameDetails.vue'),
       props: true,
       beforeEnter: requireKnownGame,
-      // transition spéciale : seulement en entrant dans un jeu (pas en revenant de son salon, cf. useRouteTransition)
-      meta: { navbar: true, transition: true, transitionType: 'split', transitionColor: 'var(--color-ink-975)' }
+      // fond de fumée (commun avec le lobby). Depuis la galerie : on s'approche du tableau puis la
+      // fiche sort de la fumée, et inversement (cf. pagePassage) ; sinon le fondu entre pages
+      meta: { navbar: true, backdrop: 'smoke' }
     },
     {
       path: '/jeux/:slug/salon/:code',
@@ -66,6 +67,7 @@ const router = createRouter({
       component: () => import('@/core/lobby/Lobby.vue'),
       props: true,
       beforeEnter: requireKnownGame,
+      meta: { backdrop: 'smoke' },
     },
 
     // ---- Routes propres à chaque jeu (table de jeu…) : src/modules/<jeu>/index.ts ----

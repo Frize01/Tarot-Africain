@@ -6,24 +6,30 @@
  *    ressort par la porte du cachot, qui se referme (DungeonSection) — l'inverse de l'entrée.
  * Et dans l'autre sens, de l'accueil vers la galerie (lien Jeux de la navbar) : on fonce dans une
  * fenêtre éclairée du château, puis la galerie recule depuis sa fenêtre à barreaux.
+ * Enfin, de la galerie vers un jeu : on s'approche du tableau, fondu au noir, et la fiche du jeu
+ * sort d'une fumée épaisse (SmokeBackdrop) ; au retour, la fumée s'épaissit et la galerie recule
+ * depuis le tableau de ce jeu.
  */
 import { drawCurtain, liftCurtain } from '@/composables/pageCurtain'
 
-export type Passage = 'window' | 'door'
+export type Passage = 'window' | 'door' | 'painting'
 
 let pending: Passage | null = null
 /** passage dont l'arrivée est en cours (l'accueil ne doit pas être remis en haut, cf. routeur) */
 let arriving: Passage | null = null
 let safety = 0
+/** jeu dont on ressort (retour d'une fiche vers la galerie) */
+let painting: string | null = null
 
 export const reducedMotion = () =>
   document.documentElement.hasAttribute('data-reduced-motion')
   || window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
 /** Fin de la sortie (galerie) : rideau tiré, l'accueil fera l'arrivée. */
-export function leaveBy(passage: Passage) {
+export function leaveBy(passage: Passage, slug: string | null = null) {
   drawCurtain()
   pending = passage
+  painting = slug
   arriving = passage
   // filet de sécurité : si l'accueil ne s'affiche pas (navigation annulée…), on rend la vue
   window.clearTimeout(safety)
@@ -42,6 +48,9 @@ export function takePassage(): Passage | null {
   window.clearTimeout(safety)
   return was
 }
+
+/** Jeu dont on ressort (passage « painting » vers la galerie). */
+export const passagePainting = () => painting
 
 /** Arrivée terminée. */
 export function endPassage() { arriving = null }
@@ -219,6 +228,63 @@ export async function playGalleryArrival(scene: HTMLElement, content: HTMLElemen
     { duration, easing: 'cubic-bezier(0.25, 0.8, 0.25, 1)' },
   )
   liftCurtain(Math.round(duration * 0.45), 0)
+  await anim.finished.catch(() => {})
+  scene.style.transformOrigin = ''
+  endPassage()
+}
+
+/** Zoom vers un tableau : il occupe une bonne part de l'écran, sans le remplir. */
+function paintingZoom(r: DOMRect) {
+  return Math.max(1.2, Math.min(3, (window.innerWidth * 0.7) / r.width, (window.innerHeight * 0.7) / r.height))
+}
+
+/** Galerie → jeu : on s'approche du tableau (`target`) sans y entrer, puis fondu au noir (`black`) ;
+ *  le rideau reste tiré pour la fiche du jeu. */
+export async function playPaintingEnter(scene: HTMLElement, content: HTMLElement, target: HTMLElement, black: HTMLElement, duration = 950) {
+  const box = scene.getBoundingClientRect()
+  const r = target.getBoundingClientRect()
+  const vw = window.innerWidth
+  const vh = window.innerHeight
+  const cx = r.left + r.width / 2
+  const cy = r.top + r.height / 2
+  const zoom = paintingZoom(r)
+  scene.style.transformOrigin = `${cx - box.left}px ${cy - box.top}px`
+  const fill = 'forwards' as const
+  scene.animate(
+    zoomPath(content.getBoundingClientRect(), cx, cy, zoom).map((transform) => ({ transform })),
+    { duration, easing: 'cubic-bezier(0.4, 0, 0.3, 1)', fill },
+  )
+  await black.animate([{ opacity: 0 }, { opacity: 0, offset: 0.45 }, { opacity: 1 }], { duration, easing: 'ease-in', fill }).finished
+  leaveBy('painting')
+}
+
+/** Fiche d'un jeu → galerie : la page s'efface (`content`) dans la fumée qui s'épaissit, puis le
+ *  noir ; le rideau reste tiré, la galerie recule depuis le tableau du jeu (`slug`). */
+export async function playPaintingExit(content: HTMLElement, slug: string, thicken: (ms: number) => Promise<void>, duration = 900) {
+  const fill = 'forwards' as const
+  const black = overlay('var(--color-black)')
+  content.animate([{ opacity: 1 }, { opacity: 0 }], { duration: duration * 0.6, easing: 'ease-in', fill })
+  black.animate([{ opacity: 0 }, { opacity: 0, offset: 0.5 }, { opacity: 1 }], { duration, easing: 'ease-in', fill })
+  await thicken(duration)
+  leaveBy('painting', slug)
+  black.remove()
+}
+
+/** Arrivée dans la galerie par un tableau (retour d'une fiche) : la pièce part rapprochée du
+ *  tableau (`target`) et recule jusqu'à la vue habituelle, pendant que le rideau se lève. */
+export async function playPaintingArrival(scene: HTMLElement, content: HTMLElement, target: HTMLElement, duration = 1300) {
+  const img = content instanceof HTMLImageElement ? content : null
+  await img?.decode().catch(() => {})
+  const box = scene.getBoundingClientRect()
+  const r = target.getBoundingClientRect()
+  const cx = r.left + r.width / 2
+  const cy = r.top + r.height / 2
+  scene.style.transformOrigin = `${cx - box.left}px ${cy - box.top}px`
+  const anim = scene.animate(
+    zoomPath(content.getBoundingClientRect(), cx, cy, paintingZoom(r)).reverse().map((transform) => ({ transform })),
+    { duration, easing: 'cubic-bezier(0.25, 0.8, 0.25, 1)' },
+  )
+  liftCurtain(Math.round(duration * 0.55), 0)
   await anim.finished.catch(() => {})
   scene.style.transformOrigin = ''
   endPassage()

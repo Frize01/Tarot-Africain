@@ -15,7 +15,6 @@ import { useGuestIdentity } from '@/composables/useGuestIdentity'
 import { echo } from '@/api/echo'
 
 import QrcodeVue from 'qrcode.vue'
-import DungeonSection from '@/components/DungeonSection.vue'
 import VButton from '@/components/VButton.vue'
 import VSkeleton from '@/components/VSkeleton.vue'
 import { TitleBadge } from '@/rewards'
@@ -268,7 +267,8 @@ onUnmounted(async () => {
 
 <template>
   <!-- <AppNavbar /> -->
-  <DungeonSection>
+  <!-- fond : la fumée de la fiche du jeu (App.vue) -->
+  <div class="relative z-20 min-h-screen">
     <div class="flex items-center justify-center px-4 mt-12 mb-10 sm:mt-32 sm:mb-16">
       <div class="grid md:grid-cols-2 gap-8 max-w-4xl w-full items-stretch">
 
@@ -456,6 +456,6 @@ onUnmounted(async () => {
 
       </div>
     </div>
-  </DungeonSection>
+  </div>
   <!-- <AppFooter /> -->
 </template>

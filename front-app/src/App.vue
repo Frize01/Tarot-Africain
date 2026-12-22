@@ -5,6 +5,7 @@ import { specialTransition } from '@/transitions/useRouteTransition'
 import AppNavbar from '@/components/AppNavbar.vue'
 import SidePanel from '@/components/SidePanel.vue'
 import CastleBackdrop from '@/components/CastleBackdrop.vue'
+import SmokeBackdrop from '@/components/SmokeBackdrop.vue'
 import { useRoute } from 'vue-router'
 import { watchEffect } from 'vue'
 
@@ -21,6 +22,7 @@ watchEffect(() => document.documentElement.classList.toggle('scroll-always', !!r
        en changeant de page (routes avec meta.navbar / meta.backdrop) -->
   <Transition name="backdrop">
     <CastleBackdrop v-if="route.meta.backdrop === 'castle'" />
+    <SmokeBackdrop v-else-if="route.meta.backdrop === 'smoke'" />
   </Transition>
   <AppNavbar v-if="route.meta.navbar" />
   <!-- Paramètres / Inventaire : zone ouverte depuis la navbar -->

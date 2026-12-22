@@ -4,14 +4,16 @@
  * création d'un salon et accès par code. Mène au lobby (/jeux/:slug/salon/:code).
  */
 import { ref, onMounted } from 'vue'
-import { useRouter } from 'vue-router'
+import { onBeforeRouteLeave, useRouter } from 'vue-router'
 
 import GameLeaderboard from './Leaderboard.vue'
 import RoomsAvailable from './RoomsAvailable.vue'
 import VIcon from '@/components/VIcon.vue'
 import RunningGames from './RunningGames.vue'
 
-import GallerySection from '@/components/gallery/GallerySection.vue'
+import { liftCurtain } from '@/composables/pageCurtain'
+import { endPassage, playPaintingExit, reducedMotion, takePassage } from '@/composables/pagePassage'
+import { openSmoke, resetSmoke, thickenSmoke } from '@/composables/smoke'
 import VSkeleton from '@/components/VSkeleton.vue'
 
 import { useLobbyStore } from './useLobbyStore'
@@ -20,6 +22,26 @@ import { useGuestIdentity } from '@/composables/useGuestIdentity'
 import { useToast } from 'vue-toastification'
 
 const props = defineProps<{ slug: string }>()
+
+// arrivée par un tableau de la galerie : on sort du noir pendant que la fumée (App.vue) s'ouvre
+if (takePassage() === 'painting') {
+  openSmoke()
+  onMounted(() => {
+    liftCurtain(1100, 150)
+    endPassage()
+  })
+} else resetSmoke()
+
+// retour vers la galerie (bouton Retour, navbar, retour du navigateur) : la page s'efface dans la
+// fumée qui s'épaissit, puis la galerie recule depuis le tableau de ce jeu
+const page = ref<HTMLElement | null>(null)
+let leaving = false
+onBeforeRouteLeave(async (to) => {
+  if (to.name !== 'games' || leaving || reducedMotion() || !page.value) return true
+  leaving = true
+  await playPaintingExit(page.value, props.slug, thickenSmoke)
+  return true
+})
 
 const router = useRouter()
 const lobbyStore = useLobbyStore()
@@ -128,9 +150,9 @@ onMounted(() => {
 
 <template>
 
-  <!-- fond : la galerie (/jeux) d'où l'on vient, assombrie -->
-  <GallerySection>
-    <div class="relative z-20 container mx-auto px-6 md:px-12 lg:px-20 xl:px-32 py-32">
+  <!-- fond : une fumée noire épaisse (App.vue, commune avec le lobby) -->
+  <div class="relative min-h-screen">
+    <div ref="page" class="relative z-20 container mx-auto px-6 md:px-12 lg:px-20 xl:px-32 py-32">
       <div class="grid lg:grid-cols-[1fr_320px] gap-12">
         <section>
           <RouterLink :to="{ name: 'games' }" class="v-btn mb-5 border border-gold-300/40 bg-ink-975/60 text-gold-200 backdrop-blur-sm hover:bg-gold-300/10"><VIcon name="chevron-left" /> Retour</RouterLink>
@@ -187,7 +209,7 @@ onMounted(() => {
         @refresh="refreshRooms"
       />
     </div>
-  </GallerySection>
+  </div>
 
   <!-- <AppFooter /> -->
 

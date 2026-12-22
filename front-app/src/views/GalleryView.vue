@@ -24,7 +24,10 @@ import galleryImage from '@/assets/images/gallery/gallery.webp'
 import { placeRect, quadBounds, roomDarkness } from '@/components/scene/scene'
 import VIcon from '@/components/VIcon.vue'
 import { liftCurtain } from '@/composables/pageCurtain'
-import { leaveBy, playGalleryArrival, playStepBack, playWindowExit, takePassage } from '@/composables/pagePassage'
+import {
+  leaveBy, passagePainting, playGalleryArrival, playPaintingArrival, playPaintingEnter, playStepBack,
+  playWindowExit, takePassage,
+} from '@/composables/pagePassage'
 
 import apiMethods from '@/api/appApi'
 import { gamePath } from '@/core/games/registry'
@@ -57,7 +60,18 @@ const stops = [
   ...GALLERY_TORCHES.map((torch, i) => ({ id: `torche-${i + 1}`, x: torch.cx, style: placeRect(torch.strip, GALLERY_SIZE) })),
 ].sort((a, b) => a.x - b.x)
 
-const openGame = (game: GameInfo) => router.push(gamePath(game.slug))
+/** Tableau touché : on s'en approche, fondu au noir, puis la fiche du jeu (sortie de la fumée). */
+const openGame = async (game: GameInfo) => {
+  if (leaving) return
+  const canvas = GALLERY_CANVASES.find((c) => c.slug === game.slug)
+  const scene = sceneRef.value?.root
+  const image = scene?.querySelector<HTMLElement>('.gallery-page__image')
+  const target = canvas ? stopElement(canvas.id) : null
+  if (reducedMotion() || !scene || !image || !target || !exitBlack.value) { router.push(gamePath(game.slug)); return }
+  leaving = true
+  await playPaintingEnter(scene, image, target, exitBlack.value)
+  router.push(gamePath(game.slug))
+}
 
 /** Torches allumées (rallumées à chaque chargement) : un clic les éteint ; la pièce s'assombrit. */
 const torchesLit = ref(GALLERY_TORCHES.map(() => true))
@@ -75,17 +89,23 @@ const moonlight = computed(() => {
  *  (le rideau tiré par la porte, levé une fois la galerie affichée). */
 const fromDoor = typeof history !== 'undefined' && !!history.state?.fromDoor
 // levé après le fondu de la page quittée (0,18 s, App.vue) : rien d'elle ne transparaît
-// arrivée par la fenêtre (lien Jeux depuis l'accueil) : la pièce recule depuis sa fenêtre à barreaux
-const viaWindow = takePassage() === 'window'
+// arrivée par la fenêtre (lien Jeux depuis l'accueil) : la pièce recule depuis sa fenêtre à barreaux ;
+// retour d'une fiche de jeu : elle recule depuis le tableau de ce jeu
+const passage = takePassage()
+const fromCanvas = passage === 'painting'
+  ? GALLERY_CANVASES.find((c) => c.slug && c.slug === passagePainting()) ?? null
+  : null
 onMounted(async () => {
-  if (!viaWindow) { liftCurtain(1000, 300); return }
-  // une fois la page en place (sur mobile : défilée jusqu'au jeu phare)
+  if (passage !== 'window' && !fromCanvas) { liftCurtain(1000, 300); return }
+  // une fois la page en place (sur mobile : défilée jusqu'au jeu phare, ou au tableau quitté)
   await nextTick()
   await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))
   const scene = sceneRef.value?.root
   const image = scene?.querySelector<HTMLElement>('.gallery-page__image')
-  if (!scene || !image || !windowAnchor.value) { liftCurtain(600, 0); return }
-  await playGalleryArrival(scene, image, windowAnchor.value)
+  const target = fromCanvas ? stopElement(fromCanvas.id) : windowAnchor.value
+  if (!scene || !image || !target) { liftCurtain(600, 0); return }
+  if (fromCanvas) await playPaintingArrival(scene, image, target)
+  else await playGalleryArrival(scene, image, target)
 })
 
 // ─── Sortie vers l'accueil : par la porte (Retour) ou par la fenêtre (navbar) ───
@@ -191,7 +211,8 @@ onMounted(async () => {
   const el = scroller.value
   if (!el) return
   measure()
-  if (scrollable.value) goTo(GALLERY_START, false) // on arrive face au jeu phare
+  // on arrive face au jeu phare (ou face au tableau du jeu qu'on vient de quitter)
+  if (scrollable.value) goTo(fromCanvas?.id ?? GALLERY_START, false)
   el.addEventListener('scroll', onScroll, { passive: true })
   resizeObserver = new ResizeObserver(measure)
   resizeObserver.observe(el)
