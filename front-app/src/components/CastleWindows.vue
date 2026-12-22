@@ -3,15 +3,15 @@
  * Lumière des fenêtres du château, qui vacille comme une bougie.
  *
  * Une petite vignette lumineuse par fenêtre (extraite de images/castle/castle.webp), posée dans
- * un cadre qui reproduit le cadrage `object-cover object-bottom` de l'image du château : les
- * halos restent sur les fenêtres à tous les formats d'écran. À placer dans le même calque
- * (même parent positionné) que l'image du château.
+ * un SceneFrame calé sur l'image du château (object-cover object-bottom) : les halos restent sur
+ * les fenêtres à tous les formats d'écran. À placer dans le même calque (même parent positionné)
+ * que l'image du château.
  *
  * Coût : 6 petits éléments dont seule l'opacité est animée (composition GPU, sans repeindre),
  * animation mise en pause quand le château n'est plus à l'écran.
  */
-import { ref } from 'vue'
-import { useInViewport } from '@/composables/useInViewport'
+import SceneFrame from '@/components/scene/SceneFrame.vue'
+import { placeRect, type SceneSize } from '@/components/scene/scene'
 
 import window1 from '@/assets/images/castle/windows/window-1.webp'
 import window2 from '@/assets/images/castle/windows/window-2.webp'
@@ -21,8 +21,7 @@ import window5 from '@/assets/images/castle/windows/window-5.webp'
 import window6 from '@/assets/images/castle/windows/window-6.webp'
 
 /** Taille de images/castle/castle.webp, en pixels : les positions ci-dessous s'y rapportent. */
-const IMG_W = 1870
-const IMG_H = 841
+const SCENE: SceneSize = { w: 1870, h: 841 }
 
 /** Position (px dans l'image du château) et rythme de chaque fenêtre. Durées sans multiple
  *  commun et départs décalés : les fenêtres ne vacillent jamais ensemble. */
@@ -33,57 +32,31 @@ const windows = [
   { src: window4, x: 1279, y: 564, w: 101, duration: 11.3, delay: -5.8 }, // grande fenêtre basse
   { src: window5, x: 1287, y: 270, w: 89, duration: 17.3, delay: -11.2 }, // toit, centre
   { src: window6, x: 1376, y: 288, w: 79, duration: 14.9, delay: -8.6 }, // toit, droite
-].map((win) => ({
-  src: win.src,
-  style: {
-    left: `${(win.x / IMG_W) * 100}%`,
-    top: `${(win.y / IMG_H) * 100}%`,
-    width: `${(win.w / IMG_W) * 100}%`,
-    animationDuration: `${win.duration}s`,
-    animationDelay: `${win.delay}s`,
-  },
-}))
-
-// Pause quand le château sort de l'écran (défilement vers le bas de la page)
-const root = ref<HTMLElement | null>(null)
-const visible = useInViewport(root)
+].map((win) => {
+  // hauteur : celle de la vignette (height: auto)
+  const { left, top, width } = placeRect({ x: win.x, y: win.y, w: win.w, h: 0 }, SCENE)
+  return {
+    src: win.src,
+    style: { left, top, width, animationDuration: `${win.duration}s`, animationDelay: `${win.delay}s` },
+  }
+})
 </script>
 
 <template>
-  <div ref="root" class="castle-windows" :class="{ 'is-paused': !visible }" aria-hidden="true">
-    <div class="castle-windows__frame" :style="{ '--img-ratio': IMG_W / IMG_H }">
-      <img v-for="(win, i) in windows" :key="i" :src="win.src" alt="" class="castle-windows__light" :style="win.style" />
-    </div>
-  </div>
+  <SceneFrame :width="SCENE.w" :height="SCENE.h" align="bottom" aria-hidden="true">
+    <img v-for="(win, i) in windows" :key="i" :src="win.src" alt="" class="castle-windows__light" :style="win.style" />
+  </SceneFrame>
 </template>
 
 <style scoped>
-.castle-windows {
-  position: absolute;
-  inset: 0;
-  overflow: hidden;
-  pointer-events: none;
-  container-type: size;
-}
-
-/* Même cadrage que object-cover + object-bottom : couvre la zone, centré, collé en bas */
-.castle-windows__frame {
-  position: absolute;
-  bottom: 0;
-  left: 50%;
-  width: max(100cqw, 100cqh * var(--img-ratio));
-  aspect-ratio: var(--img-ratio);
-  transform: translateX(-50%);
-}
-
 /* Vacillement de bougie : amplitude faible, étapes irrégulières */
 .castle-windows__light {
   position: absolute;
   height: auto;
   opacity: 0.85;
   animation: candle-flicker 9s ease-in-out infinite;
+  animation-play-state: var(--scene-play, running); /* pause hors écran (SceneFrame) */
 }
-.is-paused .castle-windows__light { animation-play-state: paused; }
 
 @keyframes candle-flicker {
   0%   { opacity: 0.85; }
