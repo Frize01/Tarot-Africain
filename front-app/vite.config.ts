@@ -1,18 +1,25 @@
 import { fileURLToPath, URL } from 'node:url'
+import { readFileSync } from 'node:fs'
 
 import { defineConfig } from 'vite'
 import vue from '@vitejs/plugin-vue'
 import vueDevTools from 'vite-plugin-vue-devtools'
 import { VitePWA } from 'vite-plugin-pwa'
 
+/** Version de l'application (package.json), affichée après une mise à jour (cf. main.ts) */
+const { version } = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf-8')) as { version: string }
+
 export default defineConfig({
+  define: {
+    __APP_VERSION__: JSON.stringify(version),
+  },
   plugins: [
     vue(),
     vueDevTools(),
     VitePWA({
       // 'prompt' (et non 'autoUpdate') : le nouveau SW n'est appliqué que quand on appelle
-      // updateSW(true) — déclenché par un toast que l'utilisateur touche (cf. main.ts). Évite un
-      // rechargement surprise en pleine partie, tout en appliquant la maj sans tuer l'app.
+      // updateSW(true) — automatiquement, mais à un moment sans risque : au changement de page ou
+      // quand l'app passe en arrière-plan, jamais en pleine partie (cf. main.ts).
       registerType: 'prompt',
       includeAssets: ['favicon.ico', 'apple-touch-icon.png'],
       // Mise en cache dès la 1re visite (en parallèle du chargement de la page) : l'essentiel seulement.

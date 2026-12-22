@@ -47,20 +47,44 @@ document.addEventListener('visibilitychange', () => {
 })
 
 /* ───────── Mises à jour de la PWA ─────────
-   Problème visé : une PWA mobile est mise en arrière-plan, pas rechargée ; le service worker ne
-   cherchait une maj qu'au (re)lancement, obligeant à tuer l'app pour l'obtenir.
-   Solution : on vérifie au retour sur l'app (+ filet horaire), et quand une version est prête on
-   affiche un toast persistant. L'utilisateur touche → updateSW(true) applique et recharge. Pas de
-   rechargement surprise en pleine partie. */
+   Une PWA mobile est mise en arrière-plan, pas rechargée : on cherche une nouvelle version au retour
+   sur l'app (+ filet horaire). Quand elle est prête, on l'applique tout seul, mais seulement à un
+   moment sans risque, jamais en plein salon ni en pleine partie :
+   - au prochain changement de page : au lieu de la navigation interne, on charge directement la
+     page demandée avec la nouvelle version (ça ressemble à un chargement de page ordinaire) ;
+   - quand l'app passe en arrière-plan : on la met à jour en coulisses, elle est neuve au retour.
+   Dans un salon ou une partie (route Lobby), on attend d'en sortir. */
+let updateReady = false
+let updating = false
+/** marqueur posé juste avant de recharger : la nouvelle version l'annonce en arrivant */
+const UPDATED_KEY = 'app-updated'
+try {
+  if (sessionStorage.getItem(UPDATED_KEY)) {
+    sessionStorage.removeItem(UPDATED_KEY)
+    // une fois la page affichée (avant, le conteneur des toasts n'écoute pas encore)
+    void router.isReady().then(() => window.setTimeout(() => {
+      useToast().success(`Application mise à jour vers la version ${__APP_VERSION__}`, { timeout: 5000 })
+    }, 600))
+  }
+} catch { /* stockage indisponible (navigation privée…) : pas de message */ }
+const inGame = () => router.currentRoute.value.name === 'Lobby'
+
+/** Active la nouvelle version et recharge, sur `url` (par défaut la page actuelle). */
+function applyUpdate(url?: string) {
+  if (updating) return
+  updating = true
+  try { sessionStorage.setItem(UPDATED_KEY, '1') } catch { /* sans message, tant pis */ }
+  if (url && url !== location.pathname + location.search + location.hash) history.pushState(history.state, '', url)
+  void updateSW(true) // le nouveau service worker prend la main, puis la page se recharge
+  // filet : si le rechargement n'a pas eu lieu (service worker bloqué…), on recharge nous-mêmes
+  window.setTimeout(() => location.reload(), 4000)
+}
+
 const updateSW = registerSW({
   immediate: true,
   onNeedRefresh() {
-    useToast().info('Nouvelle version disponible — touche pour mettre à jour.', {
-      timeout: false,
-      closeOnClick: false,
-      draggable: false,
-      onClick: () => updateSW(true),
-    })
+    updateReady = true
+    if (document.visibilityState === 'hidden' && !inGame()) applyUpdate()
   },
   onRegisteredSW(_swUrl, registration) {
     if (!registration) return
@@ -71,4 +95,16 @@ const updateSW = registerSW({
     window.addEventListener('focus', check)
     setInterval(check, 60 * 60 * 1000) // filet horaire si l'app reste ouverte longtemps
   },
+})
+
+// changement de page : on arrive sur la page demandée avec la nouvelle version (un salon se charge
+// très bien par son adresse). Pas d'un salon à l'autre : une partie peut s'y enchaîner.
+router.beforeEach((to, from) => {
+  if (!updateReady || updating || !from.name || (from.name === 'Lobby' && to.name === 'Lobby')) return true
+  applyUpdate(to.fullPath)
+  return false
+})
+// app mise en arrière-plan : mise à jour en coulisses
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'hidden' && updateReady && !inGame()) applyUpdate()
 })

@@ -1,5 +1,8 @@
 /// <reference types="vite/client" />
 /// <reference types="vite-plugin-pwa/client" />
+
+/** Version de l'application (package.json), injectée par vite.config.ts */
+declare const __APP_VERSION__: string
 declare module '*.vue' {
   import type { DefineComponent } from 'vue'
   const component: DefineComponent<{}, {}, any>

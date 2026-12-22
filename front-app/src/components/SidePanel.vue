@@ -15,6 +15,9 @@ import PlayerPreferences from '@/core/settings/PlayerPreferences.vue'
 import InventoryPanel from '@/components/InventoryPanel.vue'
 import VIcon from '@/components/VIcon.vue'
 
+/** version de l'application (package.json), affichée en pied des paramètres */
+const appVersion = __APP_VERSION__
+
 const { current, open, close } = useSidePanel()
 const { isLoggedIn, isGuest } = useAuth()
 const route = useRoute()
@@ -68,9 +71,15 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
         </button>
       </div>
 
-      <div v-if="current === 'settings'" class="min-h-0 flex-1 overflow-y-auto px-4 py-5 sm:px-5">
-        <PlayerPreferences />
-      </div>
+      <template v-if="current === 'settings'">
+        <div class="min-h-0 flex-1 overflow-y-auto px-4 py-5 sm:px-5">
+          <PlayerPreferences />
+        </div>
+        <!-- version de l'application, en pied de panneau (hors défilement) -->
+        <p class="shrink-0 border-t border-gold-300/15 px-5 py-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))] text-center text-[11px] tracking-[0.15em] text-parchment-50/40">
+          Cartes sur Table · version {{ appVersion }}
+        </p>
+      </template>
       <InventoryPanel v-else />
     </aside>
   </Transition>
