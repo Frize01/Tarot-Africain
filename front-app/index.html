@@ -5,7 +5,9 @@
     <link rel="icon" href="/favicon.ico" sizes="48x48">
     <link rel="apple-touch-icon" href="/apple-touch-icon.png">
     <meta name="theme-color" content="#120201">
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <!-- « black » (opaque) et pas « black-translucent » : en app installée, iOS 18 retirait la hauteur de
+         la barre d'état à la page tout en la dessinant dessous → tout ce qui est calé en bas remontait -->
+    <meta name="apple-mobile-web-app-status-bar-style" content="black">
     <meta name="apple-mobile-web-app-capable" content="yes">
 
     <!-- Le manifeste (/manifest.webmanifest) est injecté au build par vite-plugin-pwa -->
