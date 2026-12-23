@@ -197,7 +197,7 @@ function init() {
 
   const { group: roomGroup } = room.build(quality === 'low' ? 'low' : 'standard')
   roomGroup.rotation.y = roomTurn()
-  scene.add(roomGroup, buildTable())
+  scene.add(roomGroup, buildTable(room.felt))
 
   props.game.players.forEach((p, i) => {
     const a = seatAngle(i)

@@ -60,15 +60,31 @@ function drawWood(ctx: CanvasRenderingContext2D, w: number, h: number, dark: RGB
 /* ------------------------------------------------------------------ */
 /*  Tapis de jeu : feutre vert, fibres fines                           */
 /* ------------------------------------------------------------------ */
-function drawFelt(ctx: CanvasRenderingContext2D, w: number, h: number) {
+function drawFelt(ctx: CanvasRenderingContext2D, w: number, h: number, dark: RGB = [34, 78, 52], light: RGB = [58, 112, 78]) {
   const n = valueNoise(11, 64)
   const rnd = seeded(5)
   pixels(ctx, w, h, (x, y) => {
     const cloud = fbm(n, x / w * 64, y / h * 64, 3)
     const speck = rnd()
     const t = cloud * .6 + speck * .4
-    return mix([34, 78, 52], [58, 112, 78], t)
+    return mix(dark, light, t)
   })
+}
+
+/** Couleur du tapis de jeu propre à une pièce (sinon feutre vert) : teintes sombre/claire des fibres + teinte du matériau. */
+export type FeltColors = { dark: RGB; light: RGB; tint: string }
+
+const felts = new Map<string, Texture>()
+/** Feutre d'une autre couleur (créé une fois par couleur et par qualité). */
+export function feltTexture(colors: FeltColors, quality: Quality = 'standard') {
+  const key = `${colors.dark}|${colors.light}|${quality}`
+  let t = felts.get(key)
+  if (!t) {
+    const s = quality === 'low' ? 256 : 512
+    t = canvasTexture(s, s, (c, w, h) => drawFelt(c, w, h, colors.dark, colors.light), true)
+    felts.set(key, t)
+  }
+  return t
 }
 
 /* ------------------------------------------------------------------ */
@@ -82,7 +98,7 @@ export function sceneTextures(quality: Quality = 'standard') {
   const t = {
     wood: canvasTexture(s, s, (c, w, h) => drawWood(c, w, h, [96, 54, 30], [172, 112, 66], 2), true),
     darkWood: canvasTexture(s, s, (c, w, h) => drawWood(c, w, h, [52, 28, 16], [112, 66, 38], 4), true),
-    felt: canvasTexture(s, s, drawFelt, true),
+    felt: canvasTexture(s, s, (c, w, h) => drawFelt(c, w, h), true),
   }
   shared = t
   sharedQuality = quality

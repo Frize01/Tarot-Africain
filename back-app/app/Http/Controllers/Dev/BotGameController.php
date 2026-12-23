@@ -22,6 +22,8 @@ class BotGameController extends Controller
             'bots' => 'sometimes|integer|min:1|max:4',
             // siège du joueur (0 = premier) : tester la pièce vue depuis une autre place
             'place' => 'sometimes|integer|min:0|max:4',
+            // pièce 3D (cf. config('game.rooms'))
+            'room'  => 'sometimes|string|in:' . implode(',', array_keys(config('game.rooms', []))),
         ]);
         $game = Game::where('slug', $data['game'] ?? 'tarot_africain')->firstOrFail();
         $user = $request->user();
@@ -32,6 +34,7 @@ class BotGameController extends Controller
             'status'    => 'starting',
             'game_id'   => $game->id,
             'is_public' => false,
+            'settings'  => isset($data['room']) ? ['room' => $data['room']] : null,
         ]);
         $room->players()->attach($user->id, ['position' => 0, 'is_ready' => true, 'is_host' => true]);
 

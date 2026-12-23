@@ -9,6 +9,8 @@
  *                   « Rejouer » tire une nouvelle partie au hasard. ?vies=5 : vies au départ ;
  *                   ?succes=2 : nombre de succès débloqués (popups), au hasard sinon
  *   ?spectateur     « Moi » est éliminé et suit les autres (clic droit / flèches de la barre du bas)
+ *   ?piece=belvedere  pièce 3D (cf. core/three/building), salon par défaut
+ *   ?place=2        mon siège (0 à seats − 1) : voir la pièce depuis une autre place
  *   (sans ?bilan)   tableau de partie : maintenir Tab ou bouton sous le coin haut gauche, 6 manches inventées
  */
 import { computed, ref } from 'vue'
@@ -38,6 +40,8 @@ const startLives = Math.min(20, Math.max(1, Number(route.query.vies ?? 5)))
 const unlocked = route.query.succes !== undefined ? Number(route.query.succes) : undefined
 /* mode spectateur (?spectateur) : siège regardé, « Moi » (siège 0) éliminé */
 const spectator = route.query.spectateur !== undefined
+/** mon siège (?place=2) : la pièce tourne autour de la table selon la place */
+const place = Math.min(n - 1, Math.max(0, Number(route.query.place ?? 0) || 0))
 const viewed = ref(1)
 function spectate(dir: 1 | -1) {
   viewed.value = ((viewed.value - 1 + dir + (n - 1)) % (n - 1)) + 1
@@ -62,11 +66,11 @@ const game = computed<GameState>(() => ({
   players: names.slice(0, n).map((name, i) => ({
     id: i, name, color: colors[i]!, lives: showSummary ? summary.value.players.find((p) => p.id === String(i + 1))!.final : spectator && i === 0 ? 0 : 3,
     bet: spectator && i === 0 ? null : 1, tricks: i % 2, eliminated: spectator && i === 0,
-    isHuman: i === 0, away: false,
+    isHuman: i === (spectator ? 0 : place), away: false,
     hand: spectator ? (i === 0 ? [] : i === viewed.value ? ['1', '8', '13', '20', '21'].slice(0, per) : Array.from({ length: per }, (_, k) => `X${i}${k}`))
-      : i === 0 ? (blind ? ['X0'] : ['3', '9', '14', '18', 'E', '6', '21'].slice(0, mine)) : Array.from({ length: per - (i < 3 ? 1 : 0) }, (_, k) => blind ? String(4 + i) : `X${i}${k}`),
+      : i === place ? (blind ? ['X0'] : ['3', '9', '14', '18', 'E', '6', '21'].slice(0, mine)) : Array.from({ length: per - (i < 3 ? 1 : 0) }, (_, k) => blind ? String(4 + i) : `X${i}${k}`),
   })),
-  me: spectator ? viewed.value : 0, self: 0, spectating: spectator, round: showSummary ? summary.value.rounds : 1, cardsPerRound: per, dealer: 1, current: spectator ? 2 : 0,
+  me: spectator ? viewed.value : place, self: spectator ? 0 : place, spectating: spectator, round: showSummary ? summary.value.rounds : 1, cardsPerRound: per, dealer: 1, current: spectator ? 2 : place,
   phase: showSummary ? 'gameOver' : phase, blind,
   trick: blind ? [] : [{ player: 1, card: '12', value: 12 }, { player: 2, card: '7', value: 7 }],
   wonPiles: names.slice(0, n).map((_, i) => (i === 3 ? ['2', '5', '11'] : [])),
@@ -81,7 +85,7 @@ const game = computed<GameState>(() => ({
 <template>
   <div class="fixed inset-0 bg-black">
     <AvatarGallery v-if="route.query.mode === 'persos'" />
-    <TarotTable3D v-else :game="game" :can-play="!spectator" quality="high" @spectate="spectate" />
+    <TarotTable3D v-else :game="game" :can-play="!spectator" quality="high" :room="String(route.query.piece ?? '')" @spectate="spectate" />
     <TarotHud
       v-if="showSummary || spectator" :game="game" :forbidden-bet="null"
       @restart="reroll" @quit="router.push('/')" @spectate="spectate"

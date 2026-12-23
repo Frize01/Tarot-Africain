@@ -29,6 +29,7 @@ return [
     // de son fichier de config.
     'rooms' => [
         'salon' => 'Le salon',
+        'belvedere' => 'Le belvédère',
     ],
     'room_default' => 'salon',
 ];

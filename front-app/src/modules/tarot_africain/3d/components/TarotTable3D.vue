@@ -210,7 +210,7 @@ function init() {
 
   const { group: roomGroup } = room.build(quality === 'low' ? 'low' : 'standard')
   roomTurning.push(roomGroup)
-  scene.add(roomGroup, buildTable())
+  scene.add(roomGroup, buildTable(room.felt))
 
   props.game.players.forEach((p, i) => {
     // look choisi par le joueur dans le miroir, sinon un personnage attribué selon le siège

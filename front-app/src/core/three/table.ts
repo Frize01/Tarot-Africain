@@ -5,7 +5,7 @@
 import { CircleGeometry, Group, Mesh, MeshStandardMaterial, PlaneGeometry, type BufferGeometry } from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
-import { canvasTexture, lettering, sceneTextures } from './textures'
+import { canvasTexture, feltTexture, lettering, sceneTextures, type FeltColors } from './textures'
 import { ellipseSweep, lathe, paint, taperedCapsule, type Profile } from './shapes'
 
 /** Hauteur du sol (le tapis de la table est à 0). */
@@ -23,23 +23,24 @@ function shadowed<T extends Mesh>(m: T, cast = true, receive = true): T {
   return m
 }
 
-export function buildTable() {
-  const { wood, darkWood, felt } = sceneTextures()
+/** Table de jeu ; `felt` : couleur du tapis propre à la pièce (sinon feutre vert). */
+export function buildTable(felt?: FeltColors) {
+  const { wood, darkWood } = sceneTextures()
   const g = new Group()
   g.name = 'Table'
 
   // tapis : disque elliptique (cercle mis à l'échelle), texture répétée
-  const feltTex = felt.clone()
+  const feltTex = (felt ? feltTexture(felt) : sceneTextures().felt).clone()
   feltTex.repeat.set(3, 3)
   feltTex.needsUpdate = true
-  const top = shadowed(new Mesh(new CircleGeometry(1, 96), new MeshStandardMaterial({ map: feltTex, color: '#9fbfa9', roughness: .97, bumpMap: feltTex, bumpScale: .4 })), false)
+  const top = shadowed(new Mesh(new CircleGeometry(1, 96), new MeshStandardMaterial({ map: feltTex, color: felt?.tint ?? '#9fbfa9', roughness: .97, bumpMap: feltTex, bumpScale: .4 })), false)
   top.rotation.x = -Math.PI / 2
   top.scale.set(FELT.rx, FELT.rz, 1)
   g.add(top)
 
   // léger creux sombre au bord du tapis (là où il rejoint le bois)
   const lip = ellipseSweep(FELT.rx, FELT.rz, [[0, .012], [-.005, .003], [-.04, .0005]], 128)
-  g.add(shadowed(new Mesh(lip, new MeshStandardMaterial({ color: '#1d3326', roughness: 1 })), false))
+  g.add(shadowed(new Mesh(lip, new MeshStandardMaterial({ color: felt ? `rgb(${felt.dark.map((c) => Math.round(c * .55)).join(',')})` : '#1d3326', roughness: 1 })), false))
 
   // rebord : profil tracé dans le sens antihoraire (dessous → extérieur → dessus) pour des normales vers l'extérieur
   const rim: Profile = [
@@ -123,8 +124,9 @@ function chairGeometry() {
   for (const [x, z] of [[-.22, -.2], [.22, -.2], [-.22, .2], [.22, .2]] as const) {
     add(taperedCapsule(.022, .03, SEAT_H - .08, 10, 3), FRAME, x, 0, z)
   }
-  // montants et dossier incliné vers l'arrière (+Z = derrière le joueur)
-  const tilt = -.12
+  // montants et dossier inclinés vers l'arrière (+Z = derrière le joueur) : rotateX positif
+  // envoie le haut vers +Z, comme les montants, pour que dossier et traverse restent fixés dessus
+  const tilt = .12
   for (const x of [-.22, .22]) {
     const post = taperedCapsule(.025, .022, .5, 10, 3)
     post.rotateX(tilt)
@@ -143,7 +145,7 @@ function chairGeometry() {
   for (const [x, y] of [[-.1, .22], [.1, .22], [0, .32], [-.1, .4], [.1, .4]] as const) {
     const b = new RoundedBoxGeometry(.018, .018, .01, 1, .005)
     b.rotateX(tilt)
-    b.translate(x, SEAT_H + y, .25 - .035 + (y - .3) * Math.sin(-tilt) * .2)
+    b.translate(x, SEAT_H + y, .25 - .033 + (y - .3) * Math.sin(tilt))
     parts.push(paint(flat(b), '#2a0d0a'))
   }
   for (const p of parts) p.deleteAttribute('uv')

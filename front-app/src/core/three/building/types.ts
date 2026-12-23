@@ -7,7 +7,7 @@
  * côté +Z. La scène fait tourner la pièce et ses lumières selon la place vue, la table restant fixe.
  */
 import type { Fog, Group } from 'three'
-import type { Quality } from '../textures'
+import type { FeltColors, Quality } from '../textures'
 
 type Vec3 = [number, number, number]
 
@@ -27,6 +27,8 @@ export interface RoomDesign {
   /** brouillard de la scène ; sa couleur sert aussi de fond */
   readonly fog: () => Fog
   readonly lights: RoomLights
+  /** couleur du tapis de la table (absente : feutre vert) */
+  readonly felt?: FeltColors
   /** construit le décor (sans la table) : un groupe que la scène fait tourner */
   readonly build: (quality: Quality) => { group: Group }
 }
