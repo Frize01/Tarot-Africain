@@ -64,6 +64,17 @@ export default {
     return apiHandler('post', `/api/rooms/${roomId}/start`)
   },
 
+  // ---- revanche (« Rejouer ») ----
+  /** où en est la revanche d'une partie terminée : { rematch: { code, joined, total } | null } */
+  getRematch(roomId: string) {
+    return apiHandler('get', `/api/rooms/${roomId}/rematch`)
+  },
+
+  /** crée la revanche (premier clic) ou la rejoint : { code, rematch } */
+  rematch(roomId: string) {
+    return apiHandler('post', `/api/rooms/${roomId}/rematch`)
+  },
+
   // ---- partie en cours ----
   /**
    * Réconciliation : où ce joueur doit-il être pour cette room ?

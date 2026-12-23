@@ -65,6 +65,9 @@ Route::middleware('auth:sanctum')->group(function () {
     // Pause / reprise par l'hôte, et parties en cours du joueur (fiche du jeu)
     Route::post('/rooms/{room}/pause', [RoomController::class, 'pause'])->middleware('throttle:game-actions');
     Route::post('/rooms/{room}/resume', [RoomController::class, 'resume'])->middleware('throttle:game-actions');
+    // revanche (« Rejouer ») : où elle en est, et la créer / la rejoindre
+    Route::get('/rooms/{room}/rematch', [RoomController::class, 'rematchStatus']);
+    Route::post('/rooms/{room}/rematch', [RoomController::class, 'rematch'])->middleware('throttle:game-actions');
     Route::get('/me/games/{game:slug}/running', [RoomController::class, 'myRunningGames']);
     // Bilan de fin de partie (tous les jeux)
     // DEV UNIQUEMENT : partie « moi + bots » pour tester la table (cf. Dev\BotGameController)

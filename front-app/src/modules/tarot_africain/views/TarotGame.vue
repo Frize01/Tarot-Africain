@@ -22,6 +22,7 @@ import PauseOverlay from '@/core/table/PauseOverlay.vue'
 import { useToast } from 'vue-toastification'
 import type { TableFact, TablePlayer } from '@/core/table/types'
 import { useTableVote } from '@/core/table/useTableVote'
+import { useRematch } from '@/core/table/useRematch'
 import { useLobbyStore } from '@/core/lobby/useLobbyStore'
 import { useGameStore } from '../stores/useGameStore'
 import { usePlayerSettings, vibrate } from '@/core/settings/usePlayerSettings'
@@ -82,6 +83,8 @@ const summaryColors = computed(() =>
 
 /* ---------- Votes (arrêter la partie, passer un absent en IA) et abandon ---------- */
 const votes = useTableVote({ roomId: () => String(lobby.roomId ?? ''), initial: () => store.vote })
+// « Rejouer » : revanche commune (premier clic = nouveau salon, les suivants le rejoignent)
+const rematch = useRematch({ roomId: () => String(lobby.roomId ?? ''), slug: () => 'tarot_africain', over: () => state.phase === 'gameOver' })
 const myUserId = computed(() => String(lobby.myId ?? ''))
 // arrêt adopté pendant la manche : elle devient la dernière
 watch(() => votes.vote.value?.status, (status) => {
@@ -145,7 +148,8 @@ onUnmounted(() => {
         :forbidden-bet="game.forbiddenBet.value"
         @bet="(n: number) => game.placeBet(state.me, n)"
         @excuse="game.chooseExcuse"
-        @restart="() => {}"
+        :rematch="rematch.rematch.value" :rematch-busy="rematch.busy.value"
+        @restart="rematch.join"
         @quit="router.push({ name: 'home' })"
         :next-loading="game.nextRoundLoading.value"
         @next="game.nextRound"

@@ -12,6 +12,7 @@ use App\Game\Events\RoomSettingsUpdated;
 use App\Game\Events\LobbyBotsChanged;
 use App\Game\Events\PlayerKicked;
 use App\Game\Events\HostChanged;
+use App\Game\Events\RematchUpdated;
 use App\Game\Support\{Bots, GameSummaries, Presence, RoomPlayers, Votes};
 use App\Models\User;
 use App\Models\GameLog;
@@ -273,6 +274,7 @@ class RoomController extends Controller
         $this->bots->seat($room);
 
         broadcast(new GameStarted($room->id));
+        $this->closeRematchOf($room);
 
         return response()->json(['message' => 'Le jeu commence !']);
     }
@@ -293,8 +295,105 @@ class RoomController extends Controller
 
         $room->players()->detach();
         $room->delete();
+        $this->closeRematchOf($room);
 
         return response()->json(['message' => 'Le salon a été fermé avec succès.']);
+    }
+
+    /* -----------------------------------------------------------------------
+     | Revanche (tous les jeux) : « Rejouer » à la fin d'une partie
+     | Le salon terminé reste intact (bilan, résultats) ; la revanche est un nouveau salon, même jeu,
+     | mêmes réglages et mêmes IA. Le premier qui clique le crée et en est l'hôte ; les suivants le
+     | rejoignent. Les autres joueurs voient le bouton « Rejouer (x/y) » se mettre à jour en direct.
+     * --------------------------------------------------------------------- */
+
+    /** Revanche ouverte de la partie terminée $room (code, joueurs de la partie déjà dedans), ou null. */
+    private function rematchInfo(Room $room): ?array
+    {
+        $rematch = $room->rematch_room_id ? Room::find($room->rematch_room_id) : null;
+        if (!$rematch || $rematch->status !== RoomStatus::Waiting) {
+            return null;
+        }
+        $humans = $room->players()->where('is_bot', false)->pluck('users.id');
+
+        return [
+            'code'   => $rematch->code,
+            'joined' => $rematch->players()->whereIn('user_id', $humans)->count(),
+            'total'  => $humans->count(),
+        ];
+    }
+
+    /** La revanche $rematch n'est plus ouverte (lancée, fermée) : le bouton des parties d'origine se remet à zéro. */
+    private function closeRematchOf(Room $rematch): void
+    {
+        Room::where('rematch_room_id', $rematch->id)->pluck('id')
+            ->each(fn (string $id) => broadcast(new RematchUpdated($id, null)));
+    }
+
+    public function rematchStatus(Request $request, Room $room)
+    {
+        abort_unless($room->players()->where('user_id', $request->user()->id)->exists(), 403, "Vous ne faites pas partie de cette partie.");
+
+        return response()->json(['rematch' => $this->rematchInfo($room)]);
+    }
+
+    /** « Rejouer » : crée la revanche (le premier) ou la rejoint ; renvoie son code, où le joueur part. */
+    public function rematch(Request $request, Room $room)
+    {
+        $user = $request->user();
+        abort_unless($room->players()->where('user_id', $user->id)->exists(), 403, "Vous ne faites pas partie de cette partie.");
+        abort_unless($room->status === RoomStatus::Finished, 409, "La partie n'est pas terminée.");
+
+        $botsChanged = null;
+        $code = DB::transaction(function () use ($room, $user, &$botsChanged) {
+            // deux clics en même temps : une seule revanche
+            $locked  = Room::whereKey($room->id)->lockForUpdate()->firstOrFail();
+            $rematch = $locked->rematch_room_id ? Room::find($locked->rematch_room_id) : null;
+
+            if (!$rematch || $rematch->status !== RoomStatus::Waiting) {
+                $this->leaveOtherLobbies($user->id);
+                $rematch = Room::create([
+                    'code'      => strtoupper(Str::random(6)),
+                    'status'    => 'waiting',
+                    'game_id'   => $locked->game_id,
+                    'is_public' => $locked->is_public,
+                    'settings'  => $locked->settings,
+                ]);
+                $rematch->players()->attach($user->id, ['position' => 0, 'is_ready' => true, 'is_host' => true]);
+                // les mêmes IA, dans le même ordre
+                $locked->players()->where('is_bot', true)->orderBy('room_player.position')->pluck('users.id')
+                    ->each(fn (int $id, int $i) => $rematch->players()->attach($id, ['position' => $i + 1, 'is_ready' => true, 'is_host' => false]));
+                $locked->update(['rematch_room_id' => $rematch->id]);
+
+                return $rematch->code;
+            }
+
+            if ($rematch->players()->where('user_id', $user->id)->exists()) {
+                return $rematch->code;
+            }
+
+            // salon plein : un joueur de la partie passe avant une IA
+            $rematch->loadMissing('game');
+            if ($rematch->players()->count() >= $rematch->game->max_players) {
+                $bot = $rematch->players()->where('is_bot', true)->orderByDesc('room_player.position')->first();
+                abort_unless($bot, 409, 'La revanche est complète.');
+                $this->bots->removeFrom($rematch, $bot);
+                $botsChanged = $rematch;
+            }
+
+            $this->leaveOtherLobbies($user->id);
+            $rematch->players()->attach($user->id, ['position' => $rematch->players()->count(), 'is_ready' => false, 'is_host' => false]);
+
+            return $rematch->code;
+        });
+
+        if ($botsChanged) {
+            broadcast(new LobbyBotsChanged($botsChanged->id, $this->bots->in($botsChanged)));
+        }
+        $info = $this->rematchInfo($room->refresh());
+        broadcast(new RematchUpdated($room->id, $info));
+
+        return response()->json(['code' => $code, 'rematch' => $info]);
     }
 
     /* -----------------------------------------------------------------------

@@ -3,7 +3,12 @@ import { computed, ref, watch, onMounted, onUnmounted } from 'vue'
 import type { GameState } from '../game/types'
 import VIcon from '@/components/VIcon.vue'
 
-const props = defineProps<{ game: GameState; forbiddenBet: number | null; nextLoading?: boolean }>()
+const props = defineProps<{
+  game: GameState; forbiddenBet: number | null; nextLoading?: boolean
+  /** revanche en ligne déjà lancée par un joueur : « Rejouer (x/y) », mis en avant */
+  rematch?: { joined: number, total: number } | null
+  rematchBusy?: boolean
+}>()
 const emit = defineEmits<{ bet: [n: number]; excuse: [v: 0 | 22]; restart: []; next: []; quit: []; spectate: [dir: 1 | -1] }>()
 
 /** État d'un cœur de l'écran de fin de manche : plein, perdu à cette manche (se brise), ou déjà perdu. */
@@ -188,7 +193,10 @@ const totalBets = computed(() => props.game.players.reduce((s, p) => s + (p.bet 
           <p v-if="game.stopped" class="go-sub">Partie arrêtée par un vote des joueurs</p>
         </slot>
         <div class="go-actions">
-          <button class="chip wide" @click="emit('restart')">Rejouer</button>
+          <button
+            class="chip wide" :class="{ 'go-rematch': rematch }" :disabled="rematchBusy" :aria-busy="rematchBusy"
+            @click="emit('restart')"
+          >Rejouer<template v-if="rematch"> ({{ rematch.joined }}/{{ rematch.total }})</template></button>
           <button class="chip wide go-quit" @click="emit('quit')">Quitter</button>
         </div>
       </div>
@@ -319,6 +327,14 @@ const totalBets = computed(() => props.game.players.reduce((s, p) => s + (p.bet 
 /* écran large : le bilan passe sur deux colonnes (TarotGameSummary) */
 @media (min-width: 1000px) { .game-over.has-summary { width: min(92vw, 1100px); } }
 .game-over .go-actions { position: sticky; bottom: -14px; padding: 10px 0 14px; margin-bottom: -14px; background: linear-gradient(180deg, color-mix(in srgb, var(--color-ink-900) 0%, transparent), var(--color-ink-900) 30%); }
+/* un joueur a déjà relancé : le bouton invite à le suivre */
+.go-rematch { animation: go-rematch 1.8s ease-in-out infinite; }
+@keyframes go-rematch {
+  0%, 100% { box-shadow: 0 3px 0 var(--color-ink-500), 0 0 0 0 color-mix(in srgb, var(--color-gold-300) 0%, transparent); }
+  50% { box-shadow: 0 3px 0 var(--color-ink-500), 0 0 14px 3px color-mix(in srgb, var(--color-gold-300) 55%, transparent); }
+}
+:global([data-reduced-motion]) .go-rematch { animation: none; box-shadow: 0 3px 0 var(--color-ink-500), 0 0 10px 2px color-mix(in srgb, var(--color-gold-300) 50%, transparent); }
+.chip:disabled { opacity: .7; cursor: progress; }
 .go-quit { background: color-mix(in srgb, var(--color-black) 30%, transparent); color: var(--color-parchment-100); box-shadow: 0 3px 0 color-mix(in srgb, var(--color-black) 45%, transparent); border: 1px solid color-mix(in srgb, var(--color-gold-500) 60%, transparent); }
 table { border-collapse: collapse; width: 100%; font-size: 13px; }
 th { font-size: 10px; letter-spacing: 1px; color: var(--color-gold-300); font-weight: 600; padding: 2px 8px; }

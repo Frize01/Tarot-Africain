@@ -16,7 +16,7 @@ class Room extends Model
 {
     use HasUuids, SoftDeletes;
 
-    protected $fillable = ['code', 'status', 'game_id', 'is_public', 'paused_at', 'settings'];
+    protected $fillable = ['code', 'status', 'game_id', 'is_public', 'paused_at', 'settings', 'rematch_room_id'];
 
     public $incrementing = false;
     protected $keyType = 'string';

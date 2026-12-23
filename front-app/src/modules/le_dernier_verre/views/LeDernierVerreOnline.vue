@@ -20,6 +20,7 @@ import PauseOverlay from '@/core/table/PauseOverlay.vue'
 import { useToast } from 'vue-toastification'
 import type { TableFact, TablePlayer } from '@/core/table/types'
 import { useTableVote } from '@/core/table/useTableVote'
+import { useRematch } from '@/core/table/useRematch'
 import { useLobbyStore } from '@/core/lobby/useLobbyStore'
 import { useLdvStore } from '../stores/useLdvStore'
 import { useLdvStoreGame } from '../3d/game/useLdvStoreGame'
@@ -123,6 +124,8 @@ const summaryColors = computed(() =>
 
 /* ---------- Votes + abandon + quitter ---------- */
 const votes = useTableVote({ roomId: () => String(lobby.roomId ?? ''), initial: () => store.vote })
+// « Rejouer » : revanche commune (premier clic = nouveau salon, les suivants le rejoignent)
+const rematch = useRematch({ roomId: () => String(lobby.roomId ?? ''), slug: () => 'le_dernier_verre', over: () => state.phase === 'gameOver' })
 const myUserId = computed(() => String(lobby.myId ?? ''))
 watch(() => votes.vote.value?.status, (status) => {
   if (status === 'passed' && votes.vote.value?.type === 'stop') store.lastRound = true
@@ -176,7 +179,8 @@ onUnmounted(() => {
 
       <TarotHud
         :game="state" :forbidden-bet="null"
-        @restart="() => {}" @quit="router.push({ name: 'home' })"
+        :rematch="rematch.rematch.value" :rematch-busy="rematch.busy.value"
+        @restart="rematch.join" @quit="router.push({ name: 'home' })"
         @bet="() => {}" @excuse="() => {}" @next="() => {}"
       >
         <template #me-stats>
