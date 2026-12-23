@@ -17,6 +17,7 @@ import { useLogout } from '@/composables/useLogout'
 import PlayerPreferences from '@/core/settings/PlayerPreferences.vue'
 import InventoryPanel from '@/components/InventoryPanel.vue'
 import VIcon from '@/components/VIcon.vue'
+import { tapForViewportDebug } from '@/composables/useViewportDebug'
 
 /** version de l'application (package.json), affichée en pied des paramètres */
 const appVersion = __APP_VERSION__
@@ -89,7 +90,9 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
           </div>
         </div>
         <!-- version de l'application, en pied de panneau (hors défilement) -->
-        <p class="shrink-0 border-t border-gold-300/15 px-5 py-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))] text-center text-[11px] tracking-[0.15em] text-parchment-50/40">
+        <p class="shrink-0 border-t border-gold-300/15 px-5 py-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))] text-center text-[11px] tracking-[0.15em] text-parchment-50/40"
+           @click="tapForViewportDebug">
+          <!-- 5 touches : diagnostic de l'écran (cf. ViewportDebug.vue) -->
           Cartes sur Table · version {{ appVersion }}
         </p>
       </template>

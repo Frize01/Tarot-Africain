@@ -6,7 +6,11 @@ import SidePanel from '@/components/SidePanel.vue'
 import SkyBackdrop from '@/components/SkyBackdrop.vue'
 import SmokeBackdrop from '@/components/SmokeBackdrop.vue'
 import { useRoute } from 'vue-router'
-import { watchEffect } from 'vue'
+import { defineAsyncComponent, watchEffect } from 'vue'
+import { viewportDebug } from '@/composables/useViewportDebug'
+
+// diagnostic de l'écran, chargé seulement s'il est ouvert
+const ViewportDebug = defineAsyncComponent(() => import('@/components/ViewportDebug.vue'))
 
 const route = useRoute()
 // pages du site : barre de défilement toujours affichée (cf. main.css)
@@ -38,6 +42,7 @@ watchEffect(() => document.documentElement.classList.toggle('scroll-always', !!r
   </RouterView>
 
   <GuestIdentityModal />
+  <ViewportDebug v-if="viewportDebug" />
 </template>
 
 <style>
