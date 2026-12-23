@@ -25,6 +25,8 @@ const route = useRoute()
 const router = useRouter()
 const n = Math.min(5, Math.max(2, Number(route.query.seats ?? 5)))
 const blind = route.query.blind === '1'
+/** cartes en main (?main=7 : grande main) */
+const mine = Math.min(7, Math.max(1, Number(route.query.main ?? 5)))
 const phase = (route.query.phase as Phase) ?? 'playing'
 const per = blind ? 1 : 5
 const names = ['Moi', 'Awa', 'Kofi', 'Nala', 'Issa']
@@ -62,7 +64,7 @@ const game = computed<GameState>(() => ({
     bet: spectator && i === 0 ? null : 1, tricks: i % 2, eliminated: spectator && i === 0,
     isHuman: i === 0, away: false,
     hand: spectator ? (i === 0 ? [] : i === viewed.value ? ['1', '8', '13', '20', '21'].slice(0, per) : Array.from({ length: per }, (_, k) => `X${i}${k}`))
-      : i === 0 ? (blind ? ['X0'] : ['3', '9', '14', '18', 'E']) : Array.from({ length: per - (i < 3 ? 1 : 0) }, (_, k) => blind ? String(4 + i) : `X${i}${k}`),
+      : i === 0 ? (blind ? ['X0'] : ['3', '9', '14', '18', 'E', '6', '21'].slice(0, mine)) : Array.from({ length: per - (i < 3 ? 1 : 0) }, (_, k) => blind ? String(4 + i) : `X${i}${k}`),
   })),
   me: spectator ? viewed.value : 0, self: 0, spectating: spectator, round: showSummary ? summary.value.rounds : 1, cardsPerRound: per, dealer: 1, current: spectator ? 2 : 0,
   phase: showSummary ? 'gameOver' : phase, blind,
