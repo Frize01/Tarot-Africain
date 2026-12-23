@@ -17,6 +17,7 @@ import { lathe, type Profile } from '../../shapes'
 import { FLOOR_Y } from '../../table'
 import { Batch, box } from '../kit'
 import type { RoomDesign } from '../types'
+import { FELT } from './paint'
 import { belvedereTextures } from './textures'
 
 const y0 = FLOOR_Y
@@ -269,6 +270,6 @@ export const belvedere: RoomDesign = {
   name: 'Le belvédère',
   fog: roomFog,
   lights: ROOM_LIGHTS,
-  felt: { dark: [30, 52, 104], light: [52, 80, 142], tint: '#dbe4f8' },
+  felt: FELT,
   build: buildRoom,
 }

@@ -6,9 +6,8 @@
  * Les deux vues lisent le même état (adaptateur store → GameState) et envoient les mêmes actions
  * au backend : un joueur 2D et un joueur 3D jouent donc la même partie. Le HUD est commun.
  */
-import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
+import { computed, defineAsyncComponent, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import TarotTable3D from '../3d/components/TarotTable3D.vue'
 import TarotTable2D from '../2d/TarotTable2D.vue'
 import TarotHud from '../3d/components/TarotHud.vue'
 import VLoader from '@/components/VLoader.vue'
@@ -26,6 +25,9 @@ import { useRematch } from '@/core/table/useRematch'
 import { useLobbyStore } from '@/core/lobby/useLobbyStore'
 import { useGameStore } from '../stores/useGameStore'
 import { usePlayerSettings, vibrate } from '@/core/settings/usePlayerSettings'
+
+// chargée à la demande : un joueur en 2D ne télécharge pas three.js
+const TarotTable3D = defineAsyncComponent(() => import('../3d/components/TarotTable3D.vue'))
 
 const route = useRoute()
 const router = useRouter()
@@ -142,7 +144,7 @@ onUnmounted(() => {
       <!-- :key → changer la qualité recrée la scène 3D -->
       <TarotTable3D v-if="mode === '3d'" :key="`${settings.quality}-${lobby.settings.room}`" :quality="settings.quality" :room="String(lobby.settings.room ?? '')" :game="state" :can-play="canPlay" :look-sync="game.lookSync" @play="onPlay" @spectate="game.spectate" />
       <!-- 2D : clic droit = joueur suivant en mode spectateur (comme en 3D) -->
-      <TarotTable2D v-else :game="state" :can-play="canPlay" @play="onPlay" @contextmenu.prevent="(e: MouseEvent) => state.spectating && game.spectate(e.shiftKey ? -1 : 1)" />
+      <TarotTable2D v-else :room="String(lobby.settings.room ?? '')" :game="state" :can-play="canPlay" @play="onPlay" @contextmenu.prevent="(e: MouseEvent) => state.spectating && game.spectate(e.shiftKey ? -1 : 1)" />
       <TarotHud
         :game="state"
         :forbidden-bet="game.forbiddenBet.value"
