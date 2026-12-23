@@ -13,11 +13,14 @@
  * Vers Mon compte / l'authentification : on lève les yeux, le château descend et le ciel de nuit
  * (SkyBackdrop) arrive par le haut ; au retour, les panneaux s'effacent dans le ciel et l'on
  * redescend vers le château.
+ * Entre la galerie et Mon compte / l'authentification, par la lune : on traverse la fenêtre à
+ * barreaux et l'on ressort dans le ciel, près de la lune, qui recule ; au retour, on fonce vers la
+ * lune et l'on rentre par la fenêtre à barreaux.
  */
 import { curtainShown, drawCurtain, liftCurtain } from '@/composables/pageCurtain'
 import nightSky from '@/assets/images/castle/night-sky.webp'
 
-export type Passage = 'window' | 'door' | 'painting' | 'sky'
+export type Passage = 'window' | 'door' | 'painting' | 'sky' | 'moon'
 
 let pending: Passage | null = null
 /** passage dont l'arrivée est en cours (l'accueil ne doit pas être remis en haut, cf. routeur) */
@@ -282,6 +285,9 @@ export async function playGalleryArrival(scene: HTMLElement, content: HTMLElemen
     { duration, easing: 'cubic-bezier(0.25, 0.8, 0.25, 1)' },
   )
   liftCurtain(Math.round(duration * 0.45), 0)
+  // venue du ciel (par la lune) : le sombre tient lieu de rideau et s'efface de même
+  document.getElementById(SKY_ID)?.remove()
+  clearMoonDark(Math.round(duration * 0.45))
   await anim.finished.catch(() => {})
   scene.style.transformOrigin = ''
   endPassage()
@@ -373,17 +379,21 @@ function skyVeil(): HTMLElement {
   return veil
 }
 
-/** Le ciel arrive : passage tenu jusqu'à ce que la page d'arrivée retire le calque. */
-function holdSky() {
-  pending = 'sky'
-  arriving = 'sky'
+/** Passage tenu (le calque du ciel couvre le changement de page) jusqu'à ce que la page d'arrivée
+ *  le retire ; filet de sécurité : on rend la vue au bout de 5 s. */
+function hold(passage: Passage) {
+  pending = passage
+  arriving = passage
   window.clearTimeout(safety)
   safety = window.setTimeout(() => {
     pending = null
     arriving = null
     document.getElementById(SKY_ID)?.remove()
+    document.getElementById(MOON_DARK_ID)?.remove()
+    liftCurtain(300, 0)
   }, 5000)
 }
+const holdSky = () => hold('sky')
 
 const SKY_EASE = 'cubic-bezier(0.55, 0, 0.3, 1)'
 
@@ -429,4 +439,92 @@ export async function playSkyDescent(page: HTMLElement, duration = 1300) {
   await page.animate([{ transform: `translateY(${drop}px)` }, { transform: 'translateY(0)' }], { duration, easing: SKY_EASE }).finished
   veil.remove()
   endPassage()
+}
+
+// ─── La lune : galerie ⇄ Mon compte / authentification ───
+
+/** La lune dans l'image du ciel de nuit (fraction de sa largeur et de sa hauteur) et sa taille. */
+const MOON = { x: 965 / 1344, y: 135 / 756 }
+const SKY_SIZE = { w: 1344, h: 756 }
+const MOON_ZOOM = 3.2
+const MOON_DARK_ID = 'moon-dark'
+
+/** Le sombre qui cache la fin d'un zoom (la fenêtre ou la lune ne sont jamais atteintes) : il
+ *  monte sur la seconde moitié du zoom, puis la page d'arrivée l'efface. */
+function moonDark(duration: number) {
+  const dark = overlay('#05070a')
+  dark.id = MOON_DARK_ID
+  return dark.animate([{ opacity: 0 }, { opacity: 0, offset: 0.45 }, { opacity: 1 }], { duration, easing: 'ease-in', fill: 'forwards' }).finished
+}
+function clearMoonDark(duration: number) {
+  const dark = document.getElementById(MOON_DARK_ID)
+  dark?.animate([{ opacity: 1 }, { opacity: 0 }], { duration, easing: 'ease-out', fill: 'forwards' })
+    .finished.then(() => dark.remove(), () => dark.remove())
+}
+
+/** Étapes du zoom du calque du ciel vers la lune (cadrage de SkyBackdrop : cover, 70 % 50 %). */
+function moonFrames(veil: HTMLElement) {
+  // boîte du calcul sans la transformation en cours (le calque peut déjà être agrandi) ; il est fixé en haut à gauche
+  const r = new DOMRect(0, 0, veil.offsetWidth, veil.offsetHeight)
+  const s = Math.max(r.width / SKY_SIZE.w, r.height / SKY_SIZE.h)
+  const w = SKY_SIZE.w * s
+  const h = SKY_SIZE.h * s
+  const mx = r.left + (r.width - w) * 0.7 + MOON.x * w
+  const my = r.top + (r.height - h) * 0.5 + MOON.y * h
+  veil.style.transformOrigin = `${mx - r.left}px ${my - r.top}px`
+  return zoomPath(r, mx, my, MOON_ZOOM).map((transform) => ({ transform }))
+}
+
+/** Galerie → Mon compte / authentification : on fonce dans la fenêtre à barreaux (comme vers
+ *  l'accueil), tout devient sombre, et l'on ressort dans le ciel, tout près de la lune. */
+export async function playWindowToSky(
+  scene: HTMLElement, content: HTMLElement, target: HTMLElement, glow: HTMLElement, duration = 1300,
+) {
+  const veil = skyVeil()
+  veil.style.opacity = '0'
+  await veil.querySelector('img')?.decode().catch(() => {})
+  const frames = moonFrames(veil)
+  veil.style.transform = frames[frames.length - 1]!.transform
+  const box = scene.getBoundingClientRect()
+  const win = target.getBoundingClientRect()
+  const cx = win.left + win.width / 2
+  const cy = win.top + win.height / 2
+  const zoom = Math.max(window.innerWidth / win.width, window.innerHeight / win.height) * 0.92
+  scene.style.transformOrigin = `${cx - box.left}px ${cy - box.top}px`
+  const fill = 'forwards' as const
+  scene.animate(
+    zoomPath(content.getBoundingClientRect(), cx, cy, zoom).map((transform) => ({ transform })),
+    { duration, easing: 'cubic-bezier(0.45, 0, 0.7, 0.7)', fill },
+  )
+  glow.style.setProperty('--cx', `${cx}px`)
+  glow.style.setProperty('--cy', `${cy}px`)
+  glow.animate([{ opacity: 0 }, { opacity: 0.15, offset: 0.4 }, { opacity: 0.45 }], { duration, easing: 'ease-in', fill })
+  await moonDark(duration)
+  veil.style.opacity = '1'
+  hold('moon')
+}
+
+/** Arrivée sous le ciel depuis la galerie : la vue recule depuis la lune jusqu'au ciel entier,
+ *  puis le calque s'efface sur la page. */
+export async function arriveFromMoon(duration = 1500) {
+  const veil = document.getElementById(SKY_ID)
+  if (!veil) { endPassage(); return }
+  const frames = moonFrames(veil).reverse()
+  clearMoonDark(600)
+  await veil.animate(frames, { duration, easing: 'cubic-bezier(0.25, 0.8, 0.25, 1)', fill: 'forwards' }).finished
+  await veil.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 350, easing: 'ease-out', fill: 'forwards' }).finished
+  veil.remove()
+  endPassage()
+}
+
+/** Mon compte / authentification → galerie : les panneaux s'effacent dans le ciel, on fonce vers
+ *  la lune, tout devient sombre ; la galerie recule ensuite depuis sa fenêtre à barreaux (playGalleryArrival). */
+export async function playSkyToMoon(duration = 1100) {
+  const veil = skyVeil()
+  await veil.querySelector('img')?.decode().catch(() => {})
+  const fill = 'forwards' as const
+  await veil.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 400, easing: 'ease-in', fill }).finished
+  veil.animate(moonFrames(veil), { duration, easing: 'cubic-bezier(0.45, 0, 0.7, 0.7)', fill })
+  await moonDark(duration)
+  hold('window')
 }

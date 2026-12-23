@@ -5,18 +5,19 @@
  * tout en bas). Monté par App.vue : il reste en place d'une page à l'autre.
  * Sur téléphone, l'image est recadrée sur sa partie droite, pour garder la lune.
  * Arrivée depuis l'accueil (on a levé les yeux, cf. pagePassage) : le calque du ciel qui a couvert
- * le changement de page s'efface une fois ce décor affiché.
+ * le changement de page s'efface une fois ce décor affiché ; depuis la galerie (par la lune), la vue
+ * recule d'abord depuis la lune.
  */
 import { onMounted, ref } from 'vue'
 import nightSky from '@/assets/images/castle/night-sky.webp'
-import { arriveUnderSky, takePassage } from '@/composables/pagePassage'
+import { arriveFromMoon, arriveUnderSky, takePassage } from '@/composables/pagePassage'
 
 const image = ref<HTMLImageElement | null>(null)
-const fromHome = takePassage() === 'sky'
+const passage = takePassage()
 onMounted(async () => {
-  if (!fromHome) return
+  if (passage !== 'sky' && passage !== 'moon') return
   await image.value?.decode().catch(() => {})
-  await arriveUnderSky()
+  await (passage === 'moon' ? arriveFromMoon() : arriveUnderSky())
 })
 </script>
 

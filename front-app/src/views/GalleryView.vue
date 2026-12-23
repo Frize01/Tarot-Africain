@@ -25,7 +25,7 @@ import { placeRect, quadBounds, roomDarkness } from '@/components/scene/scene'
 import VIcon from '@/components/VIcon.vue'
 import { liftCurtain } from '@/composables/pageCurtain'
 import {
-  leaveBy, lockNavigation, passagePainting, playGalleryArrival, playPaintingArrival, playPaintingEnter, playStepBack,
+  leaveBy, lockNavigation, passagePainting, playWindowToSky, playGalleryArrival, playPaintingArrival, playPaintingEnter, playStepBack,
   playWindowExit, takePassage,
 } from '@/composables/pagePassage'
 
@@ -124,6 +124,16 @@ onBeforeRouteLeave(async (to, from) => {
   // la galerie comme page suivante (un écouteur popstate passerait après le routeur)
   const viaDoor = backward || window.history.state?.forward === from.fullPath
   backward = false
+  // vers Mon compte / l'authentification : par la fenêtre à barreaux, on ressort dans le ciel
+  if (to.meta.backdrop === 'sky' && !leaving && !reducedMotion()) {
+    const scene = sceneRef.value?.root
+    const image = scene?.querySelector<HTMLElement>('.gallery-page__image')
+    if (!scene || !image || !windowAnchor.value || !moonGlow.value) return true
+    leaving = true
+    lockNavigation(to.fullPath)
+    await playWindowToSky(scene, image, windowAnchor.value, moonGlow.value)
+    return true
+  }
   if (to.name !== 'home' || leaving || reducedMotion()) return true
   const scene = sceneRef.value?.root
   const image = scene?.querySelector<HTMLElement>('.gallery-page__image')
