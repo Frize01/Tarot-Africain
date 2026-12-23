@@ -6,8 +6,7 @@ import DungeonTorches from '@/components/DungeonTorches.vue'
 import DungeonDoor from '@/components/DungeonDoor.vue'
 import { useBreakpoint } from '@/composables/useBreakpoint'
 import { reducedMotion } from '@/core/settings/usePlayerSettings'
-import { drawCurtain, liftCurtain } from '@/composables/pageCurtain'
-import { lockNavigation, releaseNavigation } from '@/composables/pagePassage'
+import { drawCurtain, liftCurtain, lockNavigation, releaseNavigation } from '@/transitions'
 import dungeon from '@/assets/images/dungeon/dungeon.webp'
 import dungeon_large from '@/assets/images/dungeon/dungeon-large.webp'
 import dungeon_small from '@/assets/images/dungeon/dungeon-small.webp'
@@ -39,7 +38,7 @@ withDefaults(
 /*
  * Entrée dans la galerie : une copie de la scène (image, torches, porte) se pose exactement
  * par-dessus la section, au-dessus de tout le reste de la page (navbar, rochers…) ; on s'approche
- * de la porte, elle s'ouvre, la lumière monte, puis fondu au noir : un rideau noir (pageCurtain)
+ * de la porte, elle s'ouvre, la lumière monte, puis fondu au noir : un rideau noir (transitions/core/layers)
  * couvre le changement de page et la galerie le lève.
  */
 /** torches allumées (rallumées à chaque chargement) ; partagées avec la copie de l'entrée */

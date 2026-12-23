@@ -7,10 +7,10 @@
  * arrive face au jeu phare, et des points indiquent les autres tableaux. Le parcours va aussi
  * jusqu'aux torches, aux deux bouts, pour pouvoir les éteindre.
  * Vers l'accueil : le bouton Retour (et le retour du navigateur) ressort par la porte du cachot,
- * le lien Accueil de la navbar par la fenêtre à barreaux (cf. pagePassage).
+ * le lien Accueil de la navbar par la fenêtre à barreaux (cf. transitions/).
  */
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
-import { RouterLink, onBeforeRouteLeave, useRouter } from 'vue-router'
+import { RouterLink, useRouter } from 'vue-router'
 
 import SceneFrame from '@/components/scene/SceneFrame.vue'
 import SceneTorch from '@/components/scene/SceneTorch.vue'
@@ -23,11 +23,8 @@ import {
 import galleryImage from '@/assets/images/gallery/gallery.webp'
 import { placeRect, quadBounds, roomDarkness } from '@/components/scene/scene'
 import VIcon from '@/components/VIcon.vue'
-import { liftCurtain } from '@/composables/pageCurtain'
-import {
-  leaveBy, lockNavigation, passagePainting, playWindowToSky, playGalleryArrival, playPaintingArrival, playPaintingEnter, playStepBack,
-  playWindowExit, takePassage,
-} from '@/composables/pagePassage'
+import { liftCurtain, markBack, useTransitionScene } from '@/transitions'
+import { reducedMotion } from '@/core/settings/usePlayerSettings'
 
 import apiMethods from '@/api/appApi'
 import { gamePath } from '@/core/games/registry'
@@ -60,19 +57,8 @@ const stops = [
   ...GALLERY_TORCHES.map((torch, i) => ({ id: `torche-${i + 1}`, x: torch.cx, style: placeRect(torch.strip, GALLERY_SIZE) })),
 ].sort((a, b) => a.x - b.x)
 
-/** Tableau touché : on s'en approche, fondu au noir, puis la fiche du jeu (sortie de la fumée). */
-const openGame = async (game: GameInfo) => {
-  if (leaving) return
-  const canvas = GALLERY_CANVASES.find((c) => c.slug === game.slug)
-  const scene = sceneRef.value?.root
-  const image = scene?.querySelector<HTMLElement>('.gallery-page__image')
-  const target = canvas ? stopElement(canvas.id) : null
-  if (reducedMotion() || !scene || !image || !target || !exitBlack.value) { router.push(gamePath(game.slug)); return }
-  leaving = true
-  lockNavigation(gamePath(game.slug))
-  await playPaintingEnter(scene, image, target, exitBlack.value)
-  router.push(gamePath(game.slug))
-}
+/** Tableau touché : la fiche du jeu (on s'approche du tableau, puis elle sort de la fumée, cf. transitions/). */
+const openGame = (game: GameInfo) => router.push(gamePath(game.slug))
 
 /** Torches allumées (rallumées à chaque chargement) : un clic les éteint ; la pièce s'assombrit. */
 const torchesLit = ref(GALLERY_TORCHES.map(() => true))
@@ -89,66 +75,31 @@ const moonlight = computed(() => {
 /** Arrivée par la porte du cachot (DungeonSection) : on fait un pas dans la pièce, qui sort du noir
  *  (le rideau tiré par la porte, levé une fois la galerie affichée). */
 const fromDoor = typeof history !== 'undefined' && !!history.state?.fromDoor
-// levé après le fondu de la page quittée (0,18 s, App.vue) : rien d'elle ne transparaît
-// arrivée par la fenêtre (lien Jeux depuis l'accueil) : la pièce recule depuis sa fenêtre à barreaux ;
-// retour d'une fiche de jeu : elle recule depuis le tableau de ce jeu
-const passage = takePassage()
-const fromCanvas = passage === 'painting'
-  ? GALLERY_CANVASES.find((c) => c.slug && c.slug === passagePainting()) ?? null
-  : null
-onMounted(async () => {
-  if (passage !== 'window' && !fromCanvas) { liftCurtain(1000, 300); return }
-  // une fois la page en place (sur mobile : défilée jusqu'au jeu phare, ou au tableau quitté)
-  await nextTick()
-  await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))
-  const scene = sceneRef.value?.root
-  const image = scene?.querySelector<HTMLElement>('.gallery-page__image')
-  const target = fromCanvas ? stopElement(fromCanvas.id) : windowAnchor.value
-  if (!scene || !image || !target) { liftCurtain(600, 0); return }
-  if (fromCanvas) await playPaintingArrival(scene, image, target)
-  else await playGalleryArrival(scene, image, target)
-})
-
-// ─── Sortie vers l'accueil : par la porte (Retour) ou par la fenêtre (navbar) ───
+// ─── Transitions (cf. transitions/routes.ts) ───
+// arrivée : par la fenêtre à barreaux (depuis l'accueil, ou le ciel par la lune), ou par le tableau
+// du jeu qu'on vient de quitter ; sortie : par la fenêtre (accueil, ciel), la porte (Retour, retour
+// du navigateur) ou un tableau. Arrivée par la porte du cachot : son rideau se lève après le fondu
+// de la page quittée (0,18 s, App.vue), rien d'elle ne transparaît.
 const windowStyle = placeRect(GALLERY_WINDOW, GALLERY_SIZE)
 const windowAnchor = ref<HTMLElement | null>(null)
 const moonGlow = ref<HTMLElement | null>(null)
 const exitBlack = ref<HTMLElement | null>(null)
 const exitVignette = ref<HTMLElement | null>(null)
-let leaving = false
-/** sortie demandée par « Retour » : par la porte */
-let backward = false
-const markBackward = () => { backward = true }
-onBeforeRouteLeave(async (to, from) => {
-  // retour du navigateur : l'historique est déjà revenu d'un pas, et l'entrée courante désigne
-  // la galerie comme page suivante (un écouteur popstate passerait après le routeur)
-  const viaDoor = backward || window.history.state?.forward === from.fullPath
-  backward = false
-  // vers Mon compte / l'authentification : par la fenêtre à barreaux, on ressort dans le ciel
-  if (to.meta.backdrop === 'sky' && !leaving && !reducedMotion()) {
-    const scene = sceneRef.value?.root
-    const image = scene?.querySelector<HTMLElement>('.gallery-page__image')
-    if (!scene || !image || !windowAnchor.value || !moonGlow.value) return true
-    leaving = true
-    lockNavigation(to.fullPath)
-    await playWindowToSky(scene, image, windowAnchor.value, moonGlow.value)
-    return true
+const canvasOf = (slug: string | undefined) => GALLERY_CANVASES.find((c) => c.slug && c.slug === slug) ?? null
+const { arrival } = useTransitionScene('gallery', () => {
+  const scene = sceneRef.value?.root ?? null
+  return {
+    scene,
+    image: scene?.querySelector<HTMLElement>('.gallery-page__image') ?? null,
+    window: windowAnchor.value,
+    glow: moonGlow.value,
+    black: exitBlack.value,
+    vignette: exitVignette.value,
+    canvas: (slug) => { const canvas = canvasOf(slug); return canvas ? stopElement(canvas.id) : null },
   }
-  if (to.name !== 'home' || leaving || reducedMotion()) return true
-  const scene = sceneRef.value?.root
-  const image = scene?.querySelector<HTMLElement>('.gallery-page__image')
-  if (!scene || !image || !windowAnchor.value || !moonGlow.value || !exitBlack.value || !exitVignette.value) return true
-  leaving = true
-  lockNavigation(to.fullPath)
-  if (viaDoor) {
-    await playStepBack(scene, exitVignette.value, exitBlack.value)
-    leaveBy('door')
-  } else {
-    await playWindowExit(scene, image, windowAnchor.value, moonGlow.value, exitBlack.value)
-    leaveBy('window')
-  }
-  return true
-})
+}, { otherwise: () => liftCurtain(1000, 300) })
+/** retour d'une fiche de jeu : on arrive face à son tableau */
+const fromCanvas = arrival?.from.name === 'GameDetails' ? canvasOf(String(arrival.from.params.slug)) : null
 
 // ─── Parcours en glissant (écran plus étroit que l'image) ───
 const sceneRef = ref<InstanceType<typeof SceneFrame> | null>(null)
@@ -157,10 +108,6 @@ const scrollable = ref(false)
 const activeStop = ref(GALLERY_START)
 
 const stopElement = (id: string) => scroller.value?.querySelector<HTMLElement>(`[data-stop="${id}"]`) ?? null
-
-const reducedMotion = () =>
-  document.documentElement.hasAttribute('data-reduced-motion')
-  || window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
 /** Centre un tableau à l'écran. */
 const goTo = (id: string, smooth = true) => {
@@ -243,7 +190,7 @@ onBeforeUnmount(() => {
     <!-- Retour (comme sur la page d'un jeu) : en haut à gauche -->
     <RouterLink
       :to="{ name: 'home' }"
-      @click="markBackward"
+      @click="markBack"
       class="v-btn absolute left-2.5 top-4 z-20 border border-gold-300/40 bg-ink-975/60 text-gold-200 backdrop-blur-sm hover:bg-gold-300/10 sm:left-4 sm:top-4"
     ><VIcon name="chevron-left" /> Retour</RouterLink>
 
@@ -358,7 +305,7 @@ onBeforeUnmount(() => {
   .gallery-page { height: calc(100svh - var(--tabbar-h) - env(safe-area-inset-bottom)); }
 }
 
-/* Arrivée par la porte : un dernier pas dans la pièce (le noir est le rideau, cf. pageCurtain) */
+/* Arrivée par la porte : un dernier pas dans la pièce (le noir est le rideau, cf. transitions/) */
 .gallery-page--from-door > .scene {
   animation: gallery-step-in 1.4s cubic-bezier(0.2, 0.7, 0.2, 1) both;
 }

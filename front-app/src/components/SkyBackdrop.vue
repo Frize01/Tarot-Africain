@@ -4,21 +4,15 @@
  * l'accueil, comme si l'on levait les yeux (lune, étoiles, rubans de nuages, lueur du couchant
  * tout en bas). Monté par App.vue : il reste en place d'une page à l'autre.
  * Sur téléphone, l'image est recadrée sur sa partie droite, pour garder la lune.
- * Arrivée depuis l'accueil (on a levé les yeux, cf. pagePassage) : le calque du ciel qui a couvert
- * le changement de page s'efface une fois ce décor affiché ; depuis la galerie (par la lune), la vue
- * recule d'abord depuis la lune.
+ * C'est la scène des transitions des pages sous le ciel (cf. transitions/passages/sky.ts et moon.ts) :
+ * il reste en place d'une page à l'autre, et leurs départs comme leurs arrivées se jouent par-dessus.
  */
-import { onMounted, ref } from 'vue'
+import { ref } from 'vue'
 import nightSky from '@/assets/images/castle/night-sky.webp'
-import { arriveFromMoon, arriveUnderSky, takePassage } from '@/composables/pagePassage'
+import { useTransitionScene } from '@/transitions'
 
 const image = ref<HTMLImageElement | null>(null)
-const passage = takePassage()
-onMounted(async () => {
-  if (passage !== 'sky' && passage !== 'moon') return
-  await image.value?.decode().catch(() => {})
-  await (passage === 'moon' ? arriveFromMoon() : arriveUnderSky())
-})
+useTransitionScene('sky', () => ({ image: image.value }))
 </script>
 
 <template>

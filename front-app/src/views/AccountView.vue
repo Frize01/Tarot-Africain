@@ -25,10 +25,6 @@ import logoEmblem from '@/assets/images/brand/logo-emblem.webp'
 import goldCoin from '@/assets/images/brand/gold-coin.webp'
 import { formatGold } from '@/core/gold'
 import VIcon from '@/components/VIcon.vue'
-import { useSkyExit } from '@/composables/useSkyExit'
-
-// vers l'accueil : on redescend du ciel vers le château
-useSkyExit()
 
 const { user, isLoggedIn, isGuest, loginUser } = useAuth()
 

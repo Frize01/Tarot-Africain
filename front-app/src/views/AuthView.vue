@@ -6,10 +6,6 @@ import logoEmblem from '@/assets/images/brand/logo-emblem.webp'
 import Login from '@/components/Login.vue'
 import Register from '@/components/Register.vue'
 import VIcon from '@/components/VIcon.vue'
-import { useSkyExit } from '@/composables/useSkyExit'
-
-// vers l'accueil : on redescend du ciel vers le château
-useSkyExit()
 
 type Tab = 'signup' | 'signin'
 const tab = ref<Tab>('signup')

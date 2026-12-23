@@ -1,7 +1,5 @@
 <script setup lang="ts">
-import TransitionOverlay from '@/transitions/TransitionOverlay.vue'
 import GuestIdentityModal from '@/components/GuestIdentityModal.vue'
-import { specialTransition } from '@/transitions/useRouteTransition'
 import AppNavbar from '@/components/AppNavbar.vue'
 import MobileTabBar from '@/components/navbar/MobileTabBar.vue'
 import SidePanel from '@/components/SidePanel.vue'
@@ -16,9 +14,6 @@ watchEffect(() => document.documentElement.classList.toggle('scroll-always', !!r
 </script>
 
 <template>
-  <!-- transition spéciale (entrée dans un jeu) : routes avec meta.transition, cf. useRouteTransition -->
-  <TransitionOverlay />
-
   <!-- Navbar et décor communs : posés une fois, hors du fondu entre pages, ils ne clignotent plus
        en changeant de page (routes avec meta.navbar / meta.backdrop) -->
   <Transition name="backdrop">
@@ -31,11 +26,11 @@ watchEffect(() => document.documentElement.classList.toggle('scroll-always', !!r
   <!-- Paramètres / Inventaire : zone ouverte depuis la navbar -->
   <SidePanel v-if="route.meta.navbar" />
 
-  <!-- entre les autres pages : fondu doux (pas pendant la transition spéciale). Clé = section (1er niveau
+  <!-- entre les pages : fondu doux (sous les calques des transitions, cf. transitions/). Clé = section (1er niveau
        de route) : changer de page dans l'administration, ou d'onglet dans « Mon compte », ne refait pas le fondu -->
   <RouterView v-slot="{ Component, route }">
     <!-- fondu croisé (pas de mode out-in : une navigation pendant le fondu le cassait) -->
-    <Transition name="page" :css="!specialTransition">
+    <Transition name="page">
       <div :key="route.matched[0]?.path ?? route.path">
         <component :is="Component" />
       </div>

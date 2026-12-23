@@ -4,16 +4,15 @@
  * création d'un salon et accès par code. Mène au lobby (/jeux/:slug/salon/:code).
  */
 import { ref, onMounted } from 'vue'
-import { onBeforeRouteLeave, useRouter } from 'vue-router'
+import { useRouter } from 'vue-router'
 
 import GameLeaderboard from './Leaderboard.vue'
 import RoomsAvailable from './RoomsAvailable.vue'
 import VIcon from '@/components/VIcon.vue'
 import RunningGames from './RunningGames.vue'
 
-import { liftCurtain } from '@/composables/pageCurtain'
-import { endPassage, lockNavigation, playSmokeExit, reducedMotion, takePassage } from '@/composables/pagePassage'
-import { openSmoke, resetSmoke, thickenSmoke } from '@/composables/smoke'
+import { useTransitionScene } from '@/transitions'
+import { resetSmoke } from '@/composables/smoke'
 import VSkeleton from '@/components/VSkeleton.vue'
 import TypeText from '@/components/TypeText.vue'
 
@@ -24,28 +23,11 @@ import { useToast } from 'vue-toastification'
 
 const props = defineProps<{ slug: string }>()
 
-// arrivée par un tableau de la galerie : on sort du noir pendant que la fumée (App.vue) s'ouvre
-if (takePassage() === 'painting') {
-  openSmoke()
-  onMounted(() => {
-    liftCurtain(1100, 150)
-    endPassage()
-  })
-} else resetSmoke()
-
-// la page s'efface dans la fumée qui s'épaissit, puis :
-//  - vers la galerie (Retour, navbar, retour du navigateur) : elle recule depuis le tableau de ce jeu ;
-//  - vers l'accueil (navbar) : il recule depuis une fenêtre éclairée du château
+// transitions (cf. transitions/routes.ts) : arrivée par un tableau de la galerie, la fiche sort de
+// la fumée (App.vue) qui s'ouvre ; vers la galerie ou l'accueil, elle s'efface dans la fumée qui
+// s'épaissit. Sinon la fumée garde sa densité normale.
 const page = ref<HTMLElement | null>(null)
-let leaving = false
-onBeforeRouteLeave(async (to) => {
-  const toGallery = to.name === 'games'
-  if ((!toGallery && to.name !== 'home') || leaving || reducedMotion() || !page.value) return true
-  leaving = true
-  lockNavigation(to.fullPath)
-  await playSmokeExit(page.value, toGallery ? 'painting' : 'window', toGallery ? props.slug : null, thickenSmoke)
-  return true
-})
+useTransitionScene('game', () => ({ page: page.value }), { otherwise: resetSmoke })
 
 const router = useRouter()
 const lobbyStore = useLobbyStore()

@@ -1,11 +1,7 @@
 <script setup lang="ts">
 import { ref, onMounted } from 'vue'
-import { liftCurtain } from '@/composables/pageCurtain'
-import {
-  endPassage, leaveBy, lockNavigation, playSkyDescent, playSkyRise, playWindowArrival, playWindowEnter, reducedMotion,
-  smoothScrollTo, takePassage,
-} from '@/composables/pagePassage'
-import { onBeforeRouteLeave, useRouter } from 'vue-router'
+import { useTransitionScene } from '@/transitions'
+import { useRouter } from 'vue-router'
 
 import VButton from '@/components/VButton.vue'
 import ParallaxLayer from '@/components/ParallaxLayer.vue'
@@ -78,66 +74,15 @@ onMounted(() => {
   activeGame.verify() // bulle « Partie en cours » : seulement si la partie existe encore
 })
 
-/* Retour de la galerie (cf. pagePassage) :
-   - par sa fenêtre : on ressort par une fenêtre éclairée du château, la vue recule jusqu'au héros
-     (le reste de la page est rogné pendant le zoom) ;
-   - par la porte : on ressort par la porte du cachot, qui se referme. */
+/* Transitions (cf. transitions/routes.ts) : vers la galerie par une fenêtre éclairée du château
+   (ou la porte du cachot, s'il est plus près), vers le ciel en levant les yeux ; et retour par les
+   mêmes chemins. La porte (clic, « Voir les jeux ») joue elle-même son entrée. */
 const hero = ref<HTMLElement | null>(null)
-onMounted(async () => {
-  const passage = takePassage()
-  // retour de Mon compte / l'authentification : on redescend du ciel vers le château
-  if (passage === 'sky') {
-    const page = hero.value?.parentElement
-    if (page) await playSkyDescent(page)
-    else endPassage()
-    return
-  }
-  if (passage === 'door') {
-    if (dungeon.value) await dungeon.value.leaveGallery()
-    else liftCurtain(500, 0)
-    endPassage()
-    return
-  }
-  if (passage !== 'window') return
-  const page = hero.value?.parentElement
-  if (page) page.style.overflow = 'clip'
-  await playWindowArrival(hero.value)
-  if (page) page.style.overflow = ''
-})
-
-/* Vers la galerie (lien Jeux de la navbar) : l'inverse du retour par la fenêtre. On fonce dans une
-   fenêtre éclairée du château (après être remonté en haut si besoin) ; si le cachot est plus près
-   que le haut de la page, on entre plutôt par sa porte. La porte (clic, « Voir les jeux ») tire
-   elle-même son rideau : on la laisse faire. */
-let departing = false
-onBeforeRouteLeave(async (to) => {
-  // vers Mon compte / l'authentification (décor du ciel) : on lève les yeux vers le ciel
-  if (to.meta.backdrop === 'sky' && !departing && !reducedMotion() && !document.getElementById('page-curtain')) {
-    const page = hero.value?.parentElement
-    if (!page) return true
-    departing = true
-    lockNavigation(to.fullPath)
-    await smoothScrollTo(0)
-    await playSkyRise(page)
-    return true
-  }
-  if (to.name !== 'games' || departing || reducedMotion() || document.getElementById('page-curtain')) return true
-  const el = hero.value
-  if (!el) return true
-  const doorDistance = dungeon.value?.doorDistance() ?? Infinity
-  if (doorDistance < window.scrollY) {
-    dungeon.value?.enterDoor()
-    return false
-  }
-  departing = true
-  lockNavigation(to.fullPath)
-  await smoothScrollTo(0)
-  const page = el.parentElement
-  if (page) page.style.overflow = 'clip'
-  if (await playWindowEnter(el)) leaveBy('window')
-  else if (page) page.style.overflow = ''
-  return true
-})
+useTransitionScene('castle', () => ({
+  page: hero.value?.parentElement ?? null,
+  hero: hero.value,
+  dungeon: dungeon.value,
+}))
 </script>
 
 <template>

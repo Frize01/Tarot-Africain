@@ -1,7 +1,7 @@
 import { createRouter, createWebHistory, type RouteLocationNormalized } from 'vue-router'
 import { gameRoutes, getGameModule } from '@/core/games/registry'
 import { adminRoutes } from '@/admin/routes'
-import { holdsScroll, navigationLocked, queueNavigation, settleNavigation } from '@/composables/pagePassage'
+import { arrivalKeepsScroll, installTransitions, TRANSITIONS } from '@/transitions'
 
 /** Jeu inconnu dans l'URL (/jeux/<slug>/…) → accueil */
 const requireKnownGame = (to: RouteLocationNormalized) =>
@@ -12,8 +12,8 @@ const router = createRouter({
   // même page, autre onglet (?onglet=… de « Mon compte ») : on garde le défilement, sinon retour en haut
   scrollBehavior(to, from) {
     if (to.path === from.path) return false
-    // retour de la galerie par la porte : l'accueil se place lui-même sur le cachot
-    if (holdsScroll()) return false
+    // arrivée qui place elle-même la page (retour de la galerie par la porte : sur le cachot)
+    if (arrivalKeepsScroll()) return false
     return { top: 0 }
   },
   routes: [
@@ -58,7 +58,7 @@ const router = createRouter({
       props: true,
       beforeEnter: requireKnownGame,
       // fond de fumée (commun avec le lobby). Depuis la galerie : on s'approche du tableau puis la
-      // fiche sort de la fumée, et inversement (cf. pagePassage) ; sinon le fondu entre pages
+      // fiche sort de la fumée, et inversement (cf. transitions/) ; sinon le fondu entre pages
       meta: { navbar: true, backdrop: 'smoke' }
     },
     {
@@ -99,25 +99,7 @@ router.isReady().then(() => {
   else setTimeout(prefetch, 1500)
 })
 
-// Transition entre pages en cours (cf. pagePassage) : un lien vers une autre page attend la fin de
-// la transition (sinon elle serait annulée en plein noir) ; seul le dernier clic est gardé
-type Target = Parameters<typeof router.push>[0]
-const push = router.push
-const replace = router.replace
-router.push = (to: Target) => {
-  if (!navigationLocked(router.resolve(to).fullPath)) return push(to)
-  queueNavigation({ to, replace: false })
-  return Promise.resolve()
-}
-router.replace = (to: Target) => {
-  if (!navigationLocked(router.resolve(to).fullPath)) return replace(to)
-  queueNavigation({ to, replace: true })
-  return Promise.resolve()
-}
-router.afterEach(async (to, _from, failure) => {
-  if (failure) return // navigation refusée (ex. l'accueil qui entre plutôt par la porte du cachot)
-  const next = (await settleNavigation(to.fullPath)) as { to: Target, replace: boolean } | null
-  if (next) (next.replace ? router.replace : router.push)(next.to)
-})
+// transitions entre pages (cf. transitions/routes.ts) : garde unique, verrou et file d'attente des navigations
+installTransitions(router, TRANSITIONS)
 
 export default router
