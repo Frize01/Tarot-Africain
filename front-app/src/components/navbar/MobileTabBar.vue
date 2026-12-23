@@ -8,9 +8,11 @@
  *  - visiteur : Accueil, Jeux, Paramètres, Se connecter.
  * Déconnexion : dans Mon compte (membre) ou dans les Paramètres (invité) ; Administration : dans les
  * Paramètres. Inventaire et Paramètres ouvrent la zone latérale (SidePanel), qui remonte au-dessus.
- * Elle se masque quand on fait défiler vers le bas et revient dès qu'on remonte ; toujours là en haut
- * de page, tout en bas (elle y occupe la place réservée sous la page, qui sinon resterait vide) et
- * zone latérale ouverte. Onglets de 48 px au moins, chacun avec son nom.
+ * Sur les pages longues seulement (plus d'un écran et demi à faire défiler), elle se masque après un
+ * vrai défilement vers le bas et revient dès qu'on remonte, en haut de page et tout en bas (elle y
+ * occupe la place réservée sous la page). Sur une page courte elle reste affichée : sinon elle
+ * disparaissait et revenait aussitôt (bas de page atteint tout de suite). Toujours là zone latérale
+ * ouverte. Onglets de 48 px au moins, chacun avec son nom.
  */
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
@@ -54,10 +56,13 @@ const tabs = computed<Tab[]>(() => {
   return list
 })
 
-// ─── Masquée en descendant, de retour en remontant ───
+// ─── Masquée en descendant (pages longues), de retour en remontant ───
 const hidden = ref(false)
 const frameEl = ref<HTMLElement | null>(null)
+/** défilement cumulé dans le même sens avant de masquer / réafficher */
+const STEP = 40
 let lastY = 0
+let travel = 0 // > 0 : on descend depuis `travel` px ; < 0 : on remonte
 let frame = 0
 const onScroll = () => {
   if (frame) return
@@ -65,18 +70,25 @@ const onScroll = () => {
     frame = 0
     const y = window.scrollY
     const dy = y - lastY
+    lastY = y
+    const room = document.documentElement.scrollHeight - window.innerHeight
     // bas de page atteint : la place réservée à la barre (main.css) est à l'écran
     const bar = (frameEl.value?.offsetHeight ?? 60) + 4
-    const atBottom = y + window.innerHeight >= document.documentElement.scrollHeight - bar
-    if (y < 80 || atBottom) hidden.value = false
-    else if (dy > 8) hidden.value = true
-    else if (dy < -8) hidden.value = false
-    if (Math.abs(dy) > 8 || y < 80 || atBottom) lastY = y
+    const atBottom = y >= room - bar
+    if (room < window.innerHeight * 1.5 || y < 80 || atBottom) {
+      hidden.value = false
+      travel = 0
+      return
+    }
+    travel = Math.sign(dy) === Math.sign(travel) ? travel + dy : dy
+    if (travel > STEP) hidden.value = true
+    else if (travel < -STEP) hidden.value = false
   })
 }
 onMounted(() => {
   lastY = window.scrollY
   window.addEventListener('scroll', onScroll, { passive: true })
+  // place réservée sous les pages pour la barre (cf. main.css)
   document.documentElement.classList.add('has-tabbar')
 })
 onBeforeUnmount(() => {
@@ -85,7 +97,7 @@ onBeforeUnmount(() => {
   document.documentElement.classList.remove('has-tabbar')
 })
 // nouvelle page, zone latérale ouverte : la barre revient
-watch(() => route.path, () => { hidden.value = false; lastY = 0 })
+watch(() => route.path, () => { hidden.value = false; lastY = 0; travel = 0 })
 const shown = computed(() => !hidden.value || !!panel.current.value)
 </script>
 

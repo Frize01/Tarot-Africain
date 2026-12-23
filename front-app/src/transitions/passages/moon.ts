@@ -33,7 +33,7 @@ export const galleryToSky = defineTransition({
   async leave(gallery) {
     // le ciel attend, invisible, déjà zoomé sur la lune
     const veil = await showSky(0)
-    const duration = galleryWindowDive(gallery)
+    const duration = await galleryWindowDive(gallery)
     if (!duration) { veil.remove(); return 'skip' }
     veil.style.transform = zoomFrames(veil, moonZoom(veil)).pop()!.transform
     await darken(duration)

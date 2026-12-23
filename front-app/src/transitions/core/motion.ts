@@ -45,6 +45,28 @@ export function decoded(...images: (HTMLImageElement | null | undefined)[]) {
   return Promise.all(images.map((img) => img?.decode().catch(() => {})))
 }
 
+/** Défilement horizontal doux de `el` jusqu'à `x` (résolu une fois arrivé). L'aimantation du
+ *  défilement est coupée pendant le mouvement (elle le contrarierait). */
+export function smoothScrollLeft(el: HTMLElement, x: number): Promise<void> {
+  const start = el.scrollLeft
+  const distance = Math.min(el.scrollWidth - el.clientWidth, Math.max(0, x)) - start
+  if (Math.abs(distance) < 2) return Promise.resolve()
+  const duration = Math.min(1500, Math.max(700, Math.abs(distance) * 1.8))
+  const ease = (t: number) => (t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2)
+  const snap = el.style.scrollSnapType
+  el.style.scrollSnapType = 'none'
+  return new Promise((resolve) => {
+    const t0 = performance.now()
+    const step = (now: number) => {
+      const t = Math.min(1, (now - t0) / duration)
+      el.scrollLeft = start + distance * ease(t)
+      if (t < 1) requestAnimationFrame(step)
+      else { el.style.scrollSnapType = snap; resolve() }
+    }
+    requestAnimationFrame(step)
+  })
+}
+
 /** Défilement doux de la page jusqu'à `y` (résolu une fois arrivé). */
 export function smoothScrollTo(y: number): Promise<void> {
   const start = window.scrollY

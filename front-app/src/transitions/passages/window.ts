@@ -10,7 +10,7 @@
 import type { Scenes } from '../core/types'
 import { defineTransition } from '../core/types'
 import { drawCurtain, clearDark, liftCurtain, overlay, removeSky } from '../core/layers'
-import { decoded, fade, nextLayout, smoothScrollTo } from '../core/motion'
+import { decoded, fade, nextLayout, smoothScrollLeft, smoothScrollTo } from '../core/motion'
 import { centerOf, fillZoom, recedeFrom, riseGlow, zoomToward } from '../effects/zoom'
 
 /** on approche la fenêtre du plein écran sans la remplir (départ), ou on en part un peu plus loin (arrivée) */
@@ -32,6 +32,26 @@ async function castleWindow(hero: HTMLElement): Promise<DOMRect | null> {
 async function clipped(page: HTMLElement | null, run: () => Promise<unknown>) {
   if (page) page.style.overflow = 'clip'
   try { return await run() } finally { if (page) page.style.overflow = '' }
+}
+
+/**
+ * Ce qu'on voit de l'image de la galerie : sa boîte rognée par celle de la scène. Sur mobile la
+ * scène défile en largeur et coupe l'image ; le zoom (qui agrandit la scène entière) ne doit pas
+ * découvrir les bords de la scène, sinon le fond noir de la page apparaît à côté.
+ */
+function visibleImage(scene: HTMLElement, image: HTMLElement) {
+  const a = image.getBoundingClientRect()
+  const b = scene.getBoundingClientRect()
+  const left = Math.max(a.left, b.left), top = Math.max(a.top, b.top)
+  return new DOMRect(left, top, Math.min(a.right, b.right) - left, Math.min(a.bottom, b.bottom) - top)
+}
+
+/** Sur mobile, si l'on a tourné la tête vers un autre tableau : on revient face à la fenêtre à barreaux. */
+async function faceWindow(scene: HTMLElement, target: HTMLElement) {
+  const s = scene.getBoundingClientRect()
+  const w = target.getBoundingClientRect()
+  if (w.left >= s.left && w.right <= s.right) return
+  await smoothScrollLeft(scene, scene.scrollLeft + (w.left + w.width / 2) - (s.left + s.width / 2))
 }
 
 // ─── Les mouvements (réutilisés par d'autres transitions) ───
@@ -56,7 +76,7 @@ export async function galleryWindowArrival({ scene, image, window: target }: Sce
   if (!scene || !image || !target) { removeSky(); clearDark(600); liftCurtain(600, 0); return }
   await decoded(image instanceof HTMLImageElement ? image : null)
   const win = target.getBoundingClientRect()
-  const done = recedeFrom(scene, { at: centerOf(win), zoom: fillZoom(win, RECEDE), content: image.getBoundingClientRect(), duration })
+  const done = recedeFrom(scene, { at: centerOf(win), zoom: fillZoom(win, RECEDE), content: visibleImage(scene, image), duration })
   const lift = Math.round(duration * 0.45)
   liftCurtain(lift, 0)
   removeSky()
@@ -64,12 +84,14 @@ export async function galleryWindowArrival({ scene, image, window: target }: Sce
   await done
 }
 
-/** Fond de la galerie : la caméra fonce dans la fenêtre à barreaux, son clair de lune monte. */
-export function galleryWindowDive({ scene, image, window: target, glow }: Scenes['gallery'], duration = 1300) {
+/** Fond de la galerie : la caméra fonce dans la fenêtre à barreaux, son clair de lune monte
+ *  (sur mobile, la vue revient d'abord face à la fenêtre si l'on a tourné la tête). */
+export async function galleryWindowDive({ scene, image, window: target, glow }: Scenes['gallery'], duration = 1300) {
   if (!scene || !image || !target || !glow) return null
+  await faceWindow(scene, target)
   const win = target.getBoundingClientRect()
   const at = centerOf(win)
-  zoomToward(scene, { at, zoom: fillZoom(win, DIVE), content: image.getBoundingClientRect(), duration })
+  zoomToward(scene, { at, zoom: fillZoom(win, DIVE), content: visibleImage(scene, image), duration })
   riseGlow(glow, duration, at)
   return duration
 }
@@ -105,7 +127,7 @@ export const galleryToHome = defineTransition({
   from: 'gallery',
   to: 'castle',
   async leave(gallery) {
-    const duration = gallery.black && galleryWindowDive(gallery)
+    const duration = gallery.black && await galleryWindowDive(gallery)
     if (!duration || !gallery.black) return 'skip'
     await fade(gallery.black, 0, 1, duration, { hold: 0.62 })
     drawCurtain()
