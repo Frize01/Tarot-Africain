@@ -300,9 +300,9 @@ onBeforeUnmount(() => {
   overflow: hidden;
   background: var(--color-ink-975);
 }
-/* téléphone : l'écran moins la barre d'onglets du bas (la page ne défile pas, la barre reste) */
+/* téléphone : tout l'écran visible (la page ne défile pas ; le médaillon de navigation flotte dessus) */
 @media (max-width: 639.98px) {
-  .gallery-page { height: calc(100svh - var(--tabbar-h) - env(safe-area-inset-bottom)); }
+  .gallery-page { height: 100svh; }
 }
 
 /* Arrivée par la porte : un dernier pas dans la pièce (le noir est le rideau, cf. transitions/) */

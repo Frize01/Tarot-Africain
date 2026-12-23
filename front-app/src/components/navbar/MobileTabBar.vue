@@ -1,7 +1,9 @@
 <script setup lang="ts">
 /**
- * Navigation sur téléphone (< 640 px) : barre d'onglets fixe en bas de l'écran, sous le pouce. Elle
- * remplace la plaque du joueur (AppNavbar, masquée sur téléphone).
+ * Navigation sur téléphone (< 640 px) : un médaillon (l'emblème) en bas à droite, sous le pouce. Le
+ * toucher déploie les onglets en éventail le long d'un arc doré, chacun avec son nom dessous ; l'onglet
+ * courant est rempli d'or. Un toucher ailleurs, Échap, ou un onglet choisi le replie. Elle remplace la
+ * plaque du joueur (AppNavbar, masquée sur téléphone).
  *  - membre : Accueil, Jeux, Inventaire, Compte (son emblème et son prénom), Paramètres ;
  *    ses pièces d'or sont dans Mon compte, à côté de son nom (un grand nombre n'a pas sa place ici) ;
  *  - invité : Accueil, Jeux, Compte (créer un compte), Paramètres ;
@@ -12,14 +14,14 @@
  * vrai défilement vers le bas et revient dès qu'on remonte, en haut de page et tout en bas (elle y
  * occupe la place réservée sous la page). Sur une page courte elle reste affichée : sinon elle
  * disparaissait et revenait aussitôt (bas de page atteint tout de suite). Toujours là zone latérale
- * ouverte. Onglets de 48 px au moins, chacun avec son nom.
+ * ouverte.
  */
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 import { useAuth } from '@/composables/useAuth'
 import { useSidePanel } from '@/composables/useSidePanel'
 import VIcon from '@/components/VIcon.vue'
-import { navColors, navIcons, type NavIcon } from './navIcons'
+import { navIcons, type NavIcon } from './navIcons'
 import logoEmblem from '@/assets/images/brand/logo-emblem.webp'
 
 const { isLoggedIn, isGuest, user } = useAuth()
@@ -56,6 +58,30 @@ const tabs = computed<Tab[]>(() => {
   return list
 })
 
+// ─── Éventail : les onglets sur un quart de cercle autour du médaillon ───
+const open = ref(false)
+const radius = computed(() => (tabs.value.length <= 3 ? 116 : tabs.value.length === 4 ? 138 : 158))
+const place = (i: number) => {
+  const n = tabs.value.length
+  // de 172° (presque à gauche, le nom reste au-dessus du bas de l'écran) à 88° (juste au-dessus)
+  const a = ((172 - (n > 1 ? (84 * i) / (n - 1) : 42)) * Math.PI) / 180
+  return { '--x': `${(Math.cos(a) * radius.value).toFixed(1)}px`, '--y': `${(-Math.sin(a) * radius.value).toFixed(1)}px`, '--i': i }
+}
+/** l'arc doré, centré sur le médaillon */
+const arc = computed(() => {
+  const r = radius.value
+  const pt = (deg: number) => {
+    const a = (deg * Math.PI) / 180
+    return `${(r + 20 + Math.cos(a) * r).toFixed(1)} ${(r + 20 - Math.sin(a) * r).toFixed(1)}`
+  }
+  return { size: r + 40, d: `M ${pt(176)} A ${r} ${r} 0 0 1 ${pt(84)}` }
+})
+const choose = (tab: Tab) => {
+  open.value = false
+  if (tab.panel) panel.toggle(tab.panel)
+}
+const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') open.value = false }
+
 // ─── Masquée en descendant (pages longues), de retour en remontant ───
 const hidden = ref(false)
 const frameEl = ref<HTMLElement | null>(null)
@@ -72,10 +98,10 @@ const onScroll = () => {
     const dy = y - lastY
     lastY = y
     const room = document.documentElement.scrollHeight - window.innerHeight
-    // bas de page atteint : la place réservée à la barre (main.css) est à l'écran
-    const bar = (frameEl.value?.offsetHeight ?? 60) + 4
+    // bas de page atteint : la place réservée au médaillon (main.css) est à l'écran
+    const bar = (frameEl.value?.offsetHeight ?? 64) + 4
     const atBottom = y >= room - bar
-    if (room < window.innerHeight * 1.5 || y < 80 || atBottom) {
+    if (open.value || room < window.innerHeight * 1.5 || y < 80 || atBottom) {
       hidden.value = false
       travel = 0
       return
@@ -88,113 +114,163 @@ const onScroll = () => {
 onMounted(() => {
   lastY = window.scrollY
   window.addEventListener('scroll', onScroll, { passive: true })
-  // place réservée sous les pages pour la barre (cf. main.css)
+  window.addEventListener('keydown', onKey)
+  // place réservée sous les pages pour le médaillon (cf. main.css)
   document.documentElement.classList.add('has-tabbar')
 })
 onBeforeUnmount(() => {
   window.removeEventListener('scroll', onScroll)
+  window.removeEventListener('keydown', onKey)
   cancelAnimationFrame(frame)
   document.documentElement.classList.remove('has-tabbar')
 })
-// nouvelle page, zone latérale ouverte : la barre revient
-watch(() => route.path, () => { hidden.value = false; lastY = 0; travel = 0 })
+// nouvelle page, zone latérale ouverte : le médaillon revient, l'éventail se replie
+watch(() => route.path, () => { hidden.value = false; open.value = false; lastY = 0; travel = 0 })
 const shown = computed(() => !hidden.value || !!panel.current.value)
 </script>
 
 <template>
-  <nav ref="frameEl" class="tabbar" :class="{ 'is-hidden': !shown }" aria-label="Navigation principale">
-    <ul class="tabbar__list">
-      <li v-for="tab in tabs" :key="tab.key" class="tabbar__item">
+  <div class="fan-scrim" :class="{ 'is-open': open }" aria-hidden="true" @click="open = false" />
+  <nav ref="frameEl" class="fan" :class="{ 'is-hidden': !shown, 'is-open': open }" aria-label="Navigation principale">
+    <svg class="fan__arc" :width="arc.size" :height="arc.size" :viewBox="`0 0 ${arc.size} ${arc.size}`" aria-hidden="true">
+      <path :d="arc.d" pathLength="1" />
+    </svg>
+    <ul id="fan-menu" class="fan__list">
+      <li v-for="(tab, i) in tabs" :key="tab.key" class="fan__item" :style="place(i)">
         <component
           :is="tab.to ? RouterLink : 'button'"
           :to="tab.to" :type="tab.to ? undefined : 'button'"
-          class="tabbar__tab" :class="{ 'is-active': tab.active }"
-          :style="{ '--clr': navColors[tab.icon] }"
+          class="fan__tab" :class="{ 'is-active': tab.active }"
+          :tabindex="open ? undefined : -1"
           :aria-current="tab.active && tab.to ? 'page' : undefined"
           :aria-expanded="tab.panel ? tab.active : undefined"
-          :aria-label="tab.player && isLoggedIn ? `${tab.label} : mon compte` : undefined"
-          @click="tab.panel && panel.toggle(tab.panel)"
+          @click="choose(tab)"
         >
-          <span class="tabbar__icon">
-            <img v-if="tab.player && isLoggedIn" :src="logoEmblem" alt="" class="tabbar__emblem" />
-            <VIcon v-else :name="navIcons[tab.icon]" class="h-[22px] w-[22px]" />
-          </span>
-          <span class="tabbar__label">{{ tab.label }}</span>
+          <span class="fan__icon"><VIcon :name="navIcons[tab.icon]" class="h-[21px] w-[21px]" /></span>
+          <span class="fan__label">{{ tab.label }}</span>
         </component>
       </li>
     </ul>
+    <button
+      type="button" class="fan__main"
+      :aria-expanded="open" aria-controls="fan-menu"
+      :aria-label="open ? 'Fermer le menu' : 'Ouvrir le menu'"
+      @click="open = !open"
+    >
+      <img :src="logoEmblem" alt="" class="fan__emblem" />
+    </button>
   </nav>
 </template>
 
 <style scoped>
-.tabbar {
-  position: fixed;
-  left: 0; right: 0; bottom: 0;
-  z-index: 50;
-  padding-bottom: env(safe-area-inset-bottom);
-  background: color-mix(in srgb, var(--color-night-950) 94%, transparent);
-  border-top: 1px solid color-mix(in srgb, var(--color-gold-300) 35%, transparent);
-  box-shadow: 0 -8px 24px color-mix(in srgb, var(--color-black) 55%, transparent);
-  backdrop-filter: blur(10px);
-  transition: transform 0.28s cubic-bezier(0.2, 0.9, 0.3, 1);
+/* voile derrière l'éventail ouvert : un toucher le replie */
+.fan-scrim {
+  position: fixed; inset: 0; z-index: 49;
+  background: radial-gradient(circle at 100% 100%, color-mix(in srgb, var(--color-black) 70%, transparent), color-mix(in srgb, var(--color-black) 35%, transparent) 70%);
+  opacity: 0; pointer-events: none;
+  transition: opacity 0.25s;
 }
-.tabbar.is-hidden { transform: translateY(100%); }
-@media (min-width: 640px) { .tabbar { display: none; } }
+.fan-scrim.is-open { opacity: 1; pointer-events: auto; }
 
-.tabbar__list { display: flex; height: var(--tabbar-h); }
-.tabbar__item { flex: 1 1 0; min-width: 0; }
+/* le médaillon, coin bas droit, au-dessus de la barre du système (iPhone) */
+.fan {
+  --main: 64px;
+  position: fixed;
+  right: calc(14px + env(safe-area-inset-right));
+  bottom: calc(12px + env(safe-area-inset-bottom));
+  z-index: 50;
+  width: var(--main); height: var(--main);
+  transition: transform 0.3s cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+.fan.is-hidden { transform: translateY(calc(100% + 20px + env(safe-area-inset-bottom))); }
+@media (min-width: 640px) { .fan, .fan-scrim { display: none; } }
 
-.tabbar__tab {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 3px;
-  width: 100%;
-  height: 100%;
-  min-height: 48px;
-  color: color-mix(in srgb, var(--color-parchment-50) 62%, transparent);
-  transition: color 0.2s;
+.fan__main {
+  position: relative; z-index: 2;
+  display: grid; place-items: center;
+  width: 100%; height: 100%;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 35%, var(--color-ink-900), var(--color-ink-975));
+  border: 2px solid var(--color-gold-500);
+  box-shadow:
+    0 0 0 3px color-mix(in srgb, var(--color-ink-975) 85%, transparent),
+    0 0 0 4px color-mix(in srgb, var(--color-gold-300) 45%, transparent),
+    0 6px 20px color-mix(in srgb, var(--color-black) 70%, transparent),
+    0 0 18px color-mix(in srgb, var(--color-gold-300) 30%, transparent);
+  transition: transform 0.2s, box-shadow 0.3s;
   -webkit-tap-highlight-color: transparent;
 }
-/* onglet courant : sa couleur (celle de sa tuile sur ordinateur), et un trait au-dessus */
-.tabbar__tab.is-active { color: var(--color-white); }
-.tabbar__tab.is-active .tabbar__icon { color: var(--clr); }
-.tabbar__tab::before {
-  content: '';
-  position: absolute;
-  top: 0; left: 22%; right: 22%;
-  height: 3px;
-  border-radius: 0 0 3px 3px;
-  background: var(--clr);
-  transform: scaleX(0);
-  transition: transform 0.25s;
+.fan__main:active { transform: scale(0.94); }
+.fan.is-open .fan__main {
+  box-shadow:
+    0 0 0 3px color-mix(in srgb, var(--color-ink-975) 85%, transparent),
+    0 0 0 4px var(--color-gold-300),
+    0 6px 20px color-mix(in srgb, var(--color-black) 70%, transparent),
+    0 0 30px color-mix(in srgb, var(--color-gold-300) 60%, transparent);
 }
-.tabbar__tab.is-active::before { transform: scaleX(1); }
-.tabbar__tab:focus-visible { outline: 2px solid var(--clr); outline-offset: -4px; border-radius: 8px; }
+.fan__emblem { width: 50px; height: 50px; border-radius: 50%; object-fit: cover; }
 
-.tabbar__icon { position: relative; display: grid; place-items: center; height: 26px; }
-.tabbar__emblem {
-  width: 26px; height: 26px;
-  border-radius: 7px;
-  border: 1.5px solid var(--color-gold-500);
-  object-fit: cover;
+/* arc doré qui relie les onglets, tracé à l'ouverture */
+.fan__arc {
+  position: absolute; z-index: 0;
+  right: calc(var(--main) / 2 - 20px); bottom: calc(var(--main) / 2 - 20px);
+  overflow: visible; pointer-events: none;
 }
-.tabbar__tab.is-active .tabbar__emblem { border-color: var(--clr); }
+.fan__arc path {
+  fill: none;
+  stroke: color-mix(in srgb, var(--color-gold-300) 55%, transparent);
+  stroke-width: 1.5;
+  stroke-dasharray: 1; stroke-dashoffset: 1;
+  transition: stroke-dashoffset 0.35s ease-in;
+}
+.fan.is-open .fan__arc path { stroke-dashoffset: 0; transition: stroke-dashoffset 0.45s ease-out 0.05s; }
 
-.tabbar__label {
-  max-width: 100%;
-  padding: 0 4px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.02em;
+/* chaque onglet part du médaillon et glisse à sa place sur l'arc */
+.fan__list { position: absolute; inset: 0; z-index: 1; }
+.fan__item {
+  position: absolute; left: 50%; top: 50%;
+  width: 0; height: 0;
+  transform: translate(0, 0) scale(0.3);
+  opacity: 0; pointer-events: none;
+  transition: transform 0.22s ease-in, opacity 0.18s;
 }
+.fan.is-open .fan__item {
+  transform: translate(var(--x), var(--y)) scale(1);
+  opacity: 1; pointer-events: auto;
+  transition: transform 0.38s cubic-bezier(0.3, 1.4, 0.5, 1) calc(var(--i) * 35ms), opacity 0.2s calc(var(--i) * 35ms);
+}
+.fan__tab {
+  position: absolute; left: -23px; top: -23px;
+  display: flex; flex-direction: column; align-items: center;
+  width: 46px;
+  -webkit-tap-highlight-color: transparent;
+}
+.fan__icon {
+  display: grid; place-items: center;
+  width: 46px; height: 46px; border-radius: 50%;
+  background: radial-gradient(circle at 50% 30%, color-mix(in srgb, var(--color-gold-500) 22%, var(--color-ink-900)), var(--color-ink-975));
+  border: 1.5px solid color-mix(in srgb, var(--color-gold-300) 60%, transparent);
+  color: var(--color-gold-200);
+  box-shadow: 0 4px 14px color-mix(in srgb, var(--color-black) 60%, transparent);
+  transition: transform 0.15s, background-color 0.2s;
+}
+.fan__tab:active .fan__icon { transform: scale(0.92); }
+.fan__tab.is-active .fan__icon {
+  background: var(--color-gold-300);
+  color: var(--color-ink-975);
+  border-color: var(--color-gold-200);
+  box-shadow: 0 0 16px color-mix(in srgb, var(--color-gold-300) 55%, transparent);
+}
+.fan__label {
+  margin-top: 3px;
+  font-size: 11px; line-height: 1.1; white-space: nowrap;
+  color: var(--color-gold-100);
+  text-shadow: 0 1px 3px var(--color-black), 0 0 8px var(--color-black);
+}
+.fan__tab:focus-visible .fan__icon,
+.fan__main:focus-visible { outline: 2px solid var(--color-gold-200); outline-offset: 3px; }
 
 @media (prefers-reduced-motion: reduce) {
-  .tabbar, .tabbar__tab, .tabbar__tab::before { transition: none; }
+  .fan, .fan__item, .fan.is-open .fan__item, .fan__arc path, .fan-scrim { transition: none; }
 }
 </style>

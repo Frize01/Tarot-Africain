@@ -91,12 +91,9 @@ html.scroll-always {
 @layer base {
   /* largeur de la zone latérale (Paramètres / Inventaire) sur ordinateur, cf. SidePanel / AppNavbar */
   :root { --side-panel-w: 24rem; }
-  /* hauteur de la barre d'onglets du bas, sur téléphone (MobileTabBar) */
-  :root { --tabbar-h: 60px; }
-  /* téléphone : place réservée sous les pages pour la barre d'onglets (classe posée par MobileTabBar) */
-  @media (max-width: 639.98px) {
-    html.has-tabbar body { padding-bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom)); }
-  }
+  /* place réservée en bas des pages sur téléphone : aucune, le médaillon de navigation (MobileTabBar)
+     flotte par-dessus la page, dans le coin bas droit */
+  :root { --tabbar-h: 0px; }
   /* zone latérale ouverte (classe posée par SidePanel) : sur ordinateur, la page se resserre à sa gauche */
   @media (min-width: 640px) {
     body { transition: margin-right 0.3s cubic-bezier(0.2, 0.9, 0.3, 1); }
