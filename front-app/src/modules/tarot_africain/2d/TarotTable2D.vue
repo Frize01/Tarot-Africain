@@ -7,8 +7,11 @@
  * Disposition identique à la 3D : le joueur local en bas, les autres répartis autour de la table
  * selon le même angle de siège. Vue de dessus de la pièce choisie (sol, tapis : cf. RoomTable2D) ;
  * chaque adversaire est un médaillon posé sur le bord de la table, ses cartes en éventail devant lui.
+ *
+ * Tailles adaptées à l'écran (avec des bornes) : cartes, médaillons et textes suivent la place
+ * disponible ; téléphone couché (peu de hauteur) : la table monte tout en haut, entre les boutons.
  */
-import { computed } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import type { CardId, GameState } from '../3d/game/types'
 import { isHidden } from '../3d/game/types'
 import { TAROT_CARDS } from '../data/cards'
@@ -45,18 +48,54 @@ function seatPos(i: number, w: number, h: number, rx: number, ry: number) {
   return { x: w / 2 + Math.sin(a) * rx, y: h / 2 + Math.cos(a) * ry }
 }
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v))
+
+/* ---------------- Tailles selon l'écran ---------------- */
+const view = ref({ w: window.innerWidth, h: window.innerHeight })
+const onResize = () => { view.value = { w: window.innerWidth, h: window.innerHeight } }
+onMounted(() => window.addEventListener('resize', onResize))
+onBeforeUnmount(() => window.removeEventListener('resize', onResize))
+const ui = computed(() => {
+  const { w, h } = view.value
+  // même formule que .mode-2d de TarotGame.vue (panneau d'annonce au-dessus de la main)
+  const cardW = clamp(Math.min(w * .12, h * .14), 54, 116)
+  const medal = clamp(cardW * .5, 32, 56)
+  const font = clamp(cardW * .13, 10, 14)
+  return { cardW, medal, font, short: h < 520 && w > h }
+})
+const uiVars = computed(() => ({
+  '--card-w': `${ui.value.cardW}px`,
+  '--medal': `${ui.value.medal}px`,
+  '--ui-font': `${ui.value.font}px`,
+}))
+
 /**
- * Place d'un adversaire (centre de son médaillon, en px) : là où la direction de son siège coupe le
- * bord du tapis, au plus près du bord pour laisser le centre libre (et au-dessus de ma main, en bas).
- * `edge` : près d'un bord gauche/droit, l'étiquette s'aligne vers l'intérieur de la table.
+ * Place d'un adversaire (centre de son médaillon, en px dans le tapis) : les sièges sont répartis à
+ * intervalles égaux sur le tour de la table, en partant du milieu du bas (moi) vers la gauche (le
+ * joueur suivant est à ma gauche, comme en 3D). Collés au bord pour laisser le centre libre, sans
+ * déborder du tapis, ni sur ma main (en bas), ni sous le bandeau du tour (téléphone couché).
  */
 function rimPos(i: number, w: number, h: number) {
-  const a = seatAngle(i)
-  const dx = Math.sin(a), dy = Math.cos(a)
-  const t = Math.min(dx ? w / 2 / Math.abs(dx) : Infinity, dy ? h / 2 / Math.abs(dy) : Infinity)
-  const x = clamp(w / 2 + dx * t, 26, w - 26)
-  const edge = x < 70 ? 'l' : x > w - 70 ? 'r' : 'c'
-  return { x, y: clamp(h / 2 + dy * t, 4, h - 130), edge }
+  const { cardW, medal, font, short } = ui.value
+  const n = props.game.players.length
+  let d = ((i - props.game.me + n) % n) / n * 2 * (w + h)
+  let x: number, y: number
+  if (d <= w / 2) { x = w / 2 - d; y = h }
+  else if ((d -= w / 2) <= h) { x = 0; y = h - d }
+  else if ((d -= h) <= w) { x = d; y = 0 }
+  else if ((d -= w) <= h) { x = w; y = d }
+  else { x = w - (d - h); y = h }
+  // place prise sous le centre du médaillon : cartes, nom, deux lignes de stats
+  const miniH = cardW * .34 * 1.46
+  const below = medal * .24 + miniH + font * 1.5 + 6 + font * 2.7 + 4 + 10
+  const half = Math.max(medal / 2, font * 4.6) + 4
+  x = clamp(x, half, w - half)
+  y = clamp(y, medal * .1, h - below)
+  // ma main occupe le milieu du bas
+  const hand = (myHand.value.length * .72 + .28) * cardW / 2 + half
+  if (y > h - below - medal && Math.abs(x - w / 2) < hand) x = w / 2 + Math.sign(x - w / 2 || 1) * hand
+  // téléphone couché : le bandeau du tour descend sur le haut de la table
+  if (short && Math.abs(x - w / 2) < 120 + half) y = Math.max(y, 58)
+  return { x: clamp(x, half, w - half), y }
 }
 
 const activePhase = computed(() => ['betting', 'playing', 'excuse'].includes(props.game.phase))
@@ -72,14 +111,17 @@ const winningCard = computed(() => {
   if (g.phase !== 'trickEnd' || !g.trick.length) return null
   return g.trick.reduce((a, b) => (b.value > a.value ? b : a)).card
 })
-const trick = (w: number, h: number) =>
-  props.game.trick.map((t, k) => ({
+const trick = (w: number, h: number) => {
+  // téléphone couché : ma main est posée sur le bas du tapis, le pli se centre sur la place restante
+  const free = ui.value.short ? h - ui.value.cardW * 1.46 * .75 : h
+  return props.game.trick.map((t, k) => ({
     ...t,
     k,
     view: card(t.card),
-    pos: seatPos(t.player, w, h, Math.min(w * .2, 120), Math.min(h * .18, 110)),
+    pos: seatPos(t.player, w, free, Math.min(w * .24, ui.value.cardW * 1.6), Math.min(free * .22, ui.value.cardW * 1.3)),
     color: props.game.players[t.player]?.color ?? '#fff',
   }))
+}
 
 /* ---------------- Main du joueur local ---------------- */
 const myHand = computed(() => props.game.players[props.game.me]?.hand ?? [])
@@ -105,7 +147,7 @@ const initials = (name: string) => name.slice(0, 2).toUpperCase()
 </script>
 
 <template>
-  <div class="table2d">
+  <div class="table2d" :class="{ short: ui.short }" :style="uiVars">
     <RoomTable2D :room="room" v-slot="{ w, h }">
       <!-- adversaires sur le bord de la table, pli au centre -->
       <template v-if="w">
@@ -118,7 +160,6 @@ const initials = (name: string) => name.slice(0, 2).toUpperCase()
             won: game.phase === 'trickEnd' && game.lastTrickWinner === i,
             out: p.eliminated,
             blind: game.blind,
-            [`edge-${pos.edge}`]: true,
           }"
           :style="{ left: `${pos.x}px`, top: `${pos.y}px` }"
         >
@@ -176,7 +217,7 @@ const initials = (name: string) => name.slice(0, 2).toUpperCase()
 .table2d {
   position: absolute; inset: 0; overflow: hidden;
   /* tailles partagées avec la vue parente (main + panneau d'annonce du HUD) */
-  --card-w: clamp(58px, 11vw, 96px);
+  --card-w: 58px; /* recalculé selon l'écran (cf. ui) */
   --card-h: calc(var(--card-w) * 1.46); /* proportions des faces dessinées (256×372) */
   --bar-h: 64px;
   user-select: none; -webkit-user-select: none;
@@ -190,23 +231,26 @@ const initials = (name: string) => name.slice(0, 2).toUpperCase()
   --table-bottom: calc(var(--bar-h) + var(--card-h) * .5 + 8px);
   --table-side: max(10px, calc(50% - 760px));
 }
+/* téléphone couché : la table prend toute la hauteur (du haut jusqu'au bandeau du joueur, ma main
+   posée sur le tapis), entre les boutons de gauche et le bord droit */
+.table2d.short :deep(.room2d) {
+  --table-top: calc(max(6px, env(safe-area-inset-top)) + 4px);
+  --table-bottom: calc(var(--bar-h) + 4px);
+  --table-side: calc(max(8px, env(safe-area-inset-left), env(safe-area-inset-right)) + 52px);
+}
 
 /* Adversaires : le point d'ancrage est le centre du médaillon */
 .seat {
-  --medal: 40px;
   --mini-h: calc(var(--card-w) * .34 * 1.46); /* hauteur d'un dos de carte */
   position: absolute; transform: translate(-50%, calc(var(--medal) / -2));
   display: flex; flex-direction: column; align-items: center; gap: 3px;
   transition: opacity .3s, filter .3s;
 }
-/* contre un bord gauche/droit : médaillon au bord, étiquettes vers l'intérieur */
-.seat.edge-l { align-items: flex-start; transform: translate(calc(var(--medal) / -2), calc(var(--medal) / -2)); }
-.seat.edge-r { align-items: flex-end; transform: translate(calc(-100% + var(--medal) / 2), calc(var(--medal) / -2)); }
 .medal {
   position: relative; width: var(--medal); height: var(--medal); border-radius: 50%;
   display: grid; place-items: start center;
   background: var(--seat); color: var(--color-white);
-  font-size: 13px; font-weight: 700; text-shadow: 0 1px 2px rgba(0, 0, 0, .5);
+  font-size: calc(var(--medal) * .32); font-weight: 700; text-shadow: 0 1px 2px rgba(0, 0, 0, .5);
   /* cadre : bois sombre et filet doré */
   box-shadow: 0 0 0 3px #3a2414, 0 0 0 4px color-mix(in srgb, var(--color-gold-300) 70%, transparent), 0 4px 10px rgba(0, 0, 0, .55);
   transition: box-shadow .3s;
@@ -219,8 +263,8 @@ const initials = (name: string) => name.slice(0, 2).toUpperCase()
 .seat.out { opacity: .45; filter: grayscale(1); }
 .dealer {
   position: absolute; top: -6px; right: -8px; z-index: 2;
-  width: 17px; height: 17px; border-radius: 50%; background: var(--color-gold-300); color: var(--color-jade-950);
-  font-size: 10px; font-weight: 800; display: grid; place-items: center; text-shadow: none;
+  width: calc(var(--medal) * .42); height: calc(var(--medal) * .42); border-radius: 50%; background: var(--color-gold-300); color: var(--color-jade-950);
+  font-size: calc(var(--medal) * .25); font-weight: 800; display: grid; place-items: center; text-shadow: none;
   box-shadow: 0 1px 3px rgba(0, 0, 0, .5);
 }
 /* dos de cartes en éventail devant le bas du médaillon */
@@ -235,15 +279,15 @@ const initials = (name: string) => name.slice(0, 2).toUpperCase()
 .plate {
   /* sous les cartes, qui dépassent du médaillon */
   margin-top: calc(var(--mini-h) - var(--medal) * .26 + 3px);
-  padding: 2px 9px; border-radius: 6px; max-width: 120px;
+  padding: 2px 9px; border-radius: 6px; max-width: calc(var(--ui-font) * 10);
   background: color-mix(in srgb, var(--color-ink-975) 82%, transparent);
   border: 1px solid color-mix(in srgb, var(--color-gold-300) 35%, transparent);
-  font-size: 12px; white-space: nowrap;
+  font-size: var(--ui-font); white-space: nowrap;
 }
 .name { display: block; font-weight: 600; overflow: hidden; text-overflow: ellipsis; }
 .ai-tag { margin-left: 5px; padding: 0 5px; border-radius: 4px; background: var(--color-mist-700); color: var(--color-mist-300); font-size: 9px; font-weight: 800; }
 .stats {
-  display: flex; flex-direction: column; align-items: center; gap: 0; font-size: 11px; line-height: 1.35; padding: 1px 8px; border-radius: 8px;
+  display: flex; flex-direction: column; align-items: center; gap: 0; font-size: calc(var(--ui-font) - 1px); line-height: 1.35; padding: 1px 8px; border-radius: 8px;
   background: color-mix(in srgb, var(--color-ink-975) 70%, transparent); color: var(--color-gold-300); white-space: nowrap;
 }
 .stats .sep { opacity: .5; }
@@ -292,9 +336,5 @@ const initials = (name: string) => name.slice(0, 2).toUpperCase()
 
 @media (max-width: 820px) {
   .table2d { --bar-h: 54px; }
-  .seat { --medal: 34px; }
-  .medal { font-size: 11px; }
-  .plate { font-size: 10px; max-width: 100px; }
-  .stats { font-size: 10px; }
 }
 </style>

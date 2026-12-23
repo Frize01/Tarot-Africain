@@ -433,6 +433,19 @@ td:first-child { text-align: left; }
 .spec-arrow:focus-visible { outline: 2px solid var(--color-gold-300); outline-offset: 2px; }
 .spec-arrow :deep(svg) { width: 18px; height: 18px; }
 
+/* Écran peu haut (téléphone couché) : bilan de manche compact, sans défilement — joueurs sur
+   plusieurs colonnes, lignes resserrées, petits cœurs. */
+@media (max-height: 520px) and (orientation: landscape) {
+  .round-end { width: min(96vw, 860px); max-height: none; overflow: visible; padding: 10px 12px; }
+  .round-end .hud-modal-title { font-size: 15px; margin-bottom: 6px; }
+  .re-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 6px; }
+  .re-row { padding: 5px 8px; }
+  .re-head { font-size: 12px; gap: 5px; }
+  .re-bet, .re-tag { font-size: 10px; }
+  .re-hearts { margin-top: 2px; font-size: 12px; }
+  .re-footer { margin-top: 8px; }
+  .round-end .chip.wide { height: 36px; }
+}
 @media (max-width: 820px) {
   .re-hearts { font-size: 14px; }
   .turn-pill { padding: 4px 12px; }
