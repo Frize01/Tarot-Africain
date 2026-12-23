@@ -9,7 +9,7 @@ import type { Transform } from './math'
 const PIVOT = .2
 /** Écart angulaire entre deux cartes voisines (rad) et ouverture maximale de l'éventail. */
 const STEP = .26
-const MAX_SPREAD = .95
+const MAX_SPREAD = 1.1 // 7 cartes : 0,18 rad entre deux cartes (lisibles sans trop s'étaler)
 /** Soulèvement maximal d'une carte survolée (m). */
 export const FAN_LIFT = .065
 
