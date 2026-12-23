@@ -9,6 +9,7 @@ import router from './router'
 import { queryClient } from './api/queryClient'
 import { installErrorReporter } from './api/errorReporter'
 import { verifySession } from './api/session'
+import UpdateToast from './components/UpdateToast.vue'
 
 import Toast, { POSITION, type PluginOptions, useToast } from "vue-toastification"
 import "vue-toastification/dist/index.css"
@@ -47,13 +48,17 @@ document.addEventListener('visibilitychange', () => {
 })
 
 /* ───────── Mises à jour de la PWA ─────────
-   Une PWA mobile est mise en arrière-plan, pas rechargée : on cherche une nouvelle version au retour
-   sur l'app (+ filet horaire). Quand elle est prête, on l'applique tout seul, mais seulement à un
-   moment sans risque, jamais en plein salon ni en pleine partie :
-   - au prochain changement de page : au lieu de la navigation interne, on charge directement la
-     page demandée avec la nouvelle version (ça ressemble à un chargement de page ordinaire) ;
-   - quand l'app passe en arrière-plan : on la met à jour en coulisses, elle est neuve au retour.
-   Dans un salon ou une partie (route Lobby), on attend d'en sortir. */
+   Selon les recommandations web.dev / Workbox / vite-plugin-pwa (« proposer un rechargement ») :
+   - recherche d'une nouvelle version au retour sur l'app et toutes les 15 min, seulement en ligne et
+     si le serveur répond (guide « Periodic Service Worker Updates » de vite-plugin-pwa) ; elle se
+     télécharge en coulisses (quelques secondes) ;
+   - prête : un toast dédié le dit, avec « Mettre à jour » et « Plus tard ». Fermé, il revient : au
+     changement de page suivant, au retour sur l'app, et au bout de 3 min, tant que la mise à jour
+     n'est pas faite ;
+   - appliquée aussi sans rien demander quand ça ne gêne pas : au changement de page (on charge
+     directement la page demandée avec la nouvelle version, comme un chargement ordinaire) et quand
+     l'app passe en arrière-plan (elle est neuve au retour).
+   Dans un salon ou une partie (route Lobby), ni toast ni rechargement : on attend d'en sortir. */
 let updateReady = false
 let updating = false
 /** marqueur posé juste avant de recharger : la nouvelle version l'annonce en arrivant */
@@ -80,22 +85,61 @@ function applyUpdate(url?: string) {
   window.setTimeout(() => location.reload(), 4000)
 }
 
+const UPDATE_TOAST = 'app-update-ready'
+/** délai avant de reproposer la mise à jour après « Plus tard » */
+const REMIND_MS = 3 * 60 * 1000
+let toastShown = false
+let remindTimer = 0
+/** toast « nouvelle version disponible » (pas dans un salon : on attend d'en sortir) */
+function offerUpdate() {
+  if (!updateReady || updating || toastShown || inGame()) return
+  window.clearTimeout(remindTimer)
+  toastShown = true
+  useToast()(
+    { component: UpdateToast, listeners: { update: () => applyUpdate() } },
+    {
+      id: UPDATE_TOAST, timeout: false, closeOnClick: false, draggable: false, icon: false,
+      // fermé (« Plus tard », croix, glissé) : il reviendra
+      onClose: () => {
+        toastShown = false
+        if (updating) return
+        remindTimer = window.setTimeout(offerUpdate, REMIND_MS)
+      },
+    },
+  )
+}
+
+let checkForUpdate: () => void = () => {}
+
 const updateSW = registerSW({
   immediate: true,
   onNeedRefresh() {
     updateReady = true
     if (document.visibilityState === 'hidden' && !inGame()) applyUpdate()
+    else offerUpdate()
   },
-  onRegisteredSW(_swUrl, registration) {
+  onRegisteredSW(swUrl, registration) {
     if (!registration) return
-    const check = () => { registration.update().catch(() => { /* hors ligne : on réessaiera */ }) }
-    document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState === 'visible') check()
-    })
-    window.addEventListener('focus', check)
-    setInterval(check, 60 * 60 * 1000) // filet horaire si l'app reste ouverte longtemps
+    checkForUpdate = async () => {
+      if (updateReady || registration.installing || !navigator.onLine) return
+      try {
+        // le serveur répond-il ? (sinon update() échouerait, ou pire, en pleine coupure réseau)
+        const res = await fetch(swUrl, { cache: 'no-store', headers: { 'cache-control': 'no-cache' } })
+        if (res.status === 200) await registration.update()
+      } catch { /* hors ligne : on réessaiera */ }
+    }
+    setInterval(checkForUpdate, 15 * 60 * 1000)
   },
 })
+// retour sur l'app : on cherche une nouvelle version, ou on repropose celle qui attend
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState !== 'visible') return
+  checkForUpdate()
+  offerUpdate()
+})
+// changement de page (refusé par le garde ci-dessous si une version attend… sauf d'un salon à l'autre) :
+// on repropose la mise à jour, par exemple en sortant d'une partie
+router.afterEach((_to, _from, failure) => { if (!failure) offerUpdate() })
 
 // changement de page : on arrive sur la page demandée avec la nouvelle version (un salon se charge
 // très bien par son adresse). Pas d'un salon à l'autre : une partie peut s'y enchaîner.
