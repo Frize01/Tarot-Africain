@@ -27,7 +27,9 @@ const heading = computed(() =>
 
   <!-- pt : place pour la navbar (plaque du joueur en haut à droite) -->
   <!-- fond : le ciel de nuit (SkyBackdrop, App.vue), commun avec Mon compte -->
-  <div class="relative flex min-h-screen items-center justify-center p-4 pt-10 sm:p-6 sm:pt-28">
+  <!-- téléphone : hauteur de l'écran moins la barre d'onglets du bas (déjà réservée sous la page),
+       sinon la page défile toujours un peu même quand le formulaire tient -->
+  <div class="relative flex min-h-[calc(100svh-var(--tabbar-h)-env(safe-area-inset-bottom))] items-center sm:min-h-screen justify-center p-4 pt-10 sm:p-6 sm:pt-28">
     <div class="pointer-events-none absolute inset-x-0 bottom-0 h-48 bg-gradient-to-b from-transparent to-black/70" />
 
     <section class="relative z-10 w-full max-w-md pt-14 sm:max-w-lg">
@@ -43,8 +45,8 @@ const heading = computed(() =>
         </RouterLink>
 
         <div class="px-5 pb-6 pt-14 sm:px-8 sm:pb-8 sm:pt-16">
-          <div class="mb-6 text-center">
-            <h1 class="flex items-center justify-center gap-3 font-luckiest text-3xl text-parchment-50 [text-shadow:0_3px_0_var(--color-ink-975)] sm:text-4xl">
+          <div class="mb-4 text-center sm:mb-6">
+            <h1 class="flex items-center justify-center gap-3 font-luckiest text-2xl text-parchment-50 [text-shadow:0_3px_0_var(--color-ink-975)] sm:text-4xl">
               <VIcon name="suit-spade" class="text-base text-gold-300/70" />
               {{ heading.title }}
               <VIcon name="suit-club" class="text-base text-gold-300/70" />
@@ -53,7 +55,7 @@ const heading = computed(() =>
           </div>
 
           <!-- Onglets -->
-          <nav class="mb-6 grid grid-cols-2 rounded-lg border border-gold-300/20 bg-ink-975/50 p-1" aria-label="Inscription ou connexion">
+          <nav class="mb-4 grid grid-cols-2 sm:mb-6 rounded-lg border border-gold-300/20 bg-ink-975/50 p-1" aria-label="Inscription ou connexion">
             <button
               v-for="t in tabs"
               :key="t.key"

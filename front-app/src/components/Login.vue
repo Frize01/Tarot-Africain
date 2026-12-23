@@ -47,7 +47,7 @@ async function handleLogin() {
 </script>
 
 <template>
-  <form class="grid gap-5" @submit.prevent="handleLogin">
+  <form class="grid gap-3.5" @submit.prevent="handleLogin">
     <!-- ── Login ── (commentaire DANS le form : un seul élément racine, sinon la <Transition> de AuthView
          ne sait pas l'animer en dev et le formulaire ne s'affiche jamais au changement d'onglet) -->
     <div>
@@ -80,47 +80,10 @@ async function handleLogin() {
       {{ submitting ? 'Connexion…' : 'Se connecter' }}
     </button>
 
-      <!-- Séparateur façon carte : ── ♦ ou … ♦ ── -->
-      <div class="flex items-center gap-2 text-gold-300/20" aria-hidden="true">
-        <span class="h-px flex-1 bg-current" />
-        <span class="text-[10px] font-bold uppercase tracking-[0.2em] text-gold-300/70"><VIcon name="suit-diamond" /> ou se connecter avec <VIcon name="suit-diamond" /></span>
-        <span class="h-px flex-1 bg-current" />
-      </div>
-
-      <div class="grid grid-cols-3 gap-2.5">
-        <button type="button" class="btn-social" aria-label="Continuer avec Google">
-          <VIcon name="google" class="h-[18px] w-[18px]" />
-        </button>
-
-        <button type="button" class="btn-social" aria-label="Continuer avec Apple">
-          <VIcon name="apple" class="h-[18px] w-[18px]" />
-        </button>
-
-        <button type="button" class="btn-social" aria-label="Continuer avec GitHub">
-          <VIcon name="github" class="h-[18px] w-[18px]" />
-        </button>
-      </div>
   </form>
 </template>
 
 <style scoped>
-/* Boutons réseaux sociaux : contour doré discret */
-.btn-social {
-  display: grid;
-  place-items: center;
-  height: 2.75rem;
-  border-radius: 0.375rem;
-  border: 1px solid color-mix(in srgb, var(--color-gold-300) 30%, transparent);
-  background: color-mix(in srgb, var(--color-ink-975) 50%, transparent);
-  color: var(--color-parchment-50);
-  transition: background-color 0.15s, border-color 0.15s;
-}
-.btn-social:hover {
-  background: color-mix(in srgb, var(--color-gold-300) 10%, transparent);
-  border-color: color-mix(in srgb, var(--color-gold-300) 60%, transparent);
-}
-
-
 /* Case à cocher dorée */
 .ink-check {
   appearance: none;
