@@ -40,7 +40,7 @@ export default {
   },
 
   /** (hôte, lobby) change les réglages de la partie (ex. { lives: 5 }) ; renvoie { settings } */
-  updateSettings(roomId: string, settings: Record<string, number>) {
+  updateSettings(roomId: string, settings: Record<string, number | string>) {
     return apiHandler('put', `/api/rooms/${roomId}/settings`, settings)
   },
 

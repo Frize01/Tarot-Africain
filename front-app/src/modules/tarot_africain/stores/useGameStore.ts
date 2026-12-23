@@ -521,6 +521,8 @@ export const useGameStore = defineStore('game', {
       lobby.roomId = room.id
       lobby.roomCode = room.code
       lobby.myId = myId
+      // réglages de la partie (dont la pièce 3D) : connus même en arrivant directement sur la table
+      if (room.settings) lobby.settings = { ...room.settings }
       this.vote = payload.vote ?? null
       // partie terminée (refresh sur l'écran de fin) : gagnants enregistrés
       if (payload.gameOver) {

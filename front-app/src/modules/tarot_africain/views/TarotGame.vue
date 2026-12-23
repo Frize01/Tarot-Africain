@@ -140,7 +140,7 @@ onUnmounted(() => {
   <div class="game-wrapper" :class="`mode-${mode}`">
     <template v-if="state.players.length">
       <!-- :key → changer la qualité recrée la scène 3D -->
-      <TarotTable3D v-if="mode === '3d'" :key="settings.quality" :quality="settings.quality" :game="state" :can-play="canPlay" :look-sync="game.lookSync" @play="onPlay" @spectate="game.spectate" />
+      <TarotTable3D v-if="mode === '3d'" :key="`${settings.quality}-${lobby.settings.room}`" :quality="settings.quality" :room="String(lobby.settings.room ?? '')" :game="state" :can-play="canPlay" :look-sync="game.lookSync" @play="onPlay" @spectate="game.spectate" />
       <!-- 2D : clic droit = joueur suivant en mode spectateur (comme en 3D) -->
       <TarotTable2D v-else :game="state" :can-play="canPlay" @play="onPlay" @contextmenu.prevent="(e: MouseEvent) => state.spectating && game.spectate(e.shiftKey ? -1 : 1)" />
       <TarotHud

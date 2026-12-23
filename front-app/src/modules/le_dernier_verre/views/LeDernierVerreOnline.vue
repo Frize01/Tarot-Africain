@@ -169,9 +169,9 @@ onUnmounted(() => {
 <template>
   <div class="ldv-wrap">
     <template v-if="state.players.length">
-      <!-- :key → changer la qualité recrée la scène 3D -->
+      <!-- :key → changer la qualité ou la pièce recrée la scène 3D -->
       <LdvTable3D
-        :key="settings.quality" :quality="settings.quality"
+        :key="`${settings.quality}-${lobby.settings.room}`" :quality="settings.quality" :room="String(lobby.settings.room ?? '')"
         :game="state" :can-play="myTurn" :selected="selectedIds"
         :revealing="diving" :challenger="game.challengerSeat.value" :look-sync="game.lookSync"
         @play="onCardClick"

@@ -22,4 +22,13 @@ return [
     // (hydratation, précompilation des shaders). On rallonge une seule fois le tour d'ouverture de ce
     // sursis pour que le joueur qui ouvre ne voie pas son temps déjà entamé en arrivant à la table.
     'first_turn_grace_seconds' => 8,
+
+    // Pièce 3D où se joue la partie, choisie par l'hôte dans le lobby (réglage commun à tous les jeux,
+    // cf. Room::settingsSchema). Identifiant => nom affiché ; chaque pièce a son dossier côté front
+    // (front-app/src/core/three/building/<id>). Un jeu peut changer la pièce par défaut : clé 'room'
+    // de son fichier de config.
+    'rooms' => [
+        'salon' => 'Le salon',
+    ],
+    'room_default' => 'salon',
 ];

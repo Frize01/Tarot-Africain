@@ -5,7 +5,7 @@
  */
 import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
 import { useRouter } from 'vue-router'
-import { useLobbyStore } from './useLobbyStore'
+import { useLobbyStore, type SettingValue } from './useLobbyStore'
 import { useRoomLocation } from './useRoomLocation'
 import roomsApi from '@/core/api/rooms'
 import { gamePath, getGameModule, lobbyPath } from '@/core/games/registry'
@@ -63,15 +63,33 @@ const makeRoomPublic = async () => {
 
 /* ───────── Réglages de la partie (déclarés par le jeu, ex. nombre de vies) ─────────
    L'hôte ajuste avec − / + ; la valeur s'affiche aussitôt et part au serveur après une courte pause
-   (plusieurs clics = un seul envoi). Les autres joueurs la reçoivent en direct (RoomSettingsUpdated). */
-const settingEntries = computed(() => Object.entries(lobbyStore.settingsSchema))
+   (plusieurs clics = un seul envoi). Les autres joueurs la reçoivent en direct (RoomSettingsUpdated).
+   Réglages à choix (type 'choice', ex. la pièce 3D) : une option par bouton, rangés à part sous les autres. */
+const settingEntries = computed(() => Object.entries(lobbyStore.settingsSchema).flatMap(([key, rule]) => rule.type === 'choice' ? [] : [[key, rule] as const]))
+const choiceEntries = computed(() => Object.entries(lobbyStore.settingsSchema).flatMap(([key, rule]) => rule.type === 'choice' ? [[key, rule] as const] : []))
+const hasSettings = computed(() => settingEntries.value.length + choiceEntries.value.length > 0)
+/** valeur en vigueur d'un réglage numérique (choix de l'hôte, sinon défaut du jeu) */
+function numValue(key: string): number {
+  const rule = lobbyStore.settingsSchema[key]
+  return Number(lobbyStore.settings[key] ?? (rule && rule.type !== 'choice' ? rule.default : 0))
+}
+/** option en vigueur d'un réglage à choix */
+function choiceValue(key: string): string {
+  const rule = lobbyStore.settingsSchema[key]
+  return String(lobbyStore.settings[key] ?? (rule?.type === 'choice' ? rule.default : ''))
+}
+function choiceLabel(key: string): string {
+  const rule = lobbyStore.settingsSchema[key]
+  const value = choiceValue(key)
+  return (rule?.type === 'choice' && rule.options.find((o) => o.value === value)?.label) || value
+}
 // panneau de gauche : invitation ou réglages
 const LEFT_TABS = [{ id: 'invite', label: 'Inviter' }, { id: 'settings', label: 'Réglages' }] as const
 const leftTab = ref<'invite' | 'settings'>('invite')
 let settingsTimer: ReturnType<typeof setTimeout> | undefined
-let settingsBeforeEdit: Record<string, number> | null = null
+let settingsBeforeEdit: Record<string, SettingValue> | null = null
 
-function setSetting(key: string, next: number) {
+function setSetting(key: string, next: SettingValue) {
   const current = lobbyStore.settings[key] ?? lobbyStore.settingsSchema[key]?.default
   if (next === current) return
   settingsBeforeEdit ??= { ...lobbyStore.settings }
@@ -82,17 +100,21 @@ function setSetting(key: string, next: number) {
 
 function stepSetting(key: string, delta: number) {
   const rule = lobbyStore.settingsSchema[key]
-  if (!rule || !lobbyStore.isHost) return
-  const current = lobbyStore.settings[key] ?? rule.default
-  setSetting(key, Math.min(rule.max, Math.max(rule.min, current + delta)))
+  if (!rule || rule.type === 'choice' || !lobbyStore.isHost) return
+  setSetting(key, Math.min(rule.max, Math.max(rule.min, numValue(key) + delta)))
 }
 
 /** Réglage interrupteur (type 'toggle') : bascule 0/1. */
 function toggleSetting(key: string) {
   const rule = lobbyStore.settingsSchema[key]
-  if (!rule || !lobbyStore.isHost) return
-  const current = lobbyStore.settings[key] ?? rule.default
-  setSetting(key, current ? 0 : 1)
+  if (!rule || rule.type === 'choice' || !lobbyStore.isHost) return
+  setSetting(key, numValue(key) ? 0 : 1)
+}
+
+/** Réglage à choix (type 'choice') : l'option cliquée. */
+function chooseSetting(key: string, value: string) {
+  if (!lobbyStore.isHost) return
+  setSetting(key, value)
 }
 
 async function saveSettings() {
@@ -300,7 +322,7 @@ onUnmounted(async () => {
                       @click="leftTab = t.id">{{ t.label }}</button>
             </div>
 
-            <div v-if="leftTab === 'invite' || !settingEntries.length" role="tabpanel"
+            <div v-if="leftTab === 'invite' || !hasSettings" role="tabpanel"
                  class="flex flex-1 flex-col items-center justify-center gap-5">
               <div>
                 <p class="text-[10px] font-bold uppercase tracking-[0.3em] text-gold-300/70">Code du salon</p>
@@ -336,15 +358,15 @@ onUnmounted(async () => {
                   <!-- Interrupteur oui/non (type 'toggle') -->
                   <template v-if="rule.type === 'toggle'">
                     <button v-if="lobbyStore.isHost" type="button" role="switch"
-                            :aria-checked="!!(lobbyStore.settings[key] ?? rule.default)" :aria-label="rule.label"
+                            :aria-checked="!!numValue(key)" :aria-label="rule.label"
                             class="relative h-7 w-12 shrink-0 rounded-full border transition-colors"
-                            :class="(lobbyStore.settings[key] ?? rule.default) ? 'border-gold-300/60 bg-gold-400/80' : 'border-gold-300/30 bg-gold-300/10'"
+                            :class="numValue(key) ? 'border-gold-300/60 bg-gold-400/80' : 'border-gold-300/30 bg-gold-300/10'"
                             @click="toggleSetting(key)">
                       <span class="absolute top-1/2 h-5 w-5 -translate-y-1/2 rounded-full bg-parchment-50 shadow transition-all"
-                            :class="(lobbyStore.settings[key] ?? rule.default) ? 'left-6' : 'left-1'" />
+                            :class="numValue(key) ? 'left-6' : 'left-1'" />
                     </button>
                     <span v-else class="shrink-0 rounded-full border border-gold-300/30 bg-gold-300/10 px-3 py-0.5 text-sm font-bold text-gold-200">
-                      {{ (lobbyStore.settings[key] ?? rule.default) ? 'Oui' : 'Non' }}
+                      {{ numValue(key) ? 'Oui' : 'Non' }}
                     </span>
                   </template>
 
@@ -353,20 +375,45 @@ onUnmounted(async () => {
                     <div v-if="lobbyStore.isHost" class="flex items-center gap-2" role="group" :aria-label="rule.label">
                       <button type="button"
                               class="h-8 w-8 rounded-md border border-gold-300/40 bg-transparent text-lg font-bold leading-none text-gold-200 transition-colors hover:bg-gold-300/10 disabled:cursor-not-allowed disabled:opacity-30"
-                              :disabled="(lobbyStore.settings[key] ?? rule.default) <= rule.min"
+                              :disabled="numValue(key) <= rule.min"
                               :aria-label="`${rule.label} : moins`" @click="stepSetting(key, -1)">−</button>
                       <span class="w-8 text-center text-lg font-bold tabular-nums text-gold-200" aria-live="polite">
-                        {{ lobbyStore.settings[key] ?? rule.default }}
+                        {{ numValue(key) }}
                       </span>
                       <button type="button"
                               class="h-8 w-8 rounded-md border border-gold-300/40 bg-transparent text-lg font-bold leading-none text-gold-200 transition-colors hover:bg-gold-300/10 disabled:cursor-not-allowed disabled:opacity-30"
-                              :disabled="(lobbyStore.settings[key] ?? rule.default) >= rule.max"
+                              :disabled="numValue(key) >= rule.max"
                               :aria-label="`${rule.label} : plus`" @click="stepSetting(key, 1)">+</button>
                     </div>
                     <span v-else class="shrink-0 rounded-full border border-gold-300/30 bg-gold-300/10 px-3 py-0.5 text-sm font-bold tabular-nums text-gold-200">
-                      {{ lobbyStore.settings[key] ?? rule.default }}
+                      {{ numValue(key) }}
                     </span>
                   </template>
+                </div>
+
+                <!-- Réglages à choix (pièce 3D…) : une option par bouton, l'hôte choisit, les autres voient le choix -->
+                <div v-for="[key, rule] in choiceEntries" :key="key"
+                     class="flex flex-col gap-2.5 rounded-lg border border-gold-300/10 bg-gold-300/[0.03] px-4 py-3">
+                  <span class="flex items-center justify-between gap-4">
+                    <span class="flex min-w-0 flex-col gap-0.5">
+                      <span class="flex items-center gap-1.5 text-sm font-semibold text-parchment-50/85">
+                        <VIcon v-if="key === 'room'" name="home" class="h-4 w-4" />{{ rule.label }}
+                      </span>
+                      <span v-if="rule.help" class="text-xs italic text-parchment-50/55">{{ rule.help }}</span>
+                    </span>
+                    <span v-if="!lobbyStore.isHost" class="shrink-0 rounded-full border border-gold-300/30 bg-gold-300/10 px-3 py-0.5 text-sm font-bold text-gold-200">
+                      {{ choiceLabel(key) }}
+                    </span>
+                  </span>
+                  <div v-if="lobbyStore.isHost" class="grid grid-cols-2 gap-2 sm:grid-cols-3" role="radiogroup" :aria-label="rule.label">
+                    <button v-for="opt in rule.options" :key="opt.value" type="button" role="radio"
+                            :aria-checked="choiceValue(key) === opt.value"
+                            class="rounded-md border px-3 py-2 text-sm font-bold transition-colors"
+                            :class="choiceValue(key) === opt.value
+                              ? 'border-gold-300/70 bg-gold-400/20 text-gold-100'
+                              : 'border-gold-300/25 bg-transparent text-parchment-50/70 hover:bg-gold-300/10'"
+                            @click="chooseSetting(key, opt.value)">{{ opt.label }}</button>
+                  </div>
                 </div>
               </div>
             </div>

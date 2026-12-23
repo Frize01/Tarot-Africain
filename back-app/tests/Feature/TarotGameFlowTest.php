@@ -933,6 +933,33 @@ it("départage les derniers joueurs éliminés à la même manche par le plus pe
 
 // ----- Réglages de la partie (lobby) ------------------------------------------------
 
+it("laisse l'hôte choisir la pièce 3D dans le lobby, retrouvée par la table après un refresh", function () {
+    config(['game.rooms' => ['salon' => 'Le salon', 'taverne' => 'La taverne']]);
+    $users = makeUsers(3);
+    $room  = setupRoom($users, start: false);
+
+    as_($users[1]);
+    $lobby = $this->postJson("/api/rooms/{$room->code}/join")->assertOk()->json();
+    expect($lobby['settings']['room'])->toBe('salon')
+        ->and($lobby['settingsSchema']['room'])->toMatchArray(['type' => 'choice', 'default' => 'salon'])
+        ->and(array_column($lobby['settingsSchema']['room']['options'], 'value'))->toBe(['salon', 'taverne']);
+    $this->putJson("/api/rooms/{$room->id}/settings", ['room' => 'taverne'])->assertForbidden();
+
+    as_($users[0]);
+    $this->putJson("/api/rooms/{$room->id}/settings", ['room' => 'grenier'])->assertUnprocessable();
+    $this->putJson("/api/rooms/{$room->id}/settings", ['room' => 'taverne'])->assertOk()
+        ->assertJsonPath('settings.room', 'taverne')->assertJsonPath('settings.lives', 10);
+
+    $this->postJson("/api/rooms/{$room->id}/start")->assertOk();
+    $this->postJson("/api/rooms/{$room->id}/game/init")->assertOk();
+    $this->getJson("/api/rooms/{$room->code}/state")->assertOk()->assertJsonPath('room.settings.room', 'taverne');
+
+    // pièce retirée depuis : on retombe sur celle par défaut
+    config(['game.rooms' => ['salon' => 'Le salon']]);
+    expect($room->refresh()->gameSettings()['room'])->toBe('salon');
+});
+
+
 it("laisse l'hôte régler le nombre de vies dans le lobby (1 à 20), appliqué au lancement", function () {
     $users = makeUsers(3);
     $room  = setupRoom($users, start: false);
@@ -940,7 +967,7 @@ it("laisse l'hôte régler le nombre de vies dans le lobby (1 à 20), appliqué 
     // réglages en vigueur et possibles renvoyés au lobby, 10 vies par défaut
     as_($users[1]);
     $lobby = $this->postJson("/api/rooms/{$room->code}/join")->assertOk()->json();
-    expect($lobby['settings'])->toBe(['lives' => 10, 'simultaneous' => 0, 'spectatorHands' => 1])
+    expect($lobby['settings'])->toBe(['lives' => 10, 'simultaneous' => 0, 'spectatorHands' => 1, 'room' => 'salon'])
         ->and($lobby['settingsSchema']['lives'])->toMatchArray(['min' => 1, 'max' => 20]);
 
     $this->putJson("/api/rooms/{$room->id}/settings", ['lives' => 5])->assertForbidden();

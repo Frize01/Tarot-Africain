@@ -19,8 +19,11 @@ export interface LobbyBot {
   firstname: string
 }
 
+/** Valeur d'un réglage : entier (vies, interrupteur 0/1…) ou identifiant choisi dans une liste (pièce 3D). */
+export type SettingValue = number | string
+
 /** Réglage de partie déclaré par le jeu (back-app config('<slug>.settings')) : entier borné. */
-export interface SettingRule {
+export interface NumberSettingRule {
   label: string
   min: number
   max: number
@@ -30,6 +33,17 @@ export interface SettingRule {
   /** aide affichée sous le libellé (optionnel) */
   help?: string
 }
+
+/** Réglage à choisir dans une liste (ex. la pièce 3D, commune à tous les jeux : cf. back-app Room::settingsSchema). */
+export interface ChoiceSettingRule {
+  label: string
+  type: 'choice'
+  options: { value: string; label: string }[]
+  default: string
+  help?: string
+}
+
+export type SettingRule = NumberSettingRule | ChoiceSettingRule
 
 /**
  * Salon d'attente (lobby), commun à tous les jeux, et identité du joueur dans la room
@@ -51,7 +65,7 @@ export const useLobbyStore = defineStore('lobby', {
     isInLobby: false,
     status: 'waiting' as 'waiting' | 'ready' | 'starting',
     // réglages de la partie choisis par l'hôte (ex. { lives: 10 }) et réglages possibles du jeu
-    settings: {} as Record<string, number>,
+    settings: {} as Record<string, SettingValue>,
     settingsSchema: {} as Record<string, SettingRule>,
   }),
 
@@ -111,7 +125,7 @@ export const useLobbyStore = defineStore('lobby', {
           this.checkStatus()
         })
 
-        .listen('.RoomSettingsUpdated', (data: { settings: Record<string, number> }) => {
+        .listen('.RoomSettingsUpdated', (data: { settings: Record<string, SettingValue> }) => {
           this.settings = { ...data.settings }
         })
 

@@ -28,12 +28,25 @@ class Room extends Model
         'settings'  => 'array',    // réglages choisis par l'hôte (cf. gameSettings)
     ];
 
-    /** Réglages possibles pour le jeu de la room : clé => { label, min, max, default }. */
+    /**
+     * Réglages possibles pour le jeu de la room : clé => { label, min, max, default } (entier borné),
+     * plus la pièce 3D, commune à tous les jeux : { label, type: 'choice', options, default }.
+     */
     public function settingsSchema(): array
     {
         $this->loadMissing('game');
 
-        return config("{$this->game->slug}.settings", []);
+        $rooms   = config('game.rooms', []);
+        $default = config("{$this->game->slug}.room", config('game.room_default'));
+
+        return config("{$this->game->slug}.settings", []) + [
+            'room' => [
+                'label'   => 'Pièce',
+                'type'    => 'choice',
+                'options' => collect($rooms)->map(fn (string $label, string $id) => ['value' => $id, 'label' => $label])->values()->all(),
+                'default' => array_key_exists($default, $rooms) ? $default : array_key_first($rooms),
+            ],
+        ];
     }
 
     /** Réglages en vigueur : ceux de l'hôte, complétés par les valeurs par défaut du jeu. */
@@ -42,7 +55,10 @@ class Room extends Model
         $chosen = $this->settings ?? [];
 
         return collect($this->settingsSchema())
-            ->map(fn (array $rule, string $key) => (int) ($chosen[$key] ?? $rule['default']))
+            ->map(fn (array $rule, string $key) => ($rule['type'] ?? null) === 'choice'
+                // choix dans une liste : une valeur retirée depuis (pièce supprimée…) revient au défaut
+                ? (in_array($chosen[$key] ?? null, array_column($rule['options'], 'value'), true) ? $chosen[$key] : $rule['default'])
+                : (int) ($chosen[$key] ?? $rule['default']))
             ->all();
     }
 

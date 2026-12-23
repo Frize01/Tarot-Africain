@@ -18,6 +18,7 @@ use App\Models\User;
 use App\Models\GameLog;
 use App\Models\GameResult;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Illuminate\Support\Str;
 use App\Models\Game;
 use Illuminate\Support\Facades\DB;
@@ -199,10 +200,15 @@ class RoomController extends Controller
 
         $schema = $room->settingsSchema();
         $data   = $request->validate(collect($schema)
-            ->mapWithKeys(fn (array $rule, string $key) => [$key => "sometimes|integer|between:{$rule['min']},{$rule['max']}"])
+            ->mapWithKeys(fn (array $rule, string $key) => [$key => ($rule['type'] ?? null) === 'choice'
+                ? ['sometimes', 'string', Rule::in(array_column($rule['options'], 'value'))]
+                : "sometimes|integer|between:{$rule['min']},{$rule['max']}"])
             ->all());
+        $data   = collect($data)
+            ->map(fn ($value, string $key) => ($schema[$key]['type'] ?? null) === 'choice' ? (string) $value : (int) $value)
+            ->all();
 
-        $room->update(['settings' => array_merge($room->gameSettings(), array_map('intval', $data))]);
+        $room->update(['settings' => array_merge($room->gameSettings(), $data)]);
         $settings = $room->gameSettings();
 
         broadcast(new RoomSettingsUpdated($room->id, $settings));
@@ -457,6 +463,8 @@ class RoomController extends Controller
                 'code'    => $room->code,
                 'status'  => $room->status,
                 'game'    => $room->game->slug,
+                // réglages en vigueur (dont la pièce 3D) : la table les retrouve après un refresh
+                'settings' => $room->gameSettings(),
                 'players' => $room->players->sortBy(fn($u) => $u->pivot->position)->values()->map(fn($u) => [
                     'id'        => $u->id,
                     'firstname' => $u->firstname,
