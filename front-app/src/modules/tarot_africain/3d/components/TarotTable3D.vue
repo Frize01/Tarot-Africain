@@ -13,7 +13,7 @@ import type { LookSync } from '@/core/three/useLookSync'
 import { avatarForSeat, sanitizeLook, type AvatarLook } from '@/core/three/characters'
 import { useAvatarLook } from '@/composables/useAvatarLook'
 import { clamp } from '@/core/three/math'
-import { buildRoom, roomFog, ROOM_LIGHTS } from '@/core/three/room'
+import { getRoom } from '@/core/three/building'
 import { buildTable, buildChair, FLOOR_Y } from '@/core/three/table'
 import { Avatar, HEAD_LIMITS } from '@/core/three/avatar'
 import { FirstPersonRig } from '@/core/three/firstPerson'
@@ -32,6 +32,8 @@ const props = defineProps<{
   quality?: Quality3D
   /** Regard synchronisé entre joueurs (absent en mode local/démo) */
   lookSync?: LookSync
+  /** pièce 3D où se joue la partie (cf. core/three/building) ; absente → pièce par défaut */
+  room?: string
 }>()
 const emit = defineEmits<{ play: [id: string]; spectate: [dir: 1 | -1] }>()
 
@@ -180,12 +182,13 @@ function init() {
   el.appendChild(renderer.domElement)
 
   scene = new THREE.Scene()
-  scene.fog = roomFog()
+  const room = getRoom(props.room)
+  scene.fog = room.fog()
   scene.background = new THREE.Color(scene.fog.color)
   camera = new THREE.PerspectiveCamera(64, 1, .025, 100)
 
   // Lumières d'ambiance de la salle (tamisées : ambiance de salon de jeu le soir)
-  const L = ROOM_LIGHTS
+  const L = room.lights
   scene.add(new THREE.HemisphereLight(L.hemisphere.sky, L.hemisphere.ground, L.hemisphere.intensity * .35))
   const key = new THREE.DirectionalLight(L.key.color, L.key.intensity * .35)
   key.position.set(...L.key.position)
@@ -205,7 +208,7 @@ function init() {
   pool.shadow.bias = -.0003
   scene.add(pool, pool.target)
 
-  const { group: roomGroup } = buildRoom(quality === 'low' ? 'low' : 'standard')
+  const { group: roomGroup } = room.build(quality === 'low' ? 'low' : 'standard')
   roomTurning.push(roomGroup)
   scene.add(roomGroup, buildTable())
 

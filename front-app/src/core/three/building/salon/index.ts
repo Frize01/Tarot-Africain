@@ -4,24 +4,26 @@
  * La table est au centre (origine), le joueur local du côté +Z, la fenêtre au fond (−Z).
  */
 import {
-  BoxGeometry, CircleGeometry, Color, CylinderGeometry, DoubleSide, Fog, Group, IcosahedronGeometry, InstancedMesh,
+  CircleGeometry, Color, CylinderGeometry, DoubleSide, Fog, Group, IcosahedronGeometry, InstancedMesh,
   Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, PlaneGeometry, PointLight, Quaternion, SphereGeometry,
-  TorusGeometry, Vector3, type BufferGeometry, type Material,
+  TorusGeometry, Vector3, type BufferGeometry,
 } from 'three'
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
-import { canvasTexture, PAINTINGS_ASPECT, sceneTextures, type Quality } from './textures'
-import { lathe, paint, type Profile } from './shapes'
-import { seeded } from './math'
-import { FLOOR_Y } from './table'
+import { canvasTexture, sceneTextures, type Quality } from '../../textures'
+import { lathe, type Profile } from '../../shapes'
+import { seeded } from '../../math'
+import { FLOOR_Y } from '../../table'
+import { Batch, box } from '../kit'
+import type { RoomDesign } from '../types'
+import { PAINTINGS_ASPECT, salonTextures } from './textures'
 
 /** Dimensions de la pièce (murs intérieurs). */
 export const ROOM = { x: 4.4, back: -3.8, front: 3.4, ceiling: FLOOR_Y + 3.25, wainscot: .95 }
 const FOG = '#120d0a'
 
-export const roomFog = () => new Fog(FOG, 6, 14)
+const roomFog = () => new Fog(FOG, 6, 14)
 
 /** Éclairage d'ambiance de la salle (lumières principales posées par la scène). */
-export const ROOM_LIGHTS = {
+const ROOM_LIGHTS = {
   hemisphere: { sky: '#d9c4a0', ground: '#2a1d14', intensity: 1.3 },
   key: { position: [-2.5, 5, 2.5] as [number, number, number], color: '#ffdcb0', intensity: 2.2 },
   fill: { position: [1, 2, -5] as [number, number, number], color: '#8fb0d0', intensity: 1.1 },
@@ -29,32 +31,9 @@ export const ROOM_LIGHTS = {
 
 const y0 = FLOOR_Y
 
-/** Regroupe des pièces peintes (couleurs de sommet) en un seul maillage par matériau. */
-class Batch {
-  private parts: BufferGeometry[] = []
-  constructor(private readonly material: Material) {}
-  add(geo: BufferGeometry, color: string, at: [number, number, number], rotY = 0) {
-    const g = geo.index ? geo.toNonIndexed() : geo
-    if (rotY) g.rotateY(rotY)
-    g.translate(...at)
-    this.parts.push(paint(g, color))
-    return this
-  }
-  mesh(cast = false, receive = true) {
-    // toutes les pièces doivent avoir les mêmes attributs pour être fusionnées
-    if (!this.parts.every((p) => p.getAttribute('uv'))) this.parts.forEach((p) => p.deleteAttribute('uv'))
-    const m = new Mesh(mergeGeometries(this.parts)!, this.material)
-    m.castShadow = cast
-    m.receiveShadow = receive
-    return m
-  }
-}
-
-const box = (w: number, h: number, d: number) => new BoxGeometry(w, h, d)
-
-export function buildRoom(quality: Quality = 'standard') {
+function buildRoom(quality: Quality = 'standard') {
   const low = quality === 'low'
-  const tex = sceneTextures(quality)
+  const tex = { ...sceneTextures(quality), ...salonTextures(quality) }
   const g = new Group()
   g.name = 'Room'
   const W = ROOM.x * 2, D = ROOM.front - ROOM.back, H = ROOM.ceiling - y0
@@ -409,4 +388,12 @@ export function buildRoom(quality: Quality = 'standard') {
 
   lights.forEach((l) => g.add(l))
   return { group: g }
+}
+
+export const salon: RoomDesign = {
+  id: 'salon',
+  name: 'Le salon',
+  fog: roomFog,
+  lights: ROOM_LIGHTS,
+  build: buildRoom,
 }

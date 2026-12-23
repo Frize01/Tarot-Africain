@@ -13,7 +13,7 @@ import type { LookSync } from '@/core/three/useLookSync'
 import { avatarForSeat, sanitizeLook } from '@/core/three/characters'
 import { useAvatarLook } from '@/composables/useAvatarLook'
 import { clamp } from '@/core/three/math'
-import { buildRoom, roomFog, ROOM_LIGHTS } from '@/core/three/room'
+import { getRoom } from '@/core/three/building'
 import { buildTable, buildChair, FLOOR_Y } from '@/core/three/table'
 import { Avatar, HEAD_LIMITS } from '@/core/three/avatar'
 import { FirstPersonRig } from '@/core/three/firstPerson'
@@ -30,6 +30,8 @@ const props = defineProps<{
   game: GameState
   canPlay: boolean
   /** Cartes de ma main que je m'apprête à poser : maintenues levées + surlignées (pas envoyées au centre) */
+  /** pièce 3D où se joue la partie (cf. core/three/building) ; absente → pièce par défaut */
+  room?: string
   selected?: string[]
   /** Révélation en cours : on force la caméra à plonger vers le centre pour voir les cartes retournées */
   revealing?: boolean
@@ -167,12 +169,13 @@ function init() {
   el.appendChild(renderer.domElement)
 
   scene = new THREE.Scene()
-  scene.fog = roomFog()
+  const room = getRoom(props.room)
+  scene.fog = room.fog()
   scene.background = new THREE.Color(scene.fog.color)
   camera = new THREE.PerspectiveCamera(64, 1, .025, 100)
 
   // Lumières d'ambiance de la salle (tamisées : ambiance de salon de jeu le soir)
-  const L = ROOM_LIGHTS
+  const L = room.lights
   scene.add(new THREE.HemisphereLight(L.hemisphere.sky, L.hemisphere.ground, L.hemisphere.intensity * .35))
   const key = new THREE.DirectionalLight(L.key.color, L.key.intensity * .35)
   key.position.set(...L.key.position)
@@ -192,7 +195,7 @@ function init() {
   pool.shadow.bias = -.0003
   scene.add(pool, pool.target)
 
-  const { group: roomGroup } = buildRoom(quality === 'low' ? 'low' : 'standard')
+  const { group: roomGroup } = room.build(quality === 'low' ? 'low' : 'standard')
   roomGroup.rotation.y = roomTurn()
   scene.add(roomGroup, buildTable())
 
