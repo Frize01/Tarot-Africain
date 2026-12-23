@@ -24,7 +24,7 @@ defineSlots<{ content?: () => any }>()
       :placeholder="placeholder"
       :autocomplete="autocomplete"
       :required="required"
-      class="grow bg-transparent"
+      class="min-w-0 grow bg-transparent"
     />
   </label>
 </template>

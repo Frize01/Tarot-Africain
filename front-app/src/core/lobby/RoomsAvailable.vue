@@ -110,7 +110,7 @@ const getHostName = (room: Room) => {
           <VInput
             v-model="roomCode"
             placeholder="Code privé..."
-            class="grow border border-gold-300/30 bg-ink-975/50 text-parchment-50 focus-within:border-gold-300 transition-colors !h-9"
+            class="min-w-0 grow border border-gold-300/30 bg-ink-975/50 text-parchment-50 focus-within:border-gold-300 transition-colors !h-9"
           />
 
           <VButton

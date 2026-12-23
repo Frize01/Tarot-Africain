@@ -9,6 +9,7 @@
  * Tuiles « Inventaire » (membres) et « Paramètres » (tous) : ouvrent la zone latérale (SidePanel) ; leur tuile
  * s'allume tant qu'elle est ouverte (et celle de la page s'éteint).
  * Posée sur le décor (pas de fond), elle défile avec la page.
+ * Ordinateur et tablette seulement : sur téléphone, la barre d'onglets du bas la remplace (MobileTabBar).
  */
 import { computed, watch } from 'vue'
 import { useRoute } from 'vue-router'
@@ -50,7 +51,7 @@ const is = {
 </script>
 
 <template>
-  <header class="nav-header absolute right-0 top-0 z-50 p-2.5 sm:p-4" :class="{ 'is-pushed': panel.current.value }">
+  <header class="nav-header absolute right-0 top-0 z-50 hidden p-2.5 sm:block sm:p-4" :class="{ 'is-pushed': panel.current.value }">
     <nav class="nav-plate flex items-stretch" aria-label="Navigation principale">
       <!-- icône du joueur (cadre doré) : mène à « Mon compte » -->
       <RouterLink

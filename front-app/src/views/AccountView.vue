@@ -22,6 +22,8 @@ import '@/components/account/theme.css'
 import VSkeleton from '@/components/VSkeleton.vue'
 import TypeText from '@/components/TypeText.vue'
 import logoEmblem from '@/assets/images/brand/logo-emblem.webp'
+import goldCoin from '@/assets/images/brand/gold-coin.webp'
+import { formatGold } from '@/core/gold'
 import VIcon from '@/components/VIcon.vue'
 import { useSkyExit } from '@/composables/useSkyExit'
 
@@ -195,27 +197,36 @@ const btnGhost = 'inline-flex h-11 items-center justify-center gap-2 rounded-md 
 
 <template>
   <main class="relative min-h-screen text-parchment-50">
-    <div class="mx-auto grid max-w-[1200px] items-start gap-8 px-3 pb-20 pt-24 sm:px-6 sm:pt-28 lg:grid-cols-[300px_1fr] lg:gap-10">
+    <div class="mx-auto grid max-w-[1200px] items-start gap-8 px-3 pb-20 pt-4 sm:px-6 sm:pt-28 lg:grid-cols-[300px_1fr] lg:gap-10">
 
       <!-- ═════════ La carte du joueur ═════════ -->
-      <!-- z-20 : la bulle du titre passe par-dessus le panneau (en dessous sur mobile) -->
-      <aside class="relative z-20 pt-[62px] lg:sticky lg:top-28">
-        <div class="cst-panel relative mx-auto flex w-full max-w-[300px] flex-col items-center px-6 pb-6 pt-[74px] backdrop-blur-md">
-          <!-- Emblème, à cheval sur le haut de la carte -->
-          <img
-            :src="logoEmblem" alt=""
-            class="absolute left-1/2 top-0 size-[124px] -translate-x-1/2 -translate-y-1/2 rounded-[28px] border-2 border-gold-300/75 object-cover shadow-[0_10px_30px_color-mix(in_srgb,_var(--color-black)_60%,_transparent)]"
-          />
+      <!-- z-20 : la bulle du titre passe par-dessus le panneau (en dessous sur mobile).
+           Téléphone : bandeau compact (emblème et nom côte à côte), le contenu arrive dès le premier écran -->
+      <aside class="relative z-20 sm:pt-[62px] lg:sticky lg:top-28">
+        <div class="cst-panel relative mx-auto flex w-full flex-col items-center px-4 pb-4 pt-4 backdrop-blur-md sm:max-w-[300px] sm:px-6 sm:pb-6 sm:pt-[74px]">
+          <div class="flex w-full items-center gap-3 sm:flex-col sm:gap-0">
+            <!-- Emblème : à côté du nom sur téléphone, à cheval sur le haut de la carte au-delà -->
+            <img
+              :src="logoEmblem" alt=""
+              class="size-16 shrink-0 rounded-2xl border-2 border-gold-300/75 object-cover shadow-[0_10px_30px_color-mix(in_srgb,_var(--color-black)_60%,_transparent)] sm:absolute sm:left-1/2 sm:top-0 sm:size-[124px] sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-[28px]"
+            />
+            <div class="min-w-0 flex-1 sm:flex sm:w-full sm:flex-col sm:items-center">
+              <h1 class="w-full truncate font-luckiest text-2xl leading-tight text-parchment-50 [text-shadow:0_3px_0_var(--color-ink-975)] sm:text-center sm:text-3xl">{{ fullName }}</h1>
+              <!-- titre : un clic ouvre la bulle pour le choisir -->
+              <TitlePicker class="player-title" />
+            </div>
+            <!-- téléphone : les pièces d'or, tout à droite du nom (ailleurs, la plaque de la navbar les montre) -->
+            <p class="flex shrink-0 items-center gap-1.5 self-start pt-1 sm:hidden" :aria-label="`${formatGold(user?.gold)} pièces d'or`">
+              <img :src="goldCoin" alt="" class="size-7 drop-shadow-[0_0_3px_var(--color-black)]" />
+              <span class="font-luckiest pt-[0.12em] text-base leading-none tabular-nums text-parchment-100">{{ formatGold(user?.gold) }}</span>
+            </p>
+          </div>
 
-          <h1 class="w-full truncate text-center font-luckiest text-3xl leading-tight text-parchment-50 [text-shadow:0_3px_0_var(--color-ink-975)]">{{ fullName }}</h1>
-          <!-- titre : un clic ouvre la bulle pour le choisir -->
-          <TitlePicker class="player-title" />
-
-          <div class="my-5 flex w-full items-center gap-2" aria-hidden="true">
+          <div class="my-5 hidden w-full items-center gap-2 sm:flex" aria-hidden="true">
             <span class="h-px flex-1 bg-gold-300/20" /><VIcon name="suit-diamond" class="text-[10px] text-gold-300/70" /><span class="h-px flex-1 bg-gold-300/20" />
           </div>
 
-          <dl class="grid w-full grid-cols-3 gap-2 text-center">
+          <dl class="mt-3 grid w-full grid-cols-3 gap-2 text-center sm:mt-0">
             <div v-for="s in stats" :key="s.key" class="flex flex-col-reverse rounded-lg border border-gold-300/10 bg-gold-300/[0.03] py-2">
               <dt class="text-[9px] font-bold uppercase tracking-[0.15em] text-parchment-50/55">{{ s.label }}</dt>
               <dd class="text-xl font-bold leading-tight tabular-nums text-gold-200">{{ fmt(s.value) }}{{ s.key === 'winRate' ? '%' : '' }}</dd>
@@ -224,7 +235,7 @@ const btnGhost = 'inline-flex h-11 items-center justify-center gap-2 rounded-md 
 
           <button
             :class="btnGhost"
-            class="mt-6 !h-9 w-full !px-4 !text-xs disabled:opacity-50"
+            class="mt-3 !h-9 w-full !px-4 !text-xs disabled:opacity-50 sm:mt-6"
             :disabled="loggingOut"
             @click="handleLogout()"
           >
@@ -243,16 +254,15 @@ const btnGhost = 'inline-flex h-11 items-center justify-center gap-2 rounded-md 
             v-for="item in nav"
             :key="item.key"
             type="button"
-            class="-mb-px flex flex-1 items-center justify-center gap-2 border-b-2 px-2 py-4 text-xs font-bold uppercase tracking-[0.2em] transition-colors"
+            class="-mb-px flex min-h-[56px] flex-1 flex-col items-center justify-center gap-1 border-b-2 px-1 py-2.5 text-[10px] font-bold uppercase tracking-[0.06em] transition-colors sm:flex-row sm:gap-2 sm:px-2 sm:py-4 sm:text-xs sm:tracking-[0.2em]"
             :class="activeNav === item.key
               ? 'border-gold-300 bg-gold-300/[0.06] text-gold-200'
               : 'border-transparent text-parchment-50/50 hover:bg-gold-300/[0.03] hover:text-parchment-50/85'"
             :aria-current="activeNav === item.key ? 'page' : undefined"
-            :aria-label="item.label"
             @click="selectNav(item.key)"
           >
             <VIcon :name="item.icon" class="size-5" />
-            <span class="hidden sm:inline">{{ item.label }}</span>
+            <span>{{ item.label }}</span>
           </button>
         </nav>
 

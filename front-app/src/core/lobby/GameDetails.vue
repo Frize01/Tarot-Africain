@@ -156,7 +156,7 @@ onMounted(() => {
 
   <!-- fond : une fumée noire épaisse (App.vue, commune avec le lobby) -->
   <div class="relative min-h-screen">
-    <div ref="page" class="relative z-20 container mx-auto px-6 md:px-12 lg:px-20 xl:px-32 py-32">
+    <div ref="page" class="relative z-20 container mx-auto px-6 md:px-12 lg:px-20 xl:px-32 pt-8 pb-16 sm:py-32">
       <div class="grid lg:grid-cols-[1fr_320px] gap-12">
         <section>
           <RouterLink :to="{ name: 'games' }" class="v-btn mb-5 border border-gold-300/40 bg-ink-975/60 text-gold-200 backdrop-blur-sm hover:bg-gold-300/10"><VIcon name="chevron-left" /> Retour</RouterLink>

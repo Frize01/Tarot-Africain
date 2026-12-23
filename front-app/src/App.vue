@@ -3,6 +3,7 @@ import TransitionOverlay from '@/transitions/TransitionOverlay.vue'
 import GuestIdentityModal from '@/components/GuestIdentityModal.vue'
 import { specialTransition } from '@/transitions/useRouteTransition'
 import AppNavbar from '@/components/AppNavbar.vue'
+import MobileTabBar from '@/components/navbar/MobileTabBar.vue'
 import SidePanel from '@/components/SidePanel.vue'
 import SkyBackdrop from '@/components/SkyBackdrop.vue'
 import SmokeBackdrop from '@/components/SmokeBackdrop.vue'
@@ -25,6 +26,8 @@ watchEffect(() => document.documentElement.classList.toggle('scroll-always', !!r
     <SmokeBackdrop v-else-if="route.meta.backdrop === 'smoke'" />
   </Transition>
   <AppNavbar v-if="route.meta.navbar" />
+  <!-- téléphone : la navigation passe en barre d'onglets, en bas de l'écran -->
+  <MobileTabBar v-if="route.meta.navbar" />
   <!-- Paramètres / Inventaire : zone ouverte depuis la navbar -->
   <SidePanel v-if="route.meta.navbar" />
 

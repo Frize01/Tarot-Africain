@@ -3,7 +3,9 @@
  * Zone latérale ouverte depuis la navbar (useSidePanel) : Paramètres ou Inventaire.
  * Ordinateur : colonne pleine hauteur à droite ; la page (navbar comprise) se resserre à sa gauche
  * (classe side-open sur <html>, largeur --side-panel-w, cf. main.css) et reste utilisable.
- * Mobile : feuille qui remonte par le bas, sous la navbar, sur un voile ; un clic sur le voile la ferme.
+ * Téléphone : feuille qui remonte par le bas, au-dessus de la barre d'onglets (MobileTabBar), sur un
+ * voile ; un clic sur le voile la ferme. L'inventaire y prend presque toute la hauteur ; les
+ * Paramètres y ajoutent ce que la barre n'a pas (Administration, quitter le mode invité).
  * Au-dessus des pages (rochers de la crypte en z-40 compris), sous la navbar (z-50).
  * La tuile allumée de la navbar indique la zone ouverte ; Échap, la croix ou la tuile la ferment.
  */
@@ -11,6 +13,7 @@ import { computed, onBeforeUnmount, onMounted, watch, watchEffect } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useSidePanel } from '@/composables/useSidePanel'
 import { useAuth } from '@/composables/useAuth'
+import { useLogout } from '@/composables/useLogout'
 import PlayerPreferences from '@/core/settings/PlayerPreferences.vue'
 import InventoryPanel from '@/components/InventoryPanel.vue'
 import VIcon from '@/components/VIcon.vue'
@@ -19,7 +22,8 @@ import VIcon from '@/components/VIcon.vue'
 const appVersion = __APP_VERSION__
 
 const { current, open, close } = useSidePanel()
-const { isLoggedIn, isGuest } = useAuth()
+const { isLoggedIn, isGuest, isAdmin } = useAuth()
+const { logout, loggingOut } = useLogout()
 const route = useRoute()
 const router = useRouter()
 
@@ -74,6 +78,15 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
       <template v-if="current === 'settings'">
         <div class="min-h-0 flex-1 overflow-y-auto px-4 py-5 sm:px-5">
           <PlayerPreferences />
+          <!-- téléphone : ce que la barre d'onglets ne porte pas -->
+          <div v-if="isAdmin || isGuest" class="mt-5 flex flex-col gap-2 sm:hidden">
+            <RouterLink v-if="isAdmin" to="/admin" class="side-link">
+              <VIcon name="admin" class="h-5 w-5" /> Administration
+            </RouterLink>
+            <button v-if="isGuest" type="button" class="side-link side-link--danger" :disabled="loggingOut" @click="logout('')">
+              <VIcon name="logout" class="h-5 w-5" /> Quitter le mode invité
+            </button>
+          </div>
         </div>
         <!-- version de l'application, en pied de panneau (hors défilement) -->
         <p class="shrink-0 border-t border-gold-300/15 px-5 py-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))] text-center text-[11px] tracking-[0.15em] text-parchment-50/40">
@@ -86,14 +99,26 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
 </template>
 
 <style scoped>
-/* Mobile : feuille qui remonte par le bas */
+/* Téléphone : feuille qui remonte par le bas, posée sur la barre d'onglets */
 .side-panel {
-  left: 0; right: 0; bottom: 0;
-  max-height: 80vh;
+  --sheet-bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom));
+  left: 0; right: 0; bottom: var(--sheet-bottom);
+  max-height: calc(100dvh - var(--sheet-bottom) - 12px);
   border-bottom-left-radius: 0; border-bottom-right-radius: 0; border-bottom: none;
 }
-/* inventaire : hauteur fixe, la feuille ne saute pas d'un onglet à l'autre */
-@media (max-width: 639.98px) { .side-panel.is-tall { height: 80vh; } }
+/* inventaire : presque tout l'écran, hauteur fixe (la feuille ne saute pas d'un onglet à l'autre) */
+@media (max-width: 639.98px) { .side-panel.is-tall { height: calc(100dvh - var(--sheet-bottom) - 12px); } }
+/* liens propres au téléphone (Administration, quitter le mode invité) */
+.side-link {
+  display: flex; align-items: center; gap: 10px;
+  min-height: 48px; padding: 0 16px;
+  border-radius: 10px;
+  border: 1px solid color-mix(in srgb, var(--color-gold-300) 25%, transparent);
+  background: color-mix(in srgb, var(--color-gold-300) 4%, transparent);
+  font-size: 14px; font-weight: 700; color: var(--color-gold-200);
+}
+.side-link--danger { color: var(--color-ruby-300); border-color: color-mix(in srgb, var(--color-ruby-500) 35%, transparent); }
+.side-link:disabled { opacity: 0.5; }
 /* Ordinateur : colonne pleine hauteur à droite (la navbar se décale d'autant, cf. AppNavbar) */
 @media (min-width: 640px) {
   .side-panel {

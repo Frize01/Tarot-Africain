@@ -230,12 +230,11 @@ onBeforeUnmount(() => {
   <main class="gallery-page" :class="{ 'gallery-page--from-door': fromDoor }">
     <h1 class="sr-only">Nos jeux</h1>
 
-    <!-- Retour (comme sur la page d'un jeu) : en haut à gauche ; sur téléphone, sous la navbar
-         (elle occupe presque toute la largeur) -->
+    <!-- Retour (comme sur la page d'un jeu) : en haut à gauche -->
     <RouterLink
       :to="{ name: 'home' }"
       @click="markBackward"
-      class="v-btn absolute left-2.5 top-[6.5rem] z-20 border border-gold-300/40 bg-ink-975/60 text-gold-200 backdrop-blur-sm hover:bg-gold-300/10 sm:left-4 sm:top-4"
+      class="v-btn absolute left-2.5 top-4 z-20 border border-gold-300/40 bg-ink-975/60 text-gold-200 backdrop-blur-sm hover:bg-gold-300/10 sm:left-4 sm:top-4"
     ><VIcon name="chevron-left" /> Retour</RouterLink>
 
     <SceneFrame ref="sceneRef" :width="GALLERY_SIZE.w" :height="GALLERY_SIZE.h" pan>
@@ -343,6 +342,10 @@ onBeforeUnmount(() => {
   height: 100svh;
   overflow: hidden;
   background: var(--color-ink-975);
+}
+/* téléphone : l'écran moins la barre d'onglets du bas (la page ne défile pas, la barre reste) */
+@media (max-width: 639.98px) {
+  .gallery-page { height: calc(100svh - var(--tabbar-h) - env(safe-area-inset-bottom)); }
 }
 
 /* Arrivée par la porte : un dernier pas dans la pièce (le noir est le rideau, cf. pageCurtain) */
