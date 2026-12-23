@@ -35,6 +35,38 @@ const qrUrl = `${window.location.origin}${lobbyPath(props.slug, roomCodeUrl)}`
 
 // fiche du jeu (nombre de joueurs) ; en attendant, 0 place vide affichée
 const game = ref<GameInfo | null>(null)
+
+/** Copie par l'ancienne méthode (zone de texte cachée) : http, ou presse-papiers refusé. */
+function copyFallback(text: string) {
+  const area = document.createElement('textarea')
+  area.value = text
+  area.setAttribute('readonly', '')
+  area.style.position = 'fixed'
+  area.style.opacity = '0'
+  document.body.appendChild(area)
+  area.select()
+  const ok = document.execCommand('copy')
+  area.remove()
+  return ok
+}
+
+/** Clic sur le QR code : copie le lien d'invitation, précédé d'une phrase à envoyer telle quelle. */
+async function copyInvite() {
+  const name = game.value?.name
+  const text = `Rejoins-moi${name ? ` pour une partie de ${name}` : ''} sur Cartes sur Table ! `
+    + `Clique sur le lien (ou entre le code ${roomCodeUrl}) :\n${qrUrl}`
+  let ok = false
+  try {
+    if (navigator.clipboard && window.isSecureContext) {
+      await navigator.clipboard.writeText(text)
+      ok = true
+    }
+  } catch { /* refusé : on tente l'ancienne méthode */ }
+  if (!ok) ok = copyFallback(text)
+  if (ok) toast.success("Lien d'invitation copié, prêt à être collé !")
+  else toast.error("Impossible de copier le lien d'invitation.")
+}
+
 const maxPlayers = computed(() => game.value?.max_players ?? 0)
 
 // Actions en cours : spinner sur le bouton + verrou contre les clics répétés
@@ -330,11 +362,17 @@ onUnmounted(async () => {
                   {{ roomCodeUrl }}
                 </p>
               </div>
-              <div class="rounded-lg border-2 border-gold-300/60 bg-white p-3 shadow-xl">
+              <!-- clic : copie le lien d'invitation (avec une phrase d'accompagnement) -->
+              <button type="button" title="Copier le lien d'invitation" aria-label="Copier le lien d'invitation"
+                      class="group relative cursor-pointer rounded-lg border-2 border-gold-300/60 bg-white p-3 shadow-xl transition hover:scale-[1.03] hover:border-gold-300 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-gold-300"
+                      @click="copyInvite">
                 <QrcodeVue :value="qrUrl" :size="200" />
-              </div>
+                <span class="pointer-events-none absolute inset-x-3 bottom-3 flex items-center justify-center gap-1.5 rounded bg-ink-975/85 py-1.5 text-xs font-bold text-gold-200 opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
+                  <VIcon name="copy" /> Copier le lien
+                </span>
+              </button>
               <p class="text-sm italic text-parchment-50/75 balance">
-                Partagez ce QR code pour inviter vos amis !
+                Partagez ce QR code ou touchez-le pour copier le lien d'invitation !
               </p>
             </div>
 
