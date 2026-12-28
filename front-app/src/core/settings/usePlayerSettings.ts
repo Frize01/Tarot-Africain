@@ -7,7 +7,7 @@ import { reactive, watch, watchEffect } from 'vue'
 export type Quality3D = 'low' | 'medium' | 'high'
 
 export interface PlayerSettings {
-  /** volume des sons, 0 à 100 (les sons du jeu arrivent plus tard) */
+  /** volume des bruitages de partie, 0 à 100 (0 = muet ; cf. core/audio/sfx) */
   volume: number
   /** qualité de la scène 3D */
   quality: Quality3D

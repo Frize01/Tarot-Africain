@@ -78,6 +78,8 @@ const router = createRouter({
       { path: '/dev/3d', component: () => import('@/dev/Preview3D.vue') },
       // vraie partie « moi + bots » (IA du serveur) : /dev/partie?bots=3
       { path: '/dev/partie', component: () => import('@/dev/DevBotGame.vue') },
+      // écoute des bruitages de partie
+      { path: '/dev/sons', component: () => import('@/dev/SoundBoard.vue') },
     ] : []),
   ],
 })

@@ -25,6 +25,7 @@ import { useRematch } from '@/core/table/useRematch'
 import { useLobbyStore } from '@/core/lobby/useLobbyStore'
 import { useGameStore } from '../stores/useGameStore'
 import { usePlayerSettings, vibrate } from '@/core/settings/usePlayerSettings'
+import { preloadSfx, sfx } from '@/core/audio/sfx'
 
 // chargée à la demande : un joueur en 2D ne télécharge pas three.js
 const TarotTable3D = defineAsyncComponent(() => import('../3d/components/TarotTable3D.vue'))
@@ -55,7 +56,21 @@ const myTurn = computed(() => !state.spectating &&
   (state.simultaneous && state.phase === 'playing'
     ? !state.iCommitted
     : state.current === state.me) && ['betting', 'playing', 'excuse'].includes(state.phase))
-watch(myTurn, (now, before) => { if (now && !before) vibrate() })
+watch(myTurn, (now, before) => { if (now && !before) vibrate() }) // pas de son : jugé de trop
+
+// Minuteur de mon tour : un tic par seconde sur les 5 dernières
+let tickTimer = 0
+let lastTick = -1
+watch(myTurn, (now) => {
+  window.clearInterval(tickTimer)
+  lastTick = -1
+  if (!now) return
+  tickTimer = window.setInterval(() => {
+    if (!state.turnEndsAt) return // 0 aussi en pause
+    const left = Math.ceil((state.turnEndsAt - Date.now()) / 1000)
+    if (left >= 1 && left <= 5 && left !== lastTick) { lastTick = left; sfx('tick') }
+  }, 200)
+})
 
 /* ---------- Rouage → onglet Partie ---------- */
 const facts = computed<TableFact[]>(() => [
@@ -126,12 +141,14 @@ function onLeaveWindow() {
 
 // Le :gameId de la route est le CODE de la room (cf. Lobby).
 onMounted(() => {
+  void preloadSfx()
   game.init(roomCode)
   window.addEventListener('pagehide', onLeaveWindow)
   window.addEventListener('beforeunload', onLeaveWindow)
 })
 
 onUnmounted(() => {
+  window.clearInterval(tickTimer)
   game.dispose()
   window.removeEventListener('pagehide', onLeaveWindow)
   window.removeEventListener('beforeunload', onLeaveWindow)

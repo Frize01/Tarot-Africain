@@ -10,6 +10,7 @@ import roomsApi from '@/core/api/rooms'
 import appApi from '@/api/appApi'
 import { useLobbyStore } from '@/core/lobby/useLobbyStore'
 import { queryClient } from '@/api/queryClient'
+import { seatPan, sfx } from '@/core/audio/sfx'
 
 // Palette de secours (le backend ne renvoie pas toujours de couleur par joueur)
 export const PLAYER_COLORS = ['#29a8e0', '#f0435f', '#3fb56b', '#f29a2e', '#9b5de5']
@@ -170,8 +171,16 @@ export const useGameStore = defineStore('game', {
         // console.log('dealer = ', this.players[this.dealer].name)
       })
 
+      // son venu du siège du joueur `playerId` (vu de mon siège)
+      const panOf = (playerId: unknown) => seatPan(
+        this.players.findIndex(p => sameId(p.id, playerId)),
+        this.players.findIndex(p => sameId(p.id, lobby.myId)),
+        this.players.length,
+      )
+
       channel.listen('CardsDealt', async (data: any) => {
         this.cardsPerPlayer = data.cardsPerPlayer
+        sfx('shuffle')
         this.players.forEach(p => {
           if (sameId(p.id, lobby.myId)) return
           // Un joueur éliminé ne reçoit pas de cartes (le serveur ne distribue qu'aux vivants) :
@@ -197,6 +206,7 @@ export const useGameStore = defineStore('game', {
       // Manche à 1 carte : toutes les cartes sont retournées au centre d'un coup.
       // Rediffusé quand le propriétaire de l'Excuse a choisi sa valeur.
       channel.listen('BlindRevealed', (data: any) => {
+        if (!this.trick.length) sfx('cardFan') // rediffusé après le choix de l'Excuse : un seul son
         this.blindCards = {}
         this.players.forEach(p => { p.hand = [] })
         this.trick = (data.trick ?? []).map((t: any) => ({
@@ -215,6 +225,7 @@ export const useGameStore = defineStore('game', {
       channel.listen('PlayerAnnounced', (data: any) => {
         const player = this.players.find(p => sameId(p.id, data.playerId))
         if (player) player.announced = data.count
+        sfx('bet', { pan: panOf(data.playerId) })
         this.currentPlayerIndex = data.nextPlayerIndex
       })
 
@@ -223,6 +234,7 @@ export const useGameStore = defineStore('game', {
       })
 
       channel.listen('CardPlayed', (data: any) => {
+        sfx('cardPlace', { pan: panOf(data.playerId) })
         this.trick.push({ playerId: data.playerId, card: data.card, excuseValue: data.excuseValue ?? undefined })
         const player = this.players.find(p => sameId(p.id, data.playerId))
         // retire carte
@@ -244,6 +256,7 @@ export const useGameStore = defineStore('game', {
         // notre propre pose est déjà appliquée en optimiste (playCard) ; on ne la rejoue pas
         if (sameId(pid, lobby.myId)) return
         if (this.trick.some(t => sameId(t.playerId, pid))) return
+        sfx('cardPlace', { pan: panOf(pid) })
         this.trick.push({ playerId: pid, card: null as any, excuseValue: undefined })
         const player = this.players.find(p => sameId(p.id, pid))
         // main connue (spectateur) : la carte posée est encore secrète → on relit les mains au serveur
@@ -269,6 +282,7 @@ export const useGameStore = defineStore('game', {
         setTimeout(() => {
           const nextTrick = this.trick.filter(t => !resolved.includes(t))
           this.trick = nextTrick
+          sfx('trickCollect', { pan: panOf(data.winnerId) })
           const winner = this.players.find(p => sameId(p.id, data.winnerId))
           if (winner) {
             winner.tricksWon++
@@ -307,6 +321,8 @@ export const useGameStore = defineStore('game', {
             ;(player as any).wonCount = 0
           }
         })
+        const mine = data.results.find((r: any) => sameId(r.id, lobby.myId))
+        sfx(mine?.livesLost > 0 ? 'lifeLost' : 'roundEnd')
         this.roundHistory.push(data.results)
         this.lastResults = data.results.map((r: any) => ({ ...r, id: String(r.id) }))
       }))
@@ -314,6 +330,7 @@ export const useGameStore = defineStore('game', {
       channel.listen('GameOver', (data: any) => afterTrickDisplay(() => {
         this.winnerIds = (data.winnerIds?.length ? data.winnerIds : data.winnerId != null ? [data.winnerId] : []).map(String)
         this.gameOverReason = data.reason ?? null
+        sfx(this.winnerIds.some(id => sameId(id, lobby.myId)) ? 'win' : 'gameOver')
         this.phase = Phase.GameOver
         this.turnEndsAt = 0
       }))
@@ -414,6 +431,7 @@ export const useGameStore = defineStore('game', {
         if (me && card && !this.trick.some(t => sameId(t.playerId, lobby.myId))) {
           const prevHand = me.hand
           me.hand = (me.hand ?? []).filter((c: any) => c?.id !== cardId)
+          sfx('cardPlace') // notre propre pose (le serveur ne nous la renvoie pas)
           this.trick.push({ playerId: String(lobby.myId), card, excuseValue: (excuseValue ?? undefined) as 0 | 22 | undefined })
           rollback = () => {
             me.hand = prevHand
