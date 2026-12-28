@@ -27,6 +27,9 @@ const SOUNDS = {
   tick: { files: ['tick'], gain: 0.5 },
   win: { files: ['coins'], gain: 0.9 },
   gameOver: { files: ['game-over'], gain: 0.7 },
+  // Le Tonneau : synthétisés avec ffmpeg (création originale)
+  kegStep: { files: ['keg-step'], gain: 0.5 },
+  kegBoom: { files: ['keg-boom'], gain: 0.9 },
 } as const satisfies Record<string, { files: readonly string[], gain: number }>
 export type SfxName = keyof typeof SOUNDS
 

@@ -6,6 +6,7 @@
  *   ?place=1  mon siège (0 = premier, par défaut) : voir la pièce depuis une autre place
  *   ?vue=2d   force la vue 2D (sinon : préférence enregistrée)
  *   ?piece=belvedere  pièce 3D (cf. core/three/building), salon par défaut
+ *   ?jeu=le_tonneau   jeu (slug), Tarot par défaut
  */
 import { onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -32,7 +33,8 @@ onMounted(async () => {
   const bots = Math.min(4, Math.max(2, Number(route.query.bots ?? 3)))
   const place = Math.min(bots, Math.max(0, Number(route.query.place ?? 0) || 0))
   const room = typeof route.query.piece === 'string' ? route.query.piece : undefined
-  const res = await apiHandler('post', '/api/dev/bot-game', { bots, place, room })
+  const game = typeof route.query.jeu === 'string' ? route.query.jeu : undefined
+  const res = await apiHandler('post', '/api/dev/bot-game', { bots, place, room, game })
   if (!res.success) { error.value = res.message; return }
   router.replace(getGameModule(res.data.game)!.playPath(res.data.code))
 })

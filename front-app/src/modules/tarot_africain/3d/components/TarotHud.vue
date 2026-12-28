@@ -10,6 +10,9 @@ const props = defineProps<{
   rematchBusy?: boolean
   /** Excuse choisie dans la main mais pas encore envoyée : « Annuler » la remet dans la main */
   canCancelExcuse?: boolean
+  /** autres jeux : libellé du bandeau (« MANCHE 3 · 4 EN JEU ») et phrase d'état, à la place de ceux du Tarot */
+  roundLabel?: string
+  statusText?: string
 }>()
 const emit = defineEmits<{ bet: [n: number]; excuse: [v: 0 | 22]; cancelExcuse: []; restart: []; next: []; quit: []; spectate: [dir: 1 | -1] }>()
 
@@ -78,6 +81,7 @@ const gameOverTitle = computed(() => {
 })
 
 const status = computed(() => {
+  if (props.statusText !== undefined) return props.statusText
   const g = props.game
   switch (g.phase) {
     case 'dealing': return 'Distribution des cartes…'
@@ -101,7 +105,7 @@ const totalBets = computed(() => props.game.players.reduce((s, p) => s + (p.bet 
   <div class="hud">
     <!-- Bandeau du tour -->
     <div class="turn-pill">
-      <div class="round">MANCHE {{ game.round }} · {{ game.cardsPerRound }} CARTE{{ game.cardsPerRound > 1 ? 'S' : '' }}</div>
+      <div class="round">{{ roundLabel ?? `MANCHE ${game.round} · ${game.cardsPerRound} CARTE${game.cardsPerRound > 1 ? 'S' : ''}` }}</div>
       <div v-if="game.lastRound" class="last-round">Dernière manche · arrêt voté</div>
       <div class="hud-status">{{ status }}</div>
       <div v-if="secondsLeft !== null" class="timer" :class="{ urgent: secondsLeft <= 5, mine: myTurn || canPlayNow }">

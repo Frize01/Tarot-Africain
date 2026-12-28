@@ -17,6 +17,8 @@ const LABELS: Record<SfxName, string> = {
   tick: 'Minuteur (5 dernières secondes)',
   win: 'Victoire',
   gameOver: 'Défaite',
+  kegStep: 'Tonneau : avance d’une place',
+  kegBoom: 'Tonneau : explosion',
 }
 onMounted(() => { void preloadSfx() })
 onUnmounted(stopAmbiance)

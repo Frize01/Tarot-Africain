@@ -1,13 +1,14 @@
 import type { GameModule } from './types'
 import tarotAfricain from '@/modules/tarot_africain'
 import leDernierVerre from '@/modules/le_dernier_verre'
+import leTonneau from '@/modules/le_tonneau'
 
 /**
  * Jeux disponibles côté front. Ajouter un jeu : créer src/modules/<jeu>/index.ts
  * (cf. GameModule) et l'ajouter ici — ses routes sont alors déclarées automatiquement.
  * Le slug doit correspondre à celui de l'API (config/games.php).
  */
-const MODULES: GameModule[] = [tarotAfricain, leDernierVerre]
+const MODULES: GameModule[] = [tarotAfricain, leDernierVerre, leTonneau]
 
 const BY_SLUG = new Map(MODULES.map((m) => [m.slug, m]))
 

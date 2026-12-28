@@ -21,3 +21,8 @@ volume égalisé, MP3 mono :
 - salon-parquet-1 : « Wood Creak Single V3 » (Rudmer_Rotteveel, #502511)
 - salon-parquet-2 : « Floorboard_creak » (kbnevel, #119837)
 - salon-horloge : « Clock ticking » (Mortifreshman, #237210), ralenti de moitié, 10 s
+
+## Le Tonneau
+
+- keg-boom, keg-step : sons originaux synthétisés pour le projet (ffmpeg : bruit filtré + sinus),
+  aucune source externe.

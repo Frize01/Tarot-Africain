@@ -6,6 +6,7 @@ return [
     'engines' => [
         'tarot_africain'   => App\Games\TarotAfricain\TarotAfricainEngine::class,
         'le_dernier_verre' => App\Games\LeDernierVerre\LeDernierVerreEngine::class,
+        'le_tonneau'       => App\Games\LeTonneau\LeTonneauEngine::class,
     ],
 
     // Succès et titres propres à chaque jeu (App\Rewards\RewardSet) ; ceux communs à tous : App\Rewards\GeneralRewards

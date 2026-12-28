@@ -23,6 +23,16 @@ class GameSeeder extends Seeder
         ]);
 
         \App\Models\Game::create([
+            'id' => 3,
+            'name' => 'Le Tonneau',
+            'slug' => 'le_tonneau',
+            'min_players' => 2,
+            'max_players' => 6,
+            'url' => '/le_tonneau',
+            'description' => 'Un jeu de bluff explosif pour 2 à 6 joueurs : le tonneau de poudre apparaît devant l’un de vous. Chacun choisit en secret 0 ou +1 ; le tonneau avance d’autant de crans… et explose devant celui où il s’arrête. Devine ce que vont jouer les autres et reste le dernier debout !'
+        ]);
+
+        \App\Models\Game::create([
             'id' => 1,
             'name' => 'Tarot Africain',
             'slug' => 'tarot_africain',
