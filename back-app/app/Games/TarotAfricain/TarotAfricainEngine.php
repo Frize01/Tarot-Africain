@@ -769,6 +769,13 @@ class TarotAfricainEngine implements GameEngine
             abort(400, "Ce n'est pas le moment de jouer une carte.");
         }
 
+        // Pli précédent encore affiché (2 s, comme chez les joueurs) : personne ne joue. Sans ce
+        // garde, le gagnant pouvait entamer tout de suite et sa carte arrivait chez les autres en
+        // plein affichage du pli : leur écran l'effaçait et redonnait la main au gagnant.
+        if (config('tarot_africain.trick_display_guard') && now()->getPreciseTimestamp(3) < ($state['trickShownUntil'] ?? 0)) {
+            abort(400, 'Le pli précédent est encore affiché.');
+        }
+
         $alive = $this->alivePlayers($players, $state['lives']);
 
         // ───── Mode simultané : chacun pose quand il veut, face cachée, on révèle à la fin ─────
@@ -835,6 +842,9 @@ class TarotAfricainEngine implements GameEngine
 
         $trick       = $state['trick'];
         $state['trick'] = [];
+        // affichage du pli chez les joueurs : on ne joue pas avant la fin (cf. doPlayCard). Marge de
+        // 0,2 s : l'écran du joueur commence son affichage un peu après nous (temps de réception). En ms.
+        $state['trickShownUntil'] = now()->getPreciseTimestamp(3) + max(0, config('tarot_africain.trick_display_seconds', 2) * 1000 - 200);
 
         // Persist DB à chaque fin de pli
         $this->store->persist($roomId, $state);

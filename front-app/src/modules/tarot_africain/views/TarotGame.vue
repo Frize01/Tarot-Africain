@@ -150,6 +150,8 @@ onUnmounted(() => {
         :forbidden-bet="game.forbiddenBet.value"
         @bet="(n: number) => game.placeBet(state.me, n)"
         @excuse="game.chooseExcuse"
+        :can-cancel-excuse="game.canCancelExcuse.value"
+        @cancel-excuse="game.cancelExcuse"
         :rematch="rematch.rematch.value" :rematch-busy="rematch.busy.value"
         @restart="rematch.join"
         @quit="router.push({ name: 'home' })"

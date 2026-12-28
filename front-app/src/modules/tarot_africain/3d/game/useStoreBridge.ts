@@ -263,6 +263,10 @@ export function useTarotStoreGame() {
     pendingExcuse.value = null
     if (card) store.playCard(card.id, v)
   }
+  /** L'Excuse choisie dans la main, pas encore envoyée : on peut se raviser (manche à 1 carte : non,
+   *  elle est déjà retournée au centre) */
+  const canCancelExcuse = computed(() => pendingExcuse.value != null)
+  function cancelExcuse() { pendingExcuse.value = null }
 
   /**
    * Branche la scène 3D sur la VRAIE partie multijoueur.
@@ -389,5 +393,5 @@ export function useTarotStoreGame() {
   const canPlay = computed(() => state.phase === 'playing' && !state.spectating
     && (state.simultaneous ? !state.iCommitted : state.current === state.me))
 
-  return { state, forbiddenBet, placeBet, playCard, chooseExcuse, nextRound, nextRoundLoading, init, leave, leaveBeacon, abandon, canPlay, lookSync, dispose, spectate }
+  return { state, forbiddenBet, placeBet, playCard, chooseExcuse, canCancelExcuse, cancelExcuse, nextRound, nextRoundLoading, init, leave, leaveBeacon, abandon, canPlay, lookSync, dispose, spectate }
 }

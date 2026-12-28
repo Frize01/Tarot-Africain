@@ -263,13 +263,17 @@ export const useGameStore = defineStore('game', {
             excuseValue: e.excuseValue ?? undefined,
           }))
         }
+        // cartes du pli résolu : à la fin de l'affichage, on ne retire qu'elles (une carte du pli
+        // suivant arrivée entre-temps reste sur la table, et le tour qu'elle a donné est gardé)
+        const resolved = this.trick.slice()
         setTimeout(() => {
-          this.trick = []
+          const nextTrick = this.trick.filter(t => !resolved.includes(t))
+          this.trick = nextTrick
           const winner = this.players.find(p => sameId(p.id, data.winnerId))
           if (winner) {
             winner.tricksWon++
             ;(winner as any).wonCount = ((winner as any).wonCount ?? 0) + (data.trick?.length ?? 0)
-            this.currentPlayerIndex = this.players.findIndex(p => sameId(p.id, data.winnerId))
+            if (!nextTrick.length) this.currentPlayerIndex = this.players.findIndex(p => sameId(p.id, data.winnerId))
           }
 
           // RoundScored / GameOver ont pu arriver pendant l'affichage du pli :

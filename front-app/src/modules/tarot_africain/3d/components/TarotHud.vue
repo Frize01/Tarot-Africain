@@ -8,8 +8,10 @@ const props = defineProps<{
   /** revanche en ligne déjà lancée par un joueur : « Rejouer (x/y) », mis en avant */
   rematch?: { joined: number, total: number } | null
   rematchBusy?: boolean
+  /** Excuse choisie dans la main mais pas encore envoyée : « Annuler » la remet dans la main */
+  canCancelExcuse?: boolean
 }>()
-const emit = defineEmits<{ bet: [n: number]; excuse: [v: 0 | 22]; restart: []; next: []; quit: []; spectate: [dir: 1 | -1] }>()
+const emit = defineEmits<{ bet: [n: number]; excuse: [v: 0 | 22]; cancelExcuse: []; restart: []; next: []; quit: []; spectate: [dir: 1 | -1] }>()
 
 /** État d'un cœur de l'écran de fin de manche : plein, perdu à cette manche (se brise), ou déjà perdu. */
 function heartState(i: number, lives: number, lost: number): 'full' | 'broken' | 'empty' {
@@ -138,6 +140,7 @@ const totalBets = computed(() => props.game.players.reduce((s, p) => s + (p.bet 
           <button class="chip wide" @click="emit('excuse', 0)">0 <small>(perd)</small></button>
           <button class="chip wide" @click="emit('excuse', 22)">22 <small>(gagne)</small></button>
         </div>
+        <button v-if="canCancelExcuse" type="button" class="excuse-cancel" @click="emit('cancelExcuse')">Annuler, jouer une autre carte</button>
       </div>
     </transition>
 
@@ -309,6 +312,12 @@ const totalBets = computed(() => props.game.players.reduce((s, p) => s + (p.bet 
 .chip:active:not(:disabled) { transform: translateY(2px); box-shadow: 0 1px 0 var(--color-ink-500); }
 .chip:disabled { background: var(--color-ink-600); color: var(--color-mist-500); box-shadow: none; cursor: not-allowed; text-decoration: line-through; }
 .chip.wide { padding: 0 18px; font-size: 16px; }
+.excuse-cancel {
+  display: block; margin: 10px auto 0; padding: 6px 12px;
+  border-radius: 999px; border: 1px solid color-mix(in srgb, var(--color-gold-300) 40%, transparent);
+  background: transparent; color: var(--color-parchment-50); font-size: 13px; cursor: pointer;
+}
+.excuse-cancel:hover { background: color-mix(in srgb, var(--color-gold-300) 12%, transparent); }
 .chip small { font-size: 11px; font-weight: 600; opacity: 0.75; }
 
 .hud-modal {

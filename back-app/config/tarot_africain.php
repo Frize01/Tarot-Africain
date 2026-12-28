@@ -40,6 +40,9 @@ return [
     'round_end_auto_seconds' => 20,
     // Pause d'affichage du pli terminé côté front avant que le gagnant ne rejoue.
     'trick_display_seconds' => 2,
+    // Refuser une carte pendant cet affichage (le gagnant ne rejoue pas avant que tous aient vu le
+    // pli). Coupé dans les tests, qui enchaînent les plis sans attendre.
+    'trick_display_guard' => (bool) env('TAROT_TRICK_DISPLAY_GUARD', true),
 
     'cards' => [
         ['id' => 0, 'name' => "L'Excuse", 'value' => null, 'image' => '/tarot_card/0.webp'],
