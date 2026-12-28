@@ -9,6 +9,8 @@ export type Quality3D = 'low' | 'medium' | 'high'
 export interface PlayerSettings {
   /** volume des bruitages de partie, 0 à 100 (0 = muet ; cf. core/audio/sfx) */
   volume: number
+  /** volume de l'ambiance de la pièce (vent, horloge…), 0 à 100, multiplié par `volume` (cf. core/audio/ambiance) */
+  ambiance: number
   /** qualité de la scène 3D */
   quality: Quality3D
   /** vibration quand c'est à toi de jouer (appareils compatibles) */
@@ -20,13 +22,14 @@ export interface PlayerSettings {
 }
 
 const KEY = 'pref.player'
-const DEFAULTS: PlayerSettings = { volume: 80, quality: 'medium', vibrations: true, animations: true, tabBoard: true }
+const DEFAULTS: PlayerSettings = { volume: 80, ambiance: 50, quality: 'medium', vibrations: true, animations: true, tabBoard: true }
 
 function read(): PlayerSettings {
   try {
     const raw = JSON.parse(localStorage.getItem(KEY) ?? '{}')
     return {
       volume: Number.isFinite(raw.volume) ? Math.min(100, Math.max(0, raw.volume)) : DEFAULTS.volume,
+      ambiance: Number.isFinite(raw.ambiance) ? Math.min(100, Math.max(0, raw.ambiance)) : DEFAULTS.ambiance,
       quality: ['low', 'medium', 'high'].includes(raw.quality) ? raw.quality : DEFAULTS.quality,
       vibrations: typeof raw.vibrations === 'boolean' ? raw.vibrations : DEFAULTS.vibrations,
       animations: typeof raw.animations === 'boolean' ? raw.animations : DEFAULTS.animations,

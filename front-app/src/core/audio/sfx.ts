@@ -59,6 +59,12 @@ function installUnlock() {
   for (const ev of ['pointerdown', 'keydown', 'touchend'] as const) window.addEventListener(ev, unlock, { capture: true, passive: true })
 }
 
+/** Contexte audio partagé (ambiance des pièces, cf. ambiance.ts), débloqué au premier geste. */
+export function sharedAudio(): AudioContext | null {
+  installUnlock()
+  return context()
+}
+
 /** Charge tous les bruitages (une seule fois). À appeler en arrivant dans une partie. */
 export function preloadSfx(): Promise<void> {
   installUnlock()

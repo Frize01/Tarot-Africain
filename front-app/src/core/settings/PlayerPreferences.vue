@@ -63,7 +63,19 @@ const QUALITIES: { value: Quality3D; label: string }[] = [
         v-model.number="settings.volume" type="range" min="0" max="100" step="5"
         class="gs-range" aria-label="Volume" :style="{ '--fill': `${settings.volume}%` }"
       />
-      <p class="gs-hint">Les sons du jeu arrivent bientôt.</p>
+      <p class="gs-hint">Bruitages de la partie : cartes, plis, annonces… (0 = tout coupé).</p>
+    </div>
+
+    <div class="gs-row gs-col">
+      <div class="gs-line">
+        <p class="gs-label">Ambiance</p>
+        <span class="gs-value">{{ settings.ambiance }} %</span>
+      </div>
+      <input
+        v-model.number="settings.ambiance" type="range" min="0" max="100" step="5"
+        class="gs-range" aria-label="Ambiance" :style="{ '--fill': `${settings.ambiance}%` }"
+      />
+      <p class="gs-hint">Fond sonore de la pièce : vent, horloge…</p>
     </div>
 
     <label class="gs-row gs-click">

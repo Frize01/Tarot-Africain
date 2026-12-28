@@ -26,6 +26,7 @@ import { useLobbyStore } from '@/core/lobby/useLobbyStore'
 import { useGameStore } from '../stores/useGameStore'
 import { usePlayerSettings, vibrate } from '@/core/settings/usePlayerSettings'
 import { preloadSfx, sfx } from '@/core/audio/sfx'
+import { startAmbiance, stopAmbiance } from '@/core/audio/ambiance'
 
 // chargée à la demande : un joueur en 2D ne télécharge pas three.js
 const TarotTable3D = defineAsyncComponent(() => import('../3d/components/TarotTable3D.vue'))
@@ -140,8 +141,12 @@ function onLeaveWindow() {
 }
 
 // Le :gameId de la route est le CODE de la room (cf. Lobby).
+// ambiance de la pièce choisie dans le lobby (2D comme 3D)
+watch(() => lobby.settings.room, (room) => { void startAmbiance(String(room ?? '')) })
+
 onMounted(() => {
   void preloadSfx()
+  void startAmbiance(String(lobby.settings.room ?? ''))
   game.init(roomCode)
   window.addEventListener('pagehide', onLeaveWindow)
   window.addEventListener('beforeunload', onLeaveWindow)
@@ -149,6 +154,7 @@ onMounted(() => {
 
 onUnmounted(() => {
   window.clearInterval(tickTimer)
+  stopAmbiance()
   game.dispose()
   window.removeEventListener('pagehide', onLeaveWindow)
   window.removeEventListener('beforeunload', onLeaveWindow)
