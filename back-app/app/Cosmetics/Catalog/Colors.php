@@ -57,8 +57,8 @@ class Colors implements CosmeticSet
             $c('anthracite', 'Anthracite', '#2a2a2a', ['accent']),
             $c('nacre', 'Nacre', '#f4efe6', ['accent']),
             // couleurs rares (les succès qui les donnent se règlent dans l'administration)
-            $c('or', 'Or', '#d4a72c', ['hat', 'outfit', 'accent']),
-            $c('pourpre', 'Pourpre royal', '#5b2a6e', ['hat', 'outfit']),
+            $c('or', 'Or', '#d4a72c', ['hat', 'outfit', 'accent'])->rarity('gold'),
+            $c('pourpre', 'Pourpre royal', '#5b2a6e', ['hat', 'outfit'])->rarity('silver'),
         ];
     }
 }

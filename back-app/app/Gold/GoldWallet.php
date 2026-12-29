@@ -92,6 +92,25 @@ class GoldWallet
         });
     }
 
+    /**
+     * Dépense (montant positif) : achat à la boutique. Refusée (InsufficientGold) si le solde ne suffit pas.
+     * À appeler dans la transaction de l'achat, pour que la dépense et ce qu'elle paie aillent ensemble.
+     */
+    public function spend(User $user, int $amount, string $reason, ?string $note = null): GoldTransaction
+    {
+        if ($amount <= 0) {
+            throw new InvalidArgumentException('Le montant d\'une dépense doit être positif.');
+        }
+
+        return $this->locked($user, function (User $u) use ($amount, $reason, $note) {
+            if ($u->gold < $amount) {
+                throw new InsufficientGold($u->gold, $amount);
+            }
+
+            return $this->write($u, -$amount, $reason, null, null, $note);
+        });
+    }
+
     /** Pièces gagnées au temps de jeu aujourd'hui (hors bonus et ajustements). */
     public function playtimeToday(User $user): int
     {

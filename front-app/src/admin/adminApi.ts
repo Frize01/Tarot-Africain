@@ -61,7 +61,7 @@ export default {
     return apiHandler('get', `/api/admin/titles/${id}/holders`)
   },
 
-  // ---- cosmétiques (définis dans le code ; donnés par des succès) ----
+  // ---- cosmétiques (définis dans le code ; donnés par des succès, vendus à la boutique) ----
   getCosmetics() {
     return apiHandler('get', '/api/admin/cosmetics')
   },
@@ -70,6 +70,10 @@ export default {
   },
   getCosmeticHolders(id: number) {
     return apiHandler('get', `/api/admin/cosmetics/${id}/holders`)
+  },
+  /** prix en boutique (null : retiré de la vente) */
+  setCosmeticPrice(id: number, price: number | null) {
+    return apiHandler('put', `/api/admin/cosmetics/${id}/price`, { price })
   },
 
   // ---- joueurs inscrits ----

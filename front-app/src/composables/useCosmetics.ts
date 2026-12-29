@@ -18,7 +18,14 @@ export type CosmeticItem = {
   locked: boolean
   /** comment le débloquer (seulement s'il est verrouillé) */
   hint?: string
+  /** prix en boutique, en pièces d'or (seulement s'il est en vente) */
+  price?: number
+  /** rareté : les rangs des blasons (bronze, silver, gold, mythic) */
+  rarity?: string
 }
+
+/** vitrine « À la une » de la boutique (App\Shop\Showcase) */
+export type ShopShowcase = { featured: string[]; renews_at: string }
 
 /** champ de couleur du look → palette du catalogue (cf. App\Cosmetics\AvatarLook::COLORS) */
 const COLOR_FIELDS: Partial<Record<keyof AvatarLook, string>> = {
@@ -26,16 +33,20 @@ const COLOR_FIELDS: Partial<Record<keyof AvatarLook, string>> = {
 }
 
 const items = ref<CosmeticItem[]>([])
+const shop = ref<ShopShowcase | null>(null)
 let loadedFor: number | null | undefined
 
-async function load(userId: number | null) {
-  if (loadedFor === userId) return
+async function load(userId: number | null, force = false) {
+  if (loadedFor === userId && !force) return
   loadedFor = userId
   try {
     // import différé : authApi importe le routeur, qui importe les vues (dont le miroir)
     const { default: authApi } = await import('@/api/authApi')
-    const { data } = await authApi.get<{ items: CosmeticItem[] }>('/api/cosmetics')
-    if (loadedFor === userId) items.value = data.items
+    const { data } = await authApi.get<{ items: CosmeticItem[]; shop?: ShopShowcase }>('/api/cosmetics')
+    if (loadedFor === userId) {
+      items.value = data.items
+      shop.value = data.shop ?? null
+    }
   } catch {
     loadedFor = undefined // on réessaiera à la prochaine ouverture du miroir
   }
@@ -60,6 +71,8 @@ export function useCosmetics() {
   return {
     /** charge le catalogue (à l'ouverture du miroir) */
     refresh: () => load(user.value?.id ?? null),
+    /** recharge le catalogue (après un achat : ce qui est verrouillé a changé) */
+    reload: () => load(user.value?.id ?? null, true),
     /** indice de déblocage si la valeur est verrouillée pour ce joueur, sinon null */
     lockHint(field: keyof AvatarLook, value: unknown): string | null {
       const item = itemFor(field, value)
@@ -82,5 +95,9 @@ export function useCosmetics() {
     loaded: computed(() => items.value.length > 0),
     /** tout le catalogue, dans l'ordre du serveur (inventaire) */
     items: computed(() => items.value),
+    /** élément du catalogue correspondant à une valeur d'un champ du look */
+    itemFor,
+    /** vitrine de la boutique */
+    shop: computed(() => shop.value),
   }
 }

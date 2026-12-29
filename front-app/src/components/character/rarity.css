@@ -1,0 +1,20 @@
+/*
+ * Rareté des cosmétiques (Loge, boutique) : les rangs des blasons. Les teintes viennent de
+ * rewards/tiers.css (classe tier-<rang> posée sur l'élément, via tierClass) :
+ *   .rar-card : carte teintée au métal de son rang (liseré, lueur, filet du bas)
+ *   .rar-tag  : nom du rang, à la couleur du métal
+ */
+.rar-card {
+  border-color: color-mix(in srgb, var(--tier-mid) 38%, transparent) !important;
+  background:
+    radial-gradient(ellipse 85% 55% at 50% 0%, color-mix(in srgb, var(--tier-mid) 16%, transparent), transparent 75%),
+    color-mix(in srgb, var(--color-black) 28%, transparent) !important;
+  overflow: hidden;
+}
+.rar-card::after {
+  content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 3px; pointer-events: none;
+  background: linear-gradient(90deg, var(--tier-lo), var(--tier-hi), var(--tier-lo));
+}
+.rar-tag { color: var(--tier-hi); font-weight: 700; }
+/* choisie : le liseré doré de la sélection l'emporte */
+.rar-card.on { border-color: var(--color-gold-300) !important; }

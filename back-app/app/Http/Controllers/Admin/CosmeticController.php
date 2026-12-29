@@ -7,10 +7,12 @@ use App\Http\Controllers\Controller;
 use App\Http\Resources\Admin\{AdminAchievementResource, AdminUserResource};
 use App\Models\{Achievement, Cosmetic};
 use App\Rewards\RewardCatalog;
+use Illuminate\Http\Request;
 
 /**
- * Éléments de personnalisation (consultation : ils se définissent dans le code, cf. README).
- * Un élément est gratuit tant qu'aucun succès ne le donne (réglé sur la page du succès).
+ * Éléments de personnalisation (ils se définissent dans le code, cf. README).
+ * Un élément est gratuit tant qu'aucun succès ne le donne (réglé sur la page du succès) et qu'il n'a
+ * pas de prix en boutique (réglé ici).
  */
 class CosmeticController extends Controller
 {
@@ -39,9 +41,19 @@ class CosmeticController extends Controller
         return AdminUserResource::collection($cosmetic->holders()->orderByDesc('earned_at')->limit(200)->get());
     }
 
+    /** Prix en boutique (null : retiré de la vente). */
+    public function price(Request $request, Cosmetic $cosmetic)
+    {
+        abort_if(!$this->catalog->get($cosmetic->code), 404);
+        $data = $request->validate(['price' => ['nullable', 'integer', 'min:1', 'max:1000000']]);
+        $cosmetic->update(['price' => $data['price'] ?? null]);
+
+        return $this->show($cosmetic);
+    }
+
     private function withDetails($query)
     {
-        return $query->withHoldersCount()->with('achievements:id,label,icon,tier,custom,hidden');
+        return $query->withHoldersCount()->withCount('purchases')->with('achievements:id,label,icon,tier,custom,hidden');
     }
 
     private function item(CatalogItem $c, Cosmetic $record): array
@@ -52,8 +64,11 @@ class CosmeticController extends Controller
             'category'     => $c->category,
             'label'        => $c->getLabel(),
             'hex'          => $c->getHex(),
-            // free = tout le monde l'a ; achievement = donné par un ou plusieurs succès
-            'source'       => $record->achievements->isEmpty() ? 'free' : 'achievement',
+            'rarity'       => $c->getRarity(),
+            // free = tout le monde l'a ; achievement = donné par un ou plusieurs succès ; shop = seulement en vente
+            'source'       => $record->achievements->isNotEmpty() ? 'achievement' : ($record->price !== null ? 'shop' : 'free'),
+            'price'        => $record->price,
+            'purchases'    => (int) $record->purchases_count,
             'achievements' => $record->achievements->map(fn (Achievement $a) => AdminAchievementResource::brief($a))->values(),
             'holders'      => (int) $record->holders_count,
         ];

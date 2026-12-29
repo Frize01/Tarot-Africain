@@ -9,7 +9,12 @@ namespace App\Cosmetics;
  *   Cosmetic::make('hat', 'hautdeforme', 'Haut-de-forme')
  *   Cosmetic::color('or', 'Or', '#d4a72c', ['hat', 'outfit', 'accent'])
  *
- * Gratuit tant qu'aucun succès ne le donne ; les succès qui le donnent se règlent dans l'administration.
+ * Gratuit tant qu'aucun succès ne le donne et qu'il n'a pas de prix ; les succès qui le donnent et le
+ * prix en boutique se règlent dans l'administration. Un élément créé pour la boutique déclare son prix
+ * de départ :   Cosmetic::make('hat', 'tricorne', 'Tricorne')->price(600)
+ * (repris seulement à sa création en base ; ensuite c'est l'administration qui fait foi).
+ * Rareté : les rangs des blasons (bronze, silver, gold, mythic), bronze par défaut :
+ *   Cosmetic::make('hat', 'couronne', 'Couronne')->rarity('mythic')->price(750)
  * Le code d'un élément est « catégorie.identifiant » (hat.feutre, color.or). Sa valeur est celle
  * stockée dans le look (users.look) : l'identifiant, sauf pour la carrure (nombre), la moustache
  * (booléen) et les couleurs (#rrggbb).
@@ -23,6 +28,12 @@ class Cosmetic
     /** @var string[] palettes où une couleur est proposée (hair, hat, accent, outfit, shirt) */
     private array $palettes = [];
     private int $sort = 0;
+    /** rangs, ceux des blasons (App\Rewards\Achievement::TIERS) */
+    public const RARITIES = ['bronze', 'silver', 'gold', 'mythic'];
+
+    private string $rarity = 'bronze';
+    /** prix de départ en boutique (null : pas en vente à sa création) */
+    private ?int $price = null;
 
     private function __construct(public readonly string $category, public readonly string $slug, private readonly string $label)
     {
@@ -54,6 +65,25 @@ class Cosmetic
         return $this;
     }
 
+    /** Prix de départ en boutique, en pièces d'or (cf. en-tête). */
+    public function price(int $price): static
+    {
+        $this->price = $price;
+
+        return $this;
+    }
+
+    /** Rareté (cf. en-tête). */
+    public function rarity(string $rarity): static
+    {
+        if (!in_array($rarity, self::RARITIES, true)) {
+            throw new \InvalidArgumentException("Rareté inconnue : {$rarity}");
+        }
+        $this->rarity = $rarity;
+
+        return $this;
+    }
+
     public function placeInCatalog(int $sort): static
     {
         $this->sort = $sort;
@@ -66,6 +96,8 @@ class Cosmetic
     public function getHex(): ?string { return $this->hex; }
     public function getPalettes(): array { return $this->palettes; }
     public function getSort(): int { return $this->sort; }
+    public function getPrice(): ?int { return $this->price; }
+    public function getRarity(): string { return $this->rarity; }
 
     /** Même valeur que dans un look (comparaison souple pour les nombres et les couleurs). */
     public function matches(mixed $value): bool

@@ -33,6 +33,8 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::put('/me/title', [StatsController::class, 'setTitle']);
     // apparence du personnage 3D (miroir de la crypte)
     Route::put('/me/look', [\App\Http\Controllers\LookController::class, 'update']);
+    // boutique : acheter un élément de personnalisation
+    Route::post('/shop/purchases', [\App\Http\Controllers\ShopController::class, 'buy'])->middleware('throttle:game-actions');
 
     Route::post('/rooms', [RoomController::class, 'create']);
     Route::post('/rooms/{room}/open-room', [RoomController::class, 'makeRoomPublic']);
@@ -94,6 +96,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/cosmetics', [Admin\CosmeticController::class, 'index']);
         Route::get('/cosmetics/{cosmetic}', [Admin\CosmeticController::class, 'show']);
         Route::get('/cosmetics/{cosmetic}/holders', [Admin\CosmeticController::class, 'holders']);
+        Route::put('/cosmetics/{cosmetic}/price', [Admin\CosmeticController::class, 'price']);
 
         Route::get('/players', [Admin\PlayerController::class, 'index']);
         Route::get('/players/{player}', [Admin\PlayerController::class, 'show']);

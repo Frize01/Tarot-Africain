@@ -11,7 +11,8 @@ use LogicException;
 /**
  * Catalogue des éléments de personnalisation : un fichier par catégorie (App\Cosmetics\Catalog),
  * recopié en base (table cosmetics) dès qu'il change, comme le catalogue des succès.
- * Le code décrit les éléments ; la base dit quels succès les donnent (achievement_cosmetic, administration).
+ * Le code décrit les éléments ; la base dit quels succès les donnent (achievement_cosmetic) et leur prix
+ * en boutique (cosmetics.price), réglés dans l'administration.
  */
 class CosmeticCatalog
 {
@@ -77,7 +78,12 @@ class CosmeticCatalog
         }
         DB::transaction(function () {
             foreach ($this->all() as $c) {
-                CosmeticRecord::updateOrCreate(['code' => $c->code], $this->row($c));
+                $record = CosmeticRecord::firstOrNew(['code' => $c->code])->fill($this->row($c));
+                // prix de départ : seulement à la création, ensuite l'administration fait foi
+                if (!$record->exists) {
+                    $record->price = $c->getPrice();
+                }
+                $record->save();
             }
         });
         Cache::forever('cosmetics:catalog:v2', $hash);

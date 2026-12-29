@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Cosmétiques : ceux que donnent des succès (et combien de joueurs les ont), puis les gratuits par catégorie. */
+/** Cosmétiques : ceux à débloquer (succès ou boutique : combien de joueurs les ont), puis les gratuits par catégorie. */
 import { computed, onMounted, ref } from 'vue'
 import { useToast } from 'vue-toastification'
 import adminApi from '../adminApi'
@@ -7,6 +7,9 @@ import type { AdminCosmetic } from '../types'
 import { COSMETIC_CATEGORIES, giversText } from '../labels'
 import { ui } from '../ui'
 import VIcon from '@/components/VIcon.vue'
+import { TIERS, tierClass } from '@/rewards'
+
+const rarityName = (r: string) => TIERS.find((t) => t.key === r)?.label ?? r
 
 const toast = useToast()
 const items = ref<AdminCosmetic[]>([])
@@ -35,7 +38,8 @@ const freeGroups = computed(() => {
   <div v-else class="flex flex-col gap-8">
     <p :class="ui.muted">
       Les cosmétiques se définissent dans le code (un fichier par catégorie) : voir README.
-      Un cosmétique est gratuit tant qu’aucun succès ne le donne ; ça se règle sur la page d’un succès (« Ce succès donne »).
+      Un cosmétique est gratuit tant qu’aucun succès ne le donne (réglé sur la page d’un succès, « Ce succès donne »)
+      et qu’il n’a pas de prix en boutique (réglé sur la page du cosmétique).
     </p>
 
     <section aria-label="À débloquer">
@@ -47,8 +51,12 @@ const freeGroups = computed(() => {
             <span v-if="c.hex" class="size-6 shrink-0 rounded-full border border-mist-50/20" :style="{ background: c.hex }" />
             <VIcon v-else name="lock" class="shrink-0 text-ember-200" />
             <span class="min-w-0 flex-1">
-              <span class="block truncate font-bold text-parchment-100">{{ c.label }} <span class="text-xs font-normal text-mist-400">· {{ COSMETIC_CATEGORIES[c.category] ?? c.category }}</span></span>
-              <span class="block truncate" :class="ui.muted">{{ giversText(c.achievements, '') }} · {{ c.holders }} joueur{{ c.holders > 1 ? 's' : '' }}</span>
+              <span class="block truncate font-bold text-parchment-100">{{ c.label }} <span class="text-xs font-normal text-mist-400">· {{ COSMETIC_CATEGORIES[c.category] ?? c.category }} ·</span> <span class="emblem-inline text-xs" :class="tierClass(c.rarity)">{{ rarityName(c.rarity) }}</span></span>
+              <span class="block truncate" :class="ui.muted">
+                <template v-if="c.achievements.length">{{ giversText(c.achievements, '') }} · {{ c.holders }} joueur{{ c.holders > 1 ? 's' : '' }}</template>
+                <template v-if="c.achievements.length && c.price != null"> · </template>
+                <template v-if="c.price != null">{{ c.price }} pièces · {{ c.purchases }} achat{{ c.purchases > 1 ? 's' : '' }}</template>
+              </span>
             </span>
           </RouterLink>
         </li>

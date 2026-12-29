@@ -84,11 +84,18 @@ export interface AdminCosmetic {
   label: string
   /** couleurs seulement */
   hex: string | null
-  /** free = aucun succès ne le donne, tout le monde l'a ; achievement = donné par des succès */
-  source: 'free' | 'achievement'
+  /** rareté (rangs des blasons : bronze, silver, gold, mythic), déclarée dans le code */
+  rarity: string
+  /** free = aucun succès ne le donne et pas en vente, tout le monde l'a ; achievement = donné par des
+   *  succès (et peut-être aussi en vente) ; shop = seulement en vente */
+  source: 'free' | 'achievement' | 'shop'
   achievements: AchievementRef[]
   /** joueurs qui l'ont par un succès */
   holders: number
+  /** prix en boutique (null : pas en vente) */
+  price: number | null
+  /** nombre d'achats */
+  purchases: number
 }
 
 /** Cosmétique à débloquer, sur la fiche d'un joueur */

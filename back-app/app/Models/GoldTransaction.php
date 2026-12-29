@@ -17,6 +17,8 @@ class GoldTransaction extends Model
     public const DAILY_BONUS = 'daily_bonus';
     /** crédit / retrait à la main depuis l'administration */
     public const ADMIN = 'admin';
+    /** achat à la boutique (note : code de l'élément) */
+    public const PURCHASE = 'purchase';
 
     public const UPDATED_AT = null;
 

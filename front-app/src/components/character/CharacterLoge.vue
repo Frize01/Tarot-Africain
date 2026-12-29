@@ -9,6 +9,9 @@
  *    et la barre du bas dit comment l'obtenir) mais ne s'enregistre pas.
  * On travaille sur le brouillon de l'éditeur (useLookEditor) : la barre Annuler / Enregistrer
  * n'apparaît qu'en cas de modification ; quitter la page avec un brouillon demande confirmation.
+ * Un élément verrouillé en vente montre son prix, et la barre propose de l'acheter.
+ * Mode « shop » : la boutique (ShopPanel) remplace le vestiaire ; l'article qu'on y regarde est porté
+ * par le personnage de la scène, sans toucher au brouillon.
  */
 import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { onBeforeRouteLeave } from 'vue-router'
@@ -19,8 +22,19 @@ import { useAvatarLook } from '@/composables/useAvatarLook'
 import { useCosmetics, type CosmeticItem } from '@/composables/useCosmetics'
 import { LOOK_SLOTS, matchingPreset, type LookSlot, type SlotOption } from '@/composables/lookSlots'
 import { PRESETS, presetLook, randomLook, type AvatarLook } from '@/core/three/characters'
+import { useShopPurchase } from '@/composables/useShopPurchase'
+import { formatGold } from '@/core/gold'
+import goldCoin from '@/assets/images/brand/gold-coin.webp'
+import type { MirrorFocus } from '@/composables/lookSlots'
+import ShopPanel from './ShopPanel.vue'
+import { tierClass } from '@/rewards'
+import { rarityOf } from './cosmeticWear'
+import './rarity.css'
+import PurchaseDialog from './PurchaseDialog.vue'
 
 const MirrorBust = defineAsyncComponent(() => import('@/components/MirrorBust.vue'))
+
+const props = withDefaults(defineProps<{ mode?: 'loge' | 'shop' }>(), { mode: 'loge' })
 
 const { draft, dirty, savedFlash, begin, setAll, save, blocked, blockedMessage } = useLookEditor()
 const { look: saved } = useAvatarLook()
@@ -63,6 +77,11 @@ const same = (a: unknown, b: unknown) =>
   typeof a === 'string' && typeof b === 'string' ? a.toLowerCase() === b.toLowerCase() : a === b
 const isOn = (o: SlotOption) => same(slot.value.get(draft.value), o.value)
 const lockOf = (o: SlotOption) => lockHint(field.value, o.value)
+/** rareté de la variante (rang des blasons) */
+const tierOf = (o: SlotOption) => tierClass(rarityOf(cosmetics.itemFor(field.value, o.value)))
+const rareOf = (o: SlotOption) => rarityOf(cosmetics.itemFor(field.value, o.value)) !== 'bronze'
+/** élément verrouillé en vente : son prix */
+const priceOf = (o: SlotOption) => (lockOf(o) ? cosmetics.itemFor(field.value, o.value)?.price ?? null : null)
 const labelOf = (o: SlotOption) => (o.color && isColor.value ? colorLabel(field.value, o.color, o.label) : o.label)
 /** « objet » à photographier pour la vignette (même rendu que les vignettes du catalogue) */
 function thumbItem(o: SlotOption): CosmeticItem {
@@ -72,11 +91,22 @@ function thumbItem(o: SlotOption): CosmeticItem {
 }
 
 /** dernière variante verrouillée essayée : la barre du bas dit comment l'obtenir */
-const lastLock = ref<{ label: string; hint: string } | null>(null)
+const lastLock = ref<{ label: string; hint: string; item: CosmeticItem | null } | null>(null)
 function pick(o: SlotOption) {
   setAll(slot.value.apply(draft.value, o.value))
   const hint = lockOf(o)
-  lastLock.value = hint ? { label: labelOf(o), hint } : null
+  lastLock.value = hint ? { label: labelOf(o), hint, item: cosmetics.itemFor(field.value, o.value) ?? null } : null
+}
+/** l'élément verrouillé essayé est en vente (et toujours porté) : on peut l'acheter */
+const forSale = computed(() => {
+  const it = lastLock.value?.item
+  return it?.price != null && it.locked && blocked.value.some((b) => b.item.code === it.code) ? it : null
+})
+const purchase = useShopPurchase()
+function buyTried() {
+  const it = forSale.value
+  // « Le porter maintenant » : le brouillon le porte déjà, il suffit d'enregistrer
+  if (it) purchase.ask({ ...it, label: lastLock.value?.label ?? it.label }, () => { save(); lastLock.value = null })
 }
 
 /* ─── actions sur le personnage ─── */
@@ -94,6 +124,12 @@ function onSave() { save(); lastLock.value = null }
 /** message de la barre du bas */
 const barText = computed(() => {
   if (savedFlash.value && !dirty.value) return 'Apparence enregistrée.'
+  if (forSale.value && lastLock.value) {
+    const price = `${formatGold(forSale.value.price)} pièces`
+    return forSale.value.hint === 'En vente à la boutique'
+      ? `« ${lastLock.value.label} » : en vente pour ${price}`
+      : `« ${lastLock.value.label} » : ${lastLock.value.hint}, ou ${price}`
+  }
   if (lastLock.value && blocked.value.length) return `« ${lastLock.value.label} » : ${lastLock.value.hint}`
   if (blocked.value.length) return blockedMessage.value
   return 'Modifications non enregistrées.'
@@ -123,6 +159,16 @@ onMounted(() => window.addEventListener('beforeunload', onUnload))
 onBeforeUnmount(() => window.removeEventListener('beforeunload', onUnload))
 
 const ready = ref(false)
+
+/* ─── boutique : l'article regardé est porté par le personnage de la scène ─── */
+const shopPreview = ref<AvatarLook | null>(null)
+const shopFocus = ref<MirrorFocus>('bust')
+function onPreview(look: AvatarLook | null, focus: MirrorFocus) {
+  shopPreview.value = look
+  shopFocus.value = focus
+}
+const stageLook = computed(() => (props.mode === 'shop' && shopPreview.value) || draft.value)
+const stageFocus = computed<MirrorFocus>(() => (props.mode === 'shop' ? shopFocus.value : slot.value.focus))
 </script>
 
 <template>
@@ -132,7 +178,7 @@ const ready = ref(false)
       <div class="stage-view">
         <div class="stage-light" aria-hidden="true" />
         <div class="stage-floor" aria-hidden="true" />
-        <MirrorBust :look="draft" :focus="slot.focus" :distance="1.2" @ready="ready = true" />
+        <MirrorBust :look="stageLook" :focus="stageFocus" :distance="1.2" @ready="ready = true" />
         <div v-if="!ready" class="stage-wait" aria-hidden="true"><span /></div>
         <p class="stage-tip" aria-hidden="true"><VIcon name="chevron-left" /> Glisse pour le faire pivoter <VIcon name="chevron-right" /></p>
         <!-- modèles tout faits (au teint du joueur), posés sur le bas de la scène -->
@@ -153,8 +199,11 @@ const ready = ref(false)
       </footer>
     </section>
 
+    <!-- ═════════ La boutique ═════════ -->
+    <ShopPanel v-if="mode === 'shop'" @preview="onPreview" />
+
     <!-- ═════════ Le vestiaire : familles, éléments, variantes ═════════ -->
-    <section class="cst-panel vestiary flex min-w-0 flex-col overflow-hidden backdrop-blur-md" aria-label="Vestiaire">
+    <section v-else class="cst-panel vestiary flex min-w-0 flex-col overflow-hidden backdrop-blur-md" aria-label="Vestiaire">
       <header class="flex items-center gap-3 border-b border-gold-300/15 px-3 sm:px-4">
         <nav class="families flex flex-1 gap-1" role="tablist" aria-label="Familles">
           <button
@@ -183,7 +232,7 @@ const ready = ref(false)
         <ul v-if="isColor" class="swatches" :aria-label="slot.label">
           <li v-for="o in slot.options" :key="String(o.value)">
             <button
-              type="button" class="swatch" :class="{ on: isOn(o), locked: !!lockOf(o), none: !o.color }"
+              type="button" class="swatch" :class="[tierOf(o), { on: isOn(o), locked: !!lockOf(o), none: !o.color, rare: rareOf(o) }]"
               :aria-pressed="isOn(o)" :aria-label="`${labelOf(o)}${lockOf(o) ? ' (verrouillé)' : ''}`"
               :title="lockOf(o) ? `${labelOf(o)} : ${lockOf(o)}` : labelOf(o)" @click="pick(o)"
             >
@@ -196,12 +245,13 @@ const ready = ref(false)
         <ul v-else class="tiles" :aria-label="slot.label">
           <li v-for="o in slot.options" :key="String(o.value)">
             <button
-              type="button" class="tile" :class="{ on: isOn(o), locked: !!lockOf(o) }"
+              type="button" class="tile rar-card" :class="[tierOf(o), { on: isOn(o), locked: !!lockOf(o) }]"
               :aria-pressed="isOn(o)" :aria-label="`${o.label}${lockOf(o) ? ' (verrouillé)' : ''}`"
               :title="lockOf(o) ?? undefined" @click="pick(o)"
             >
               <CosmeticThumb :item="thumbItem(o)" class="tile-thumb" />
               <span class="tile-name">{{ o.label }}</span>
+              <span v-if="priceOf(o) != null" class="tile-price"><img :src="goldCoin" alt="" /> {{ formatGold(priceOf(o)) }}</span>
               <VIcon v-if="lockOf(o)" name="lock" class="tile-lock" />
               <VIcon v-else-if="isOn(o)" name="check" class="tile-check" />
             </button>
@@ -220,11 +270,16 @@ const ready = ref(false)
           </p>
           <div v-if="dirty" class="flex shrink-0 gap-2">
             <button type="button" class="cst-btn-ghost h-10 px-4 text-sm" @click="cancel">Annuler</button>
-            <button type="button" class="cst-btn h-10 px-4 text-sm" :disabled="blocked.length > 0" @click="onSave">Enregistrer</button>
+            <button v-if="forSale" type="button" class="cst-btn h-10 gap-1.5 px-4 text-sm" @click="buyTried">
+              <img :src="goldCoin" alt="" class="h-5 w-5" /> Acheter
+            </button>
+            <button v-else type="button" class="cst-btn h-10 px-4 text-sm" :disabled="blocked.length > 0" @click="onSave">Enregistrer</button>
           </div>
         </footer>
       </Transition>
     </section>
+
+    <PurchaseDialog />
 
     <!-- quitter la page avec des changements non enregistrés -->
     <Teleport to="body">
@@ -349,6 +404,8 @@ const ready = ref(false)
 .tile.locked .tile-thumb { filter: grayscale(.85) brightness(.6); }
 .tile-name { width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: center; font-size: 12px; color: var(--color-parchment-100); }
 .tile.locked .tile-name { color: color-mix(in srgb, var(--color-parchment-50) 50%, transparent); }
+.tile-price { display: inline-flex; align-items: center; gap: 3px; font-size: 11px; font-weight: 700; color: var(--color-gold-200); font-variant-numeric: tabular-nums; }
+.tile-price img { width: 13px; height: 13px; }
 .tile-lock, .tile-check {
   position: absolute; top: 8px; right: 8px; padding: 3px; border-radius: 9999px; font-size: 18px;
   background: color-mix(in srgb, var(--color-ink-975) 80%, transparent);
@@ -372,6 +429,8 @@ const ready = ref(false)
   background: linear-gradient(135deg, transparent 46%, color-mix(in srgb, var(--color-parchment-50) 55%, transparent) 46% 54%, transparent 54%);
   box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--color-parchment-50) 35%, transparent);
 }
+/* couleur rare : anneau au métal de son rang */
+.swatch.rare:not(.on) { border-color: color-mix(in srgb, var(--tier-mid) 75%, transparent); border-style: dashed; }
 .swatch.locked .swatch-dot { filter: saturate(.4) brightness(.55); }
 .swatch-lock { position: absolute; font-size: 15px; color: var(--color-gold-200); filter: drop-shadow(0 1px 2px var(--color-black)); }
 

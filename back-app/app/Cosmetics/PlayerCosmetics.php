@@ -8,8 +8,11 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Ce qu'un joueur peut porter : les éléments gratuits (qu'aucun succès ne donne) et ceux que
- * donnent ses succès (achievement_cosmetic, réglé dans l'administration).
+ * Ce qu'un joueur peut porter :
+ *  - les éléments gratuits (aucun succès ne les donne et ils ne sont pas en vente) ;
+ *  - ceux que donnent ses succès (achievement_cosmetic, réglé dans l'administration) ;
+ *  - ceux qu'il a achetés à la boutique (cosmetic_purchases).
+ * Un élément peut se gagner par un succès ET s'acheter.
  */
 class PlayerCosmetics
 {
@@ -19,13 +22,16 @@ class PlayerCosmetics
     public function owned(?User $user): array
     {
         $this->catalog->ensureSynced();
-        $givers = $this->givers();
-        $earned = $user ? $user->achievements()->pluck('achievements.id')->flip() : collect();
+        $givers    = $this->givers();
+        $prices    = $this->prices();
+        $earned    = $user ? $user->achievements()->pluck('achievements.id')->flip() : collect();
+        $purchased = $user ? $this->purchased($user) : [];
 
         $owned = [];
         foreach ($this->catalog->all() as $c) {
-            $by = $givers->get($c->code);
-            if (!$by || $by->contains(fn ($a) => isset($earned[$a->id]))) {
+            $by   = $givers->get($c->code);
+            $free = !$by && !isset($prices[$c->code]);
+            if ($free || isset($purchased[$c->code]) || ($by && $by->contains(fn ($a) => isset($earned[$a->id])))) {
                 $owned[$c->code] = true;
             }
         }
@@ -33,12 +39,13 @@ class PlayerCosmetics
         return $owned;
     }
 
-    /** Catalogue pour le miroir : chaque élément, verrouillé ou non pour ce joueur. */
+    /** Catalogue pour le miroir et la boutique : chaque élément, verrouillé ou non pour ce joueur, et son prix s'il est en vente. */
     public function forPlayer(?User $user): array
     {
         $this->rewards->ensureSynced(); // textes des succès pour les indices
         $owned  = $this->owned($user);
         $givers = $this->givers();
+        $prices = $this->prices();
 
         return $this->catalog->all()->values()->map(fn (Cosmetic $c) => array_filter([
             'code'     => $c->code,
@@ -46,14 +53,35 @@ class PlayerCosmetics
             'value'    => $c->getValue(),
             'label'    => $c->getLabel(),
             'palettes' => $c->getPalettes() ?: null,
+            'rarity'   => $c->getRarity(),
+            'price'    => $prices[$c->code] ?? null,
             'locked'   => !isset($owned[$c->code]),
             'hint'     => isset($owned[$c->code]) ? null : $this->hint($givers->get($c->code)),
         ], fn ($v) => $v !== null))->all();
     }
 
-    /** Comment débloquer un élément (texte affiché sous le cadenas) : un succès du code de préférence. */
-    private function hint(Collection $givers): string
+    /** @return array<string, int> code => prix, des éléments en vente */
+    public function prices(): array
     {
+        return DB::table('cosmetics')->whereNotNull('price')->pluck('price', 'code')->map(fn ($p) => (int) $p)->all();
+    }
+
+    /** @return array<string, true> codes achetés par ce joueur */
+    public function purchased(User $user): array
+    {
+        return DB::table('cosmetic_purchases as p')->join('cosmetics as c', 'c.id', '=', 'p.cosmetic_id')
+            ->where('p.user_id', $user->getKey())->pluck('c.code')->flip()->map(fn () => true)->all();
+    }
+
+    /**
+     * Comment débloquer un élément (texte affiché sous le cadenas) : un succès du code de préférence.
+     * Élément seulement en vente (aucun succès ne le donne) : la boutique (le prix est envoyé à part).
+     */
+    private function hint(?Collection $givers): string
+    {
+        if (!$givers || $givers->isEmpty()) {
+            return 'En vente à la boutique';
+        }
         $via = $givers->reject(fn ($a) => $a->hidden)->sortBy('custom')->first();
 
         return match (true) {

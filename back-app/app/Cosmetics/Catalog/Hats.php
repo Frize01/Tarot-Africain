@@ -15,8 +15,8 @@ class Hats implements CosmeticSet
             Cosmetic::make('hat', 'casquette', 'Casquette'),
             Cosmetic::make('hat', 'beret', 'Béret'),
             Cosmetic::make('hat', 'kufi', 'Kufi'),
-            Cosmetic::make('hat', 'toque', 'Toque'),
-            Cosmetic::make('hat', 'hautdeforme', 'Haut-de-forme'),
+            Cosmetic::make('hat', 'toque', 'Toque')->rarity('silver'),
+            Cosmetic::make('hat', 'hautdeforme', 'Haut-de-forme')->rarity('gold'),
         ];
     }
 }

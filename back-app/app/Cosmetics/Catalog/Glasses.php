@@ -12,7 +12,7 @@ class Glasses implements CosmeticSet
         return [
             Cosmetic::make('glasses', 'aucunes', 'Aucunes'),
             Cosmetic::make('glasses', 'rondes', 'Rondes'),
-            Cosmetic::make('glasses', 'monocle', 'Monocle'),
+            Cosmetic::make('glasses', 'monocle', 'Monocle')->rarity('silver'),
         ];
     }
 }
