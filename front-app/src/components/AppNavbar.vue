@@ -6,8 +6,9 @@
  *   [emblème]  [⌂][◉][⛨][⚙][⇥]      ← tuiles (icônes SVG, bulle au survol)
  *
  * Invité : son pseudo, « Créer un compte » et « Quitter le mode invité ». Non connecté : « Se connecter ».
- * Tuiles « Inventaire » (membres) et « Paramètres » (tous) : ouvrent la zone latérale (SidePanel) ; leur tuile
- * s'allume tant qu'elle est ouverte (et celle de la page s'éteint).
+ * Membres : « Joueur » (la vitrine : stats, parties, succès, titres) et « Personnage » (apparence, garde-robe).
+ * Tuile « Paramètres » (tous) : ouvre la zone latérale (SidePanel, onglets Jeu et Compte) ; elle s'allume tant
+ * qu'elle est ouverte (et celle de la page s'éteint).
  * Posée sur le décor (pas de fond), elle défile avec la page.
  * Ordinateur et tablette seulement : sur téléphone, la barre d'onglets du bas la remplace (MobileTabBar).
  */
@@ -31,7 +32,7 @@ const panel = useSidePanel()
 
 const isMember = computed(() => isLoggedIn.value && !isGuest.value)
 
-// titre affiché sous le prénom (données du joueur chargées une fois, partagées avec « Mon compte »)
+// titre affiché sous le prénom (données du joueur chargées une fois, partagées avec la page Joueur)
 watch(() => (isMember.value ? user.value?.id : null), (id) => { if (id != null) rewards.ensureLoaded(id) }, { immediate: true })
 
 // icône du joueur : le logo de l'app en attendant les icônes de joueurs (visiteur non connecté : « ? », cf. template)
@@ -45,7 +46,7 @@ const is = {
   games: page(() => route.name === 'games' || route.name === 'GameDetails'),
   account: page(() => route.path === '/account'),
   admin: page(() => route.path.startsWith('/admin')),
-  inventory: computed(() => panel.current.value === 'inventory'),
+  character: page(() => route.path === '/personnage'),
   settings: computed(() => panel.current.value === 'settings'),
 }
 </script>
@@ -53,11 +54,11 @@ const is = {
 <template>
   <header class="nav-header absolute right-0 top-0 z-50 hidden p-2.5 sm:block sm:p-4" :class="{ 'is-pushed': panel.current.value }">
     <nav class="nav-plate flex items-stretch" aria-label="Navigation principale">
-      <!-- icône du joueur (cadre doré) : mène à « Mon compte » -->
+      <!-- icône du joueur (cadre doré) : mène à la page Joueur -->
       <RouterLink
         :to="isMember ? '/account' : '/auth'"
         class="emblem group relative z-10 block aspect-square h-[76px] shrink-0 rounded-lg p-[3px] sm:h-[86px]"
-        :aria-label="isMember ? 'Mon compte' : 'Se connecter'"
+        :aria-label="isMember ? 'Joueur' : 'Se connecter'"
       >
         <span v-if="isLoggedIn" class="block h-full w-full overflow-hidden rounded-[6px] border border-gold-700 bg-[radial-gradient(circle_at_50%_35%,var(--color-night-500),var(--color-night-950)_75%)]">
           <img :src="avatar" alt="" class="h-full w-full object-cover" />
@@ -92,8 +93,8 @@ const is = {
           <li><NavTile icon="games" label="Jeux" to="/jeux" :active="is.games.value" /></li>
 
           <template v-if="isMember">
-            <li><NavTile icon="account" label="Mon compte" to="/account" :active="is.account.value" /></li>
-            <li><NavTile icon="inventory" label="Inventaire" :active="is.inventory.value" @click="panel.toggle('inventory')" /></li>
+            <li><NavTile icon="account" label="Joueur" to="/account" :active="is.account.value" /></li>
+            <li><NavTile icon="inventory" label="Personnage" to="/personnage" :active="is.character.value" /></li>
             <li v-if="isAdmin"><NavTile icon="admin" label="Administration" to="/admin" :active="is.admin.value" /></li>
           </template>
           <li v-else-if="isGuest"><NavTile icon="account" label="Créer un compte / Se connecter" to="/auth" /></li>

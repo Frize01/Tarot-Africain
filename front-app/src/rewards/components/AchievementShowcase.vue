@@ -1,10 +1,10 @@
 <script setup lang="ts">
 /**
- * Mes blasons : un aperçu (les derniers obtenus, puis les plus avancés) ; « Voir tout » ouvre l'Inventaire de la navbar.
+ * Mes blasons : un aperçu (les derniers obtenus, puis les plus avancés) ; « Voir tout » mène à l'onglet Succès de la page Joueur.
  * Données : useMyRewards (chargées par la page).
  */
 import { computed, ref } from 'vue'
-import { useSidePanel } from '@/composables/useSidePanel'
+import { useRouter } from 'vue-router'
 import { useMyRewards } from '../useMyRewards'
 import type { Achievement } from '../types'
 import AchievementGrid from './AchievementGrid.vue'
@@ -16,7 +16,7 @@ const props = withDefaults(defineProps<{ preview?: number }>(), { preview: 6 })
 
 const rewards = useMyRewards()
 const selected = ref<Achievement | null>(null)
-const panel = useSidePanel()
+const router = useRouter()
 
 const previewList = computed(() => {
   const ratio = (a: Achievement) => (a.progress ? a.progress.current / a.progress.goal : 0)
@@ -31,12 +31,12 @@ const previewList = computed(() => {
   <section>
     <div class="mb-4 flex items-baseline justify-between text-parchment-100">
       <h3 class="font-luckiest text-[15px] uppercase tracking-[0.25em] text-gold-300">Blasons</h3>
-      <!-- tous les blasons : Inventaire, onglet Succès -->
+      <!-- tous les blasons : onglet Succès -->
       <button
         v-if="rewards.loaded" type="button"
         class="shrink-0 text-xs font-bold uppercase tabular-nums tracking-wider text-gold-200 transition hover:text-gold-100"
         :aria-label="`Voir tous les blasons (${rewards.unlockedCount} obtenus sur ${rewards.achievements.length})`"
-        @click="panel.open('inventory')"
+        @click="router.replace({ path: '/account', query: { onglet: 'succes' } })"
       ><TypeText :text="`${rewards.unlockedCount}/${rewards.achievements.length} >`" /></button>
       <VSkeleton v-else class="h-4 w-14" />
     </div>

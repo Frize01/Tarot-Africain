@@ -9,7 +9,7 @@ const requireKnownGame = (to: RouteLocationNormalized) =>
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
-  // même page, autre onglet (?onglet=… de « Mon compte ») : on garde le défilement, sinon retour en haut
+  // même page, autre onglet (?onglet=… de la page Joueur) : on garde le défilement, sinon retour en haut
   scrollBehavior(to, from) {
     if (to.path === from.path) return false
     // arrivée qui place elle-même la page (retour de la galerie par la porte : sur le cachot)
@@ -39,6 +39,13 @@ const router = createRouter({
       path:'/account',
       name: 'account',
       component: () => import('@/views/AccountView.vue'),
+      meta: { navbar: true, backdrop: 'sky' },
+    },
+    // apparence du personnage et garde-robe (cosmétiques)
+    {
+      path: '/personnage',
+      name: 'character',
+      component: () => import('@/views/CharacterView.vue'),
       meta: { navbar: true, backdrop: 'sky' },
     },
 

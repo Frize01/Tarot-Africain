@@ -1,22 +1,26 @@
 <script lang="ts">
 import { ref as moduleRef } from 'vue'
 import type { MyStats as Stats } from '@/types/game'
-/** Stats de « Mon compte », gardées au niveau du module : revenir sur la page ne refait pas le chargement. */
+/** Stats de la page « Joueur », gardées au niveau du module : revenir sur la page ne refait pas le chargement. */
 const statsCache = moduleRef<{ userId: unknown; data: Stats } | null>(null)
 </script>
 
 <script setup lang="ts">
+/**
+ * « Joueur » (/account) : la vitrine du joueur, ce qui le représente aux yeux des autres.
+ * Carte du joueur (nom, titre, pièces d'or, stats) et quatre onglets : Aperçu, Parties, Succès, Titres.
+ * Les réglages du compte (identité, mot de passe) sont dans Paramètres › Compte ; l'apparence et
+ * les cosmétiques dans la page « Personnage ».
+ */
 import { computed, ref, watch, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useAuth } from '@/composables/useAuth'
 import apiMethods from '@/api/appApi'
-import { useLogout } from '@/composables/useLogout'
+import { useSidePanel } from '@/composables/useSidePanel'
 import type { MyStats } from '@/types/game'
-import { useToast } from 'vue-toastification'
 
-import { AchievementShowcase, TitlePicker, useMyRewards } from '@/rewards'
+import { AchievementDetail, AchievementGrid, AchievementShowcase, TitleList, TitlePicker, useMyRewards, type Achievement } from '@/rewards'
 import GamesTab from '@/components/account/GamesTab.vue'
-import CharacterMirror from '@/components/CharacterMirror.vue'
 import GameSummaryDialog, { type SummaryTarget } from '@/components/account/GameSummaryDialog.vue'
 import '@/components/account/theme.css'
 import VSkeleton from '@/components/VSkeleton.vue'
@@ -26,11 +30,10 @@ import goldCoin from '@/assets/images/brand/gold-coin.webp'
 import { formatGold } from '@/core/gold'
 import VIcon from '@/components/VIcon.vue'
 
-const { user, isLoggedIn, isGuest, loginUser } = useAuth()
+const { user, isLoggedIn, isGuest } = useAuth()
 
 const router = useRouter()
 const route = useRoute()
-const toast = useToast()
 // succès (blasons) et titres : module @/rewards
 const rewards = useMyRewards()
 
@@ -45,79 +48,6 @@ onMounted(() => {
 const fullName = computed(() =>
   [user.value?.firstname, user.value?.lastname].filter(Boolean).join(' ') || 'Joueur',
 )
-
-/* ───────── Mon Profil ───────── */
-const firstname = ref(user.value?.firstname ?? '')
-const lastname = ref(user.value?.lastname ?? '')
-const email = ref(user.value?.email ?? '')
-
-watch(user, (u) => {
-  firstname.value = u?.firstname ?? ''
-  lastname.value = u?.lastname ?? ''
-  email.value = u?.email ?? ''
-})
-
-const isProfileDirty = computed(
-  () =>
-    firstname.value !== (user.value?.firstname ?? '') ||
-    lastname.value !== (user.value?.lastname ?? '') ||
-    email.value !== (user.value?.email ?? ''),
-)
-
-const savingProfile = ref(false)
-async function saveProfile() {
-  if (!isProfileDirty.value || savingProfile.value) return
-  savingProfile.value = true
-  try {
-    const res = await apiMethods.updateProfile({
-      firstname: firstname.value.trim(),
-      lastname: lastname.value.trim(),
-      email: email.value.trim(),
-    })
-    if (res.success) {
-      loginUser(res.data.user)
-      toast.success('Profil mis à jour ✅')
-    } else {
-      toast.error(res.message || 'Impossible de mettre à jour le profil')
-    }
-  } finally {
-    savingProfile.value = false
-  }
-}
-
-/* ───────── Sécurité & Accès ───────── */
-const currentPassword = ref('')
-const newPassword = ref('')
-const confirmPassword = ref('')
-const savingPassword = ref(false)
-
-async function savePassword() {
-  if (savingPassword.value) return
-  if (newPassword.value.length < 8) {
-    toast.error('Le nouveau mot de passe doit faire au moins 8 caractères.')
-    return
-  }
-  if (newPassword.value !== confirmPassword.value) {
-    toast.error('La confirmation ne correspond pas.')
-    return
-  }
-  savingPassword.value = true
-  try {
-    const res = await apiMethods.updatePassword({
-      current_password: currentPassword.value,
-      password: newPassword.value,
-      password_confirmation: confirmPassword.value,
-    })
-    if (res.success) {
-      currentPassword.value = newPassword.value = confirmPassword.value = ''
-      toast.success('Mot de passe mis à jour ✅')
-    } else {
-      toast.error(res.message || 'Mot de passe actuel incorrect')
-    }
-  } finally {
-    savingPassword.value = false
-  }
-}
 
 /* ───────── Stats du joueur (tous jeux confondus, GET /api/me/stats) ─────────
    Gardées entre deux visites (cf. statsCache) : on les affiche tout de suite, puis on les rafraîchit. */
@@ -155,22 +85,32 @@ const fmt = (n: number) => n.toLocaleString('fr-FR')
 
 /* ───────── Navigation (onglets + pastille glissante) ─────────
    La section est dans l'URL (/account?onglet=parties) : la navbar y mène directement. */
-const SLUGS: Record<string, string> = { dashboard: '', games: 'parties', profile: 'profil', security: 'securite' }
+const SLUGS: Record<string, string> = { dashboard: '', games: 'parties', achievements: 'succes', titles: 'titres' }
 const keyFromQuery = () => Object.keys(SLUGS).find((k) => SLUGS[k] && SLUGS[k] === route.query.onglet) ?? 'dashboard'
 const activeNav = ref(keyFromQuery())
 watch(() => route.query.onglet, () => { activeNav.value = keyFromQuery() })
 
+// anciens liens (?onglet=profil / securite) : ces réglages sont désormais dans Paramètres › Compte
+const panel = useSidePanel()
+if (route.query.onglet === 'profil' || route.query.onglet === 'securite') {
+  panel.open('settings', 'account')
+  router.replace({ query: {} })
+}
+
+/* succès : tous les blasons, le détail de celui touché en dessous */
+const selectedAchievement = ref<Achievement | null>(null)
+
 const nav = [
   { key: 'dashboard', label: 'Aperçu', icon: 'home' },
   { key: 'games', label: 'Parties', icon: 'list' },
-  { key: 'profile', label: 'Profil', icon: 'user' },
-  { key: 'security', label: 'Sécurité', icon: 'lock' },
+  { key: 'achievements', label: 'Succès', icon: 'badges' },
+  { key: 'titles', label: 'Titres', icon: 'crown' },
 ]
 const sections: Record<string, { title: string; desc: string }> = {
   dashboard: { title: 'Tableau de bord', desc: 'Ton activité et ta progression en un coup d’œil.' },
   games: { title: 'Mes parties', desc: 'Tout ton historique : retrouve et revois chacune de tes parties.' },
-  profile: { title: 'Mon Profil', desc: 'Ce que les autres joueurs voient de toi.' },
-  security: { title: 'Sécurité & Accès', desc: 'Garde ton compte bien protégé.' },
+  achievements: { title: 'Mes succès', desc: 'Tous les blasons, obtenus ou à décrocher : touche-en un pour voir comment.' },
+  titles: { title: 'Mes titres', desc: 'Choisis celui qui s’affiche sous ton nom.' },
 }
 const section = computed(() => sections[activeNav.value] ?? sections.dashboard!)
 
@@ -179,16 +119,10 @@ function selectNav(key: string) {
   router.replace({ query: SLUGS[key] ? { onglet: SLUGS[key] } : {} })
 }
 
-/* ───────── Déconnexion ───────── */
-const { logout: handleLogout, loggingOut } = useLogout()
-
 /* ───────── Styles partagés (panneaux du donjon : brun sombre + liseré doré, cf. .cst-panel) ───────── */
 const card = 'rounded-lg border border-gold-300/10 bg-gold-300/[0.03] p-5 sm:p-6'
-const cardTitle = 'font-luckiest text-[15px] uppercase tracking-[0.25em] text-gold-300'
-const label = 'mb-1.5 block text-[10px] font-bold uppercase tracking-[0.2em] text-gold-300/70'
-const input = 'h-11 w-full rounded-md border border-gold-300/30 bg-ink-975/50 px-3 text-base text-parchment-50 placeholder-parchment-50/30 outline-none transition-colors focus:border-gold-300'
 const btnGold = 'inline-flex h-11 items-center justify-center gap-2 rounded-md border border-gold-300 bg-gold-300 px-6 text-sm font-bold uppercase tracking-wider text-ink-900 transition hover:bg-gold-200 disabled:pointer-events-none disabled:opacity-40'
-const btnGhost = 'inline-flex h-11 items-center justify-center gap-2 rounded-md border border-gold-300/40 bg-transparent px-6 text-sm font-bold uppercase tracking-wider text-gold-200 transition hover:bg-gold-300/10'
+const cardTitle = 'font-luckiest text-[15px] uppercase tracking-[0.25em] text-gold-300'
 </script>
 
 <template>
@@ -228,24 +162,13 @@ const btnGhost = 'inline-flex h-11 items-center justify-center gap-2 rounded-md 
               <dd class="text-xl font-bold leading-tight tabular-nums text-gold-200">{{ fmt(s.value) }}{{ s.key === 'winRate' ? '%' : '' }}</dd>
             </div>
           </dl>
-
-          <button
-            :class="btnGhost"
-            class="mt-3 !h-9 w-full !px-4 !text-xs disabled:opacity-50 sm:mt-6"
-            :disabled="loggingOut"
-            @click="handleLogout()"
-          >
-            <span v-if="loggingOut" class="h-3 w-3 animate-spin rounded-full border-2 border-current border-r-transparent" aria-hidden="true" />
-            <VIcon v-else name="logout" />
-            {{ loggingOut ? 'Déconnexion…' : 'Se déconnecter' }}
-          </button>
         </div>
       </aside>
 
       <!-- ═════════ Le panneau ═════════ -->
       <div class="cst-panel min-w-0 overflow-hidden backdrop-blur-md lg:mt-[62px]">
         <!-- Onglets -->
-        <nav class="flex border-b border-gold-300/15" aria-label="Sections du compte">
+        <nav class="flex border-b border-gold-300/15" aria-label="Sections de la page Joueur">
           <button
             v-for="item in nav"
             :key="item.key"
@@ -334,75 +257,17 @@ const btnGhost = 'inline-flex h-11 items-center justify-center gap-2 rounded-md 
           <!-- ───── Parties ───── -->
           <GamesTab v-else-if="activeNav === 'games'" :my-id="myId" />
 
-          <!-- ───── Profil ───── -->
-          <section v-else-if="activeNav === 'profile'" :class="card">
-            <!-- titre à gauche, bouton de personnalisation du personnage à droite -->
-            <div class="mb-6 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-              <div>
-                <h3 :class="cardTitle">Informations personnelles</h3>
-                <p class="mt-1 text-sm text-parchment-50/55">Ces informations te représentent auprès des autres joueurs.</p>
-              </div>
-              <!-- ouvre l'éditeur d'apparence en plein écran (miroir de la crypte) -->
-              <CharacterMirror v-slot="{ open }">
-                <button type="button" :class="btnGhost" class="shrink-0 !h-10 !px-4 !text-xs" @click="open">
-                  <VIcon name="user" /> Personnaliser l’apparence
-                </button>
-              </CharacterMirror>
+          <!-- ───── Succès ───── -->
+          <section v-else-if="activeNav === 'achievements'" :class="card">
+            <AchievementGrid v-if="rewards.loaded" v-model:selected="selectedAchievement" :achievements="rewards.achievements" class="reveal !grid-cols-4 !gap-x-4 !gap-y-3 sm:!grid-cols-6" />
+            <div v-else class="grid grid-cols-4 gap-x-4 gap-y-3 sm:grid-cols-6" aria-busy="true" aria-label="Chargement des succès">
+              <VSkeleton v-for="i in 12" :key="i" class="shield-sk mx-auto aspect-[54/67] w-full max-w-[62px]" />
             </div>
-
-            <form class="flex flex-col gap-5" @submit.prevent="saveProfile">
-              <div class="grid gap-5 sm:grid-cols-2">
-                <div>
-                  <label for="acc-firstname" :class="label">Prénom</label>
-                  <input id="acc-firstname" v-model="firstname" type="text" autocomplete="given-name" :class="input" />
-                </div>
-                <div>
-                  <label for="acc-lastname" :class="label">Nom</label>
-                  <input id="acc-lastname" v-model="lastname" type="text" autocomplete="family-name" :class="input" />
-                </div>
-              </div>
-              <div>
-                <label for="acc-email" :class="label">Email</label>
-                <input id="acc-email" v-model="email" type="email" autocomplete="email" :class="input" />
-              </div>
-
-              <div class="mt-1 flex flex-wrap items-center gap-4">
-                <button type="submit" :class="btnGold" :disabled="!isProfileDirty || savingProfile">
-                  <span v-if="savingProfile" class="h-4 w-4 animate-spin rounded-full border-2 border-current border-r-transparent" aria-hidden="true" />
-                  {{ savingProfile ? 'Enregistrement…' : 'Enregistrer' }}
-                </button>
-                <span v-if="isProfileDirty" class="text-xs italic text-ember-300">Modifications non enregistrées</span>
-              </div>
-            </form>
+            <AchievementDetail class="mt-5" :achievement="selectedAchievement" />
           </section>
 
-          <!-- ───── Sécurité ───── -->
-          <section v-else-if="activeNav === 'security'" :class="card">
-            <h3 :class="cardTitle">Changer le mot de passe</h3>
-            <p class="mb-6 mt-1 text-sm text-parchment-50/55">Au moins 8 caractères. Tu resteras connecté après le changement.</p>
-
-            <form class="flex flex-col gap-5" @submit.prevent="savePassword">
-              <div>
-                <label for="acc-current" :class="label">Mot de passe actuel</label>
-                <input id="acc-current" v-model="currentPassword" type="password" autocomplete="current-password" :class="input" />
-              </div>
-              <div class="grid gap-5 sm:grid-cols-2">
-                <div>
-                  <label for="acc-new" :class="label">Nouveau mot de passe</label>
-                  <input id="acc-new" v-model="newPassword" type="password" autocomplete="new-password" :class="input" />
-                </div>
-                <div>
-                  <label for="acc-confirm" :class="label">Confirmation</label>
-                  <input id="acc-confirm" v-model="confirmPassword" type="password" autocomplete="new-password" :class="input" />
-                </div>
-              </div>
-
-              <button type="submit" :class="btnGold" class="w-full sm:w-fit" :disabled="savingPassword">
-                <span v-if="savingPassword" class="h-4 w-4 animate-spin rounded-full border-2 border-current border-r-transparent" aria-hidden="true" />
-                {{ savingPassword ? 'Mise à jour…' : 'Enregistrer' }}
-              </button>
-            </form>
-          </section>
+          <!-- ───── Titres ───── -->
+          <TitleList v-else-if="activeNav === 'titles'" :class="card" />
         </div>
       </div>
     </div>
@@ -413,6 +278,8 @@ const btnGhost = 'inline-flex h-11 items-center justify-center gap-2 rounded-md 
 </template>
 
 <style scoped>
+/* même silhouette que les blasons (AchievementShield) */
+.shield-sk { clip-path: polygon(0 0, 100% 0, 100% 64.5%, 50% 100%, 0 64.5%); }
 /* Titre sous le pseudo, en clair sur la carte sombre */
 .player-title :deep(> button) {
   color: color-mix(in srgb, var(--color-parchment-50) 65%, transparent);

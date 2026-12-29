@@ -56,7 +56,7 @@ const near = useNearViewport(root)
       </Transition>
       <div class="sheen pointer-events-none absolute inset-0" />
       <span
-        v-if="!loaded" class="hint pointer-events-none absolute inset-x-0 bottom-[19%] text-center font-luckiest text-sm uppercase tracking-[0.2em] text-mist-50 sm:text-base"
+        v-if="!loaded" class="hint pointer-events-none absolute inset-x-[17%] bottom-[19%] text-center leading-tight font-luckiest text-sm uppercase tracking-[0.2em] text-mist-50 sm:text-base"
       >
         {{ active ? 'Le reflet apparaît…' : 'Touchez le miroir' }}
       </span>

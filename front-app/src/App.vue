@@ -27,11 +27,11 @@ watchEffect(() => document.documentElement.classList.toggle('scroll-always', !!r
   <AppNavbar v-if="route.meta.navbar" />
   <!-- téléphone : la navigation passe en barre d'onglets, en bas de l'écran -->
   <MobileTabBar v-if="route.meta.navbar" />
-  <!-- Paramètres / Inventaire : zone ouverte depuis la navbar -->
+  <!-- Paramètres : zone ouverte depuis la navbar -->
   <SidePanel v-if="route.meta.navbar" />
 
   <!-- entre les pages : fondu doux (sous les calques des transitions, cf. transitions/). Clé = section (1er niveau
-       de route) : changer de page dans l'administration, ou d'onglet dans « Mon compte », ne refait pas le fondu -->
+       de route) : changer de page dans l'administration, ou d'onglet dans la page Joueur, ne refait pas le fondu -->
   <RouterView v-slot="{ Component, route }">
     <!-- fondu croisé (pas de mode out-in : une navigation pendant le fondu le cassait) -->
     <Transition name="page">

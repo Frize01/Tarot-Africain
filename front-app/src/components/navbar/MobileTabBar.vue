@@ -4,12 +4,12 @@
  * toucher déploie les onglets en éventail le long d'un arc doré, chacun avec son nom dessous ; l'onglet
  * courant est rempli d'or. Un toucher ailleurs, Échap, ou un onglet choisi le replie. Elle remplace la
  * plaque du joueur (AppNavbar, masquée sur téléphone).
- *  - membre : Accueil, Jeux, Inventaire, Compte (son emblème et son prénom), Paramètres ;
- *    ses pièces d'or sont dans Mon compte, à côté de son nom (un grand nombre n'a pas sa place ici) ;
+ *  - membre : Accueil, Jeux, Personnage, Joueur (son emblème et son prénom), Paramètres ;
+ *    ses pièces d'or sont sur la page Joueur, à côté de son nom (un grand nombre n'a pas sa place ici) ;
  *  - invité : Accueil, Jeux, Compte (créer un compte), Paramètres ;
  *  - visiteur : Accueil, Jeux, Paramètres, Se connecter.
- * Déconnexion : dans Mon compte (membre) ou dans les Paramètres (invité) ; Administration : dans les
- * Paramètres. Inventaire et Paramètres ouvrent la zone latérale (SidePanel), qui remonte au-dessus.
+ * Déconnexion : dans les Paramètres, onglet Compte ; Administration : dans les Paramètres, onglet Jeu.
+ * Paramètres ouvre la zone latérale (SidePanel), qui remonte au-dessus.
  * Sur les pages longues seulement (plus d'un écran et demi à faire défiler), elle se masque après un
  * vrai défilement vers le bas et revient dès qu'on remonte, en haut de page et tout en bas (elle y
  * occupe la place réservée sous la page). Sur une page courte elle reste affichée : sinon elle
@@ -34,7 +34,7 @@ interface Tab {
   icon: NavIcon
   label: string
   to?: string
-  panel?: 'inventory' | 'settings'
+  panel?: 'settings'
   active: boolean
   /** onglet du joueur : son emblème à la place de l'icône */
   player?: boolean
@@ -48,7 +48,7 @@ const tabs = computed<Tab[]>(() => {
     { key: 'games', icon: 'games', label: 'Jeux', to: '/jeux', active: onPage(String(route.path).startsWith('/jeux')) },
   ]
   if (isMember.value) {
-    list.push({ key: 'inventory', icon: 'inventory', label: 'Inventaire', panel: 'inventory', active: panel.current.value === 'inventory' })
+    list.push({ key: 'character', icon: 'inventory', label: 'Personnage', to: '/personnage', active: onPage(route.path === '/personnage') })
     list.push({ key: 'account', icon: 'account', label: user.value?.firstname || 'Compte', to: '/account', active: onPage(route.path === '/account'), player: true })
   } else if (isGuest.value) {
     list.push({ key: 'account', icon: 'account', label: user.value?.firstname || 'Compte', to: '/auth', active: onPage(route.path === '/auth'), player: true })
