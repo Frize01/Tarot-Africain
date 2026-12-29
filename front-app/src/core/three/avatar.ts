@@ -6,7 +6,7 @@
  * Repère : origine sous le personnage au niveau du tapis (y = 0), le personnage regarde vers −Z.
  */
 import {
-  BufferGeometry, CylinderGeometry, Group, Mesh, type Color, type Material, MeshBasicMaterial, MeshStandardMaterial, Quaternion, SphereGeometry,
+  BufferGeometry, CatmullRomCurve3, CylinderGeometry, PlaneGeometry, TubeGeometry, Group, Mesh, type Color, type Material, MeshBasicMaterial, MeshStandardMaterial, Quaternion, SphereGeometry,
   TorusGeometry, Vector3,
 } from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
@@ -41,6 +41,9 @@ const LEAN = { tilt: .6, rise: .16, slide: .1, reach: .26, inward: .25, fanZ: .2
 export const HEAD_LIMITS = { yaw: 1.1, pitchUp: .45, pitchDown: .55 }
 
 type Part = [BufferGeometry, string]
+/** or de la couronne et de la médaille (fixe : la couleur du chapeau / du cou habille le reste) */
+const CROWN_GOLD = '#d9ad35'
+const MEDAL_GOLD = '#d9ad35'
 
 function flat(g: BufferGeometry) { return g.index ? g.toNonIndexed() : g }
 /** Fusionne des pièces colorées en une géométrie (couleurs de sommet). */
@@ -58,6 +61,28 @@ const sphere = (r: number, sx = 1, sy = 1, sz = 1, at: [number, number, number] 
 }
 /** Calotte sphérique (dessus d'une sphère jusqu'à l'angle `theta` depuis le pôle). */
 const cap = (r: number, theta: number) => new SphereGeometry(r, 28, 12, 0, Math.PI * 2, 0, theta)
+/** hauteur d'un pan de tricorne le long de sa longueur (u de −1 à 1) : haut aux pointes, creusé au milieu */
+const cockedTop = (u: number, h: number, sag: number) => h * (1 - sag * (1 - u * u))
+/** Pan relevé de tricorne (deux faces), couché le long de x, base à y = 0. */
+function cockedWall(len: number, h: number, sag: number) {
+  const front = new PlaneGeometry(len, 1, 18, 1)
+  const pos = front.attributes.position!
+  for (let i = 0; i < pos.count; i++) {
+    const u = pos.getX(i) / (len / 2)
+    pos.setY(i, pos.getY(i) > 0 ? cockedTop(u, h, sag) : 0)
+  }
+  front.computeVertexNormals()
+  const back = front.clone().rotateY(Math.PI).translate(0, 0, -.006)
+  const g = mergeGeometries([flat(front), flat(back)])!
+  front.dispose(); back.dispose()
+  return g
+}
+/** Liseré qui suit le haut d'un pan de tricorne. */
+function cockedTrim(len: number, h: number, sag: number) {
+  const pts: Vector3[] = []
+  for (let i = 0; i <= 12; i++) { const u = i / 6 - 1; pts.push(new Vector3(u * len / 2, cockedTop(u, h, sag), -.003)) }
+  return new TubeGeometry(new CatmullRomCurve3(pts), 18, .0055, 5)
+}
 
 /* ------------------------------------------------------------------ */
 /*  Corps (buste, jambes, tenue)                                       */
@@ -117,6 +142,25 @@ function bodyParts(def: AvatarLook, skin: string) {
       const z = -r * depth * Math.sqrt(Math.max(0, 1 - (x / (r * b)) ** 2)) - .004
       parts.push([sphere(.0095, 1, 1, 1, [x, y, z], 10, 8), nc])
     }
+  } else if (def.neck === 'jabot') {
+    // dentelle en cascade sous le col : volants de plus en plus petits
+    for (let i = 0; i < 4; i++) {
+      const y = .168 - i * .026, w = .036 - i * .005
+      parts.push([sphere(w, 1.35, .5, .42, [0, y, front - .004 - i * .002], 18, 10), nc])
+      for (const s of [-1, 1]) parts.push([sphere(w * .55, 1, .55, .45, [s * w * 1.05, y + .004, front - .002 - i * .002], 12, 8), shade(nc, .9)])
+    }
+  } else if (def.neck === 'medaille') {
+    // ruban en V depuis le col, médaille d'or au bout
+    const tip = [0, .075] as const
+    for (const s of [-1, 1]) {
+      const top = [s * .048, .175] as const
+      const dx = tip[0] - top[0], dy = tip[1] - top[1], len = Math.hypot(dx, dy)
+      const r = new CylinderGeometry(.012, .012, len, 6).scale(1, 1, .25).rotateZ(Math.atan2(-dx, dy))
+      parts.push([r.translate((top[0] + tip[0]) / 2, (top[1] + tip[1]) / 2, front + .002), nc])
+    }
+    parts.push([new CylinderGeometry(.034, .034, .008, 28).rotateX(Math.PI / 2).translate(0, .055, front - .01), MEDAL_GOLD])
+    parts.push([new TorusGeometry(.034, .004, 6, 28).translate(0, .055, front - .014), shade(MEDAL_GOLD, .8)])
+    parts.push([sphere(.014, 1, 1, .35, [0, .055, front - .016], 12, 8), shade(MEDAL_GOLD, 1.15)])
   }
   const torsoParts = parts.slice()
   const neckParts = parts.slice(neckFrom)
@@ -192,6 +236,17 @@ function headParts(def: AvatarLook, skin: string, only?: HeadPiece) {
       // (demi-anneau d'une oreille à l'autre par l'arrière du crâne ; le visage regarde vers −Z)
       parts.push([new TorusGeometry(HEAD_R * .95, .024, 8, 28, Math.PI * .9).rotateX(Math.PI / 2).rotateY(-Math.PI * .05).translate(...at(0, .035, .015)), hc])
       break
+    case 'tresses':
+      // raie au milieu, deux tresses qui tombent devant les épaules (maillons alternés), un nœud au bout
+      parts.push([hairCap(Math.PI * .5, -.38), hc])
+      for (const s of [-1, 1]) {
+        for (let i = 0; i < 7; i++) {
+          const r = .03 - i * .0022
+          parts.push([sphere(r, 1, 1.15, 1, at(s * (.128 + (i % 2 ? .006 : -.004)), -.03 - i * .036, .02 - i * .006), 14, 10), hc])
+        }
+        parts.push([sphere(.014, 1.6, .8, 1, at(s * .13, -.29, -.02), 10, 8), def.hatBand])
+      }
+      break
   }
 
   const hat = def.hatColor
@@ -224,6 +279,41 @@ function headParts(def: AvatarLook, skin: string, only?: HeadPiece) {
       parts.push([new CylinderGeometry(.152, .142, .09, 32, 1, true).translate(...at(0, .127, .008)), hat])
       parts.push([sphere(.17, 1, .7, 1, at(0, .217, .008)), hat])
       break
+    case 'melon':
+      // calotte ronde, bord court roulé, ruban
+      parts.push([cap(.15, Math.PI * .5).scale(1, .92, .95).translate(...at(0, .082, .01)), hat])
+      parts.push([new CylinderGeometry(.2, .2, .008, 40).scale(1, 1, .9).translate(...at(0, .084, .01)), hat])
+      parts.push([new TorusGeometry(.198, .009, 8, 40).rotateX(Math.PI / 2).scale(1, 1, .9).translate(...at(0, .09, .01)), hat])
+      parts.push([new CylinderGeometry(.151, .149, .026, 32, 1, true).scale(1, 1, .95).translate(...at(0, .097, .01)), band])
+      break
+    case 'tricorne': {
+      // calotte ; bord relevé en trois pans qui forment un triangle (pointe vers l'avant), plus hauts
+      // aux pointes et creusés au milieu, liseré de la couleur du ruban
+      parts.push([lathe([[.142, 0], [.14, .085], [.12, .12], [0, .126]], 32).translate(...at(0, .085, .012)), hat])
+      const R = .27, H = .1, SAG = .5, TILT = -.22
+      const corners = [0, 1, 2].map((k) => [R * Math.sin(k * 2 * Math.PI / 3), -R * Math.cos(k * 2 * Math.PI / 3)] as const)
+      parts.push([new CylinderGeometry(R, R, .01, 3).rotateY(Math.PI).translate(...at(0, .086, .012)), hat])
+      for (let k = 0; k < 3; k++) {
+        const a = corners[k]!, b = corners[(k + 1) % 3]!
+        const mx = (a[0] + b[0]) / 2, mz = (a[1] + b[1]) / 2, len = Math.hypot(b[0] - a[0], b[1] - a[1]) * .98
+        const yaw = Math.atan2(-mx, -mz)
+        parts.push([cockedWall(len, H, SAG).rotateX(TILT).rotateY(yaw).translate(...at(mx, .088, mz + .012)), hat])
+        parts.push([cockedTrim(len, H, SAG).rotateX(TILT).rotateY(yaw).translate(...at(mx, .088, mz + .012)), band])
+      }
+      break
+    }
+    case 'couronne':
+      // bandeau d'or à fleurons, pierres de la couleur du ruban, velours (couleur du chapeau) dedans
+      parts.push([cap(.136, Math.PI * .42).translate(...at(0, .07, .01)), hat])
+      parts.push([new CylinderGeometry(.152, .148, .05, 36, 1, true).translate(...at(0, .1, .01)), CROWN_GOLD])
+      parts.push([new TorusGeometry(.15, .006, 6, 36).rotateX(Math.PI / 2).translate(...at(0, .076, .01)), shade(CROWN_GOLD, .85)])
+      for (let i = 0; i < 8; i++) {
+        const a = i / 8 * Math.PI * 2, x = Math.sin(a) * .15, z = -Math.cos(a) * .15
+        parts.push([new CylinderGeometry(0, .03, .07, 4).rotateY(a).translate(...at(x, .158, z + .01)), CROWN_GOLD])
+        parts.push([sphere(.011, 1, 1, 1, at(x * 1.0, .197, z + .01), 10, 8), shade(CROWN_GOLD, 1.12)])
+        if (i % 2 === 0) parts.push([sphere(.014, 1, 1, .6, at(x * 1.04, .1, z * 1.04 + .01), 12, 8), band])
+      }
+      break
   }
 
   const fc = def.hairColor
@@ -234,6 +324,9 @@ function headParts(def: AvatarLook, skin: string, only?: HeadPiece) {
     parts.push([beard, fc])
   } else if (def.beard === 'bouc') {
     parts.push([sphere(.028, 1, 1.25, .6, at(0, -.112, -.1)), fc]) // collé au menton
+  } else if (def.beard === 'favoris') {
+    // rouflaquettes : devant les oreilles, jusqu'au bas des joues
+    for (const s of [-1, 1]) parts.push([sphere(.03, .5, 1.55, .85, at(s * .134, -.045, -.04)), fc])
   }
   if (def.mustache && want('facial')) for (const s of [-1, 1]) parts.push([sphere(.03, 1.1, .38, .6, at(s * .026, -.055, -.142)), fc])
 
@@ -247,6 +340,15 @@ function headParts(def: AvatarLook, skin: string, only?: HeadPiece) {
     parts.push([new TorusGeometry(.037, .005, 8, 28).translate(...at(.05, .018, -.153)), GOLD])
     // chaînette qui pend vers le col
     for (let i = 0; i < 8; i++) parts.push([sphere(.003, 1, 1, 1, at(.085 + i * .004, -.02 - i * .018, -.13 + i * .006), 6, 4), GOLD])
+  } else if (def.glasses === 'soleil') {
+    // verres noirs bombés, monture fine
+    const LENS = '#121214', FRAME = '#2a2a2e'
+    for (const s of [-1, 1]) {
+      parts.push([sphere(.04, 1.08, .86, .32, at(s * .051, .016, -.156), 24, 16), LENS])
+      parts.push([new TorusGeometry(.04, .004, 8, 28).scale(1.08, .86, 1).translate(...at(s * .051, .016, -.158)), FRAME])
+      parts.push([new CylinderGeometry(.003, .003, .13, 6).rotateX(Math.PI / 2).translate(...at(s * .094, .022, -.088)), FRAME])
+    }
+    parts.push([new CylinderGeometry(.003, .003, .026, 6).rotateZ(Math.PI / 2).translate(...at(0, .026, -.16)), FRAME])
   }
   return parts
 }
@@ -281,6 +383,8 @@ function mouthGeometries(): Record<Expression, BufferGeometry> {
   return {
     neutral: line,
     smile: new TorusGeometry(.034, .0075, 8, 20, Math.PI).rotateZ(Math.PI).translate(0, .02, 0),
+    // sourire en coin, du côté de l'œil fermé
+    wink: new TorusGeometry(.03, .0072, 8, 20, Math.PI * .8).rotateZ(Math.PI * 1.1).translate(.004, .016, 0),
     grumpy: new TorusGeometry(.024, .0065, 8, 16, Math.PI).translate(0, -.018, 0),
     surprised: new TorusGeometry(.016, .0075, 8, 20).scale(1, 1.25, 1),
     ko: line.clone().rotateZ(.22),
@@ -394,7 +498,7 @@ export class Avatar {
     this.fan.rotation.set(1.2, -.25, 0)
     this.root.add(this.restHand, this.fan)
 
-    const hatH = { aucun: 0, feutre: .14, casquette: .1, beret: .08, kufi: .07, toque: .22, hautdeforme: .23 }
+    const hatH = { aucun: 0, feutre: .14, casquette: .1, beret: .08, kufi: .07, toque: .22, hautdeforme: .23, melon: .13, tricorne: .13, couronne: .13 }
     this.labelHeight = NECK_Y + HEAD_C.y + HEAD_R + (def.hat !== 'aucun' ? hatH[def.hat] : def.hair === 'afro' || def.hair === 'macarons' ? .06 : .02)
     this.setExpression(this.mood)
   }
@@ -460,9 +564,11 @@ export class Avatar {
     // sourcils : froncés (grognon), levés (surpris / content)
     this.brows.forEach((b, i) => {
       const s = i === 0 ? -1 : 1
-      const tilt = mood === 'grumpy' ? -.38 : mood === 'surprised' ? .15 : mood === 'smile' ? .08 : 0
+      // clin d'œil : sourcil de l'œil fermé (côté gauche du personnage) baissé, l'autre levé
+      const winkSide = mood === 'wink' ? (s === 1 ? -1 : 1) : 0
+      const tilt = mood === 'grumpy' ? -.38 : mood === 'surprised' ? .15 : mood === 'smile' ? .08 : mood === 'wink' ? .1 * winkSide : 0
       b.rotation.z = s * tilt
-      b.position.y = HEAD_C.y + .066 + (mood === 'surprised' ? .016 : mood === 'grumpy' ? -.006 : 0)
+      b.position.y = HEAD_C.y + .066 + (mood === 'surprised' ? .016 : mood === 'grumpy' ? -.006 : winkSide * -.007)
     })
   }
 
@@ -568,7 +674,8 @@ export class Avatar {
       else if (e >= 140) this.blinkAt = now + 2200 + Math.random() * 3800
     }
     const lidOpen = this.mood === 'grumpy' ? .62 : this.mood === 'surprised' ? 1.12 : 1
-    this.eyes.forEach((eye) => { eye.scale.y = lid * lidOpen })
+    // clin d'œil : l'œil gauche du personnage (x > 0) reste fermé
+    this.eyes.forEach((eye, i) => { eye.scale.y = this.mood === 'wink' && i === 1 ? .1 : lid * lidOpen })
 
     const k = damp(this.lookSpeed, Math.min(dt, .05))
     this.look.yaw += (this.target.yaw - this.look.yaw) * k

@@ -59,6 +59,9 @@ class Colors implements CosmeticSet
             // couleurs rares (les succès qui les donnent se règlent dans l'administration)
             $c('or', 'Or', '#d4a72c', ['hat', 'outfit', 'accent'])->rarity('gold'),
             $c('pourpre', 'Pourpre royal', '#5b2a6e', ['hat', 'outfit'])->rarity('silver'),
+            // boutique
+            $c('argent', 'Argent', '#b9bec6', ['hat', 'outfit', 'accent'])->price(80),
+            $c('emeraude', 'Émeraude', '#2f8a5f', ['hat', 'outfit'])->price(80),
         ];
     }
 }

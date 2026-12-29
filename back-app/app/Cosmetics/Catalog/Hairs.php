@@ -17,6 +17,7 @@ class Hairs implements CosmeticSet
             Cosmetic::make('hair', 'afro', 'Afro'),
             Cosmetic::make('hair', 'long', 'Longs'),
             Cosmetic::make('hair', 'chauve', 'Dégarni'),
+            Cosmetic::make('hair', 'tresses', 'Tresses')->rarity('silver')->price(220), // boutique
         ];
     }
 }

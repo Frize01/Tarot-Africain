@@ -15,6 +15,9 @@ class Necks implements CosmeticSet
             Cosmetic::make('neck', 'noeud', 'Nœud pap'),
             Cosmetic::make('neck', 'foulard', 'Foulard'),
             Cosmetic::make('neck', 'collier', 'Collier'),
+            // boutique
+            Cosmetic::make('neck', 'jabot', 'Jabot')->rarity('silver')->price(220),
+            Cosmetic::make('neck', 'medaille', 'Médaille d’or')->rarity('mythic')->price(550),
         ];
     }
 }

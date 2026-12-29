@@ -13,6 +13,7 @@ class Moods implements CosmeticSet
             Cosmetic::make('mood', 'neutral', 'Calme'),
             Cosmetic::make('mood', 'smile', 'Souriant'),
             Cosmetic::make('mood', 'grumpy', 'Grognon'),
+            Cosmetic::make('mood', 'wink', 'Clin d’œil')->rarity('gold')->price(300), // boutique
         ];
     }
 }

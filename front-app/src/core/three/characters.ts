@@ -13,12 +13,12 @@ export const SKINS: Record<SkinId, { label: string; base: string; lip: string }>
 }
 export const SKIN_IDS = Object.keys(SKINS) as SkinId[]
 
-export type Hair = 'court' | 'plaque' | 'chignon' | 'macarons' | 'afro' | 'long' | 'chauve'
-export type Hat = 'aucun' | 'feutre' | 'casquette' | 'beret' | 'kufi' | 'toque' | 'hautdeforme'
-export type Beard = 'aucune' | 'courte' | 'pleine' | 'bouc'
-export type Glasses = 'aucunes' | 'rondes' | 'monocle'
-export type Neck = 'rien' | 'cravate' | 'noeud' | 'foulard' | 'collier'
-export type Mood = 'neutral' | 'smile' | 'grumpy'
+export type Hair = 'court' | 'plaque' | 'chignon' | 'macarons' | 'afro' | 'long' | 'chauve' | 'tresses'
+export type Hat = 'aucun' | 'feutre' | 'casquette' | 'beret' | 'kufi' | 'toque' | 'hautdeforme' | 'melon' | 'tricorne' | 'couronne'
+export type Beard = 'aucune' | 'courte' | 'pleine' | 'bouc' | 'favoris'
+export type Glasses = 'aucunes' | 'rondes' | 'monocle' | 'soleil'
+export type Neck = 'rien' | 'cravate' | 'noeud' | 'foulard' | 'collier' | 'jabot' | 'medaille'
+export type Mood = 'neutral' | 'smile' | 'grumpy' | 'wink'
 export type Expression = Mood | 'surprised' | 'ko'
 
 export type AvatarLook = {
@@ -48,25 +48,29 @@ export type AvatarLook = {
 type Option<T> = { value: T; label: string }
 export const HAIR_OPTIONS: Option<Hair>[] = [
   { value: 'court', label: 'Courts' }, { value: 'plaque', label: 'Plaqués' }, { value: 'chignon', label: 'Chignon' },
-  { value: 'macarons', label: 'Macarons' }, { value: 'afro', label: 'Afro' }, { value: 'long', label: 'Longs' }, { value: 'chauve', label: 'Dégarni' },
+  { value: 'macarons', label: 'Macarons' }, { value: 'afro', label: 'Afro' }, { value: 'long', label: 'Longs' }, { value: 'chauve', label: 'Dégarni' }, { value: 'tresses', label: 'Tresses' },
 ]
 export const HAT_OPTIONS: Option<Hat>[] = [
   { value: 'aucun', label: 'Aucun' }, { value: 'feutre', label: 'Feutre' }, { value: 'casquette', label: 'Casquette' },
   { value: 'beret', label: 'Béret' }, { value: 'kufi', label: 'Kufi' }, { value: 'toque', label: 'Toque' },
-  { value: 'hautdeforme', label: 'Haut-de-forme' },
+  { value: 'hautdeforme', label: 'Haut-de-forme' }, { value: 'melon', label: 'Melon' }, { value: 'tricorne', label: 'Tricorne' },
+  { value: 'couronne', label: 'Couronne' },
 ]
 export const BEARD_OPTIONS: Option<Beard>[] = [
-  { value: 'aucune', label: 'Aucune' }, { value: 'courte', label: 'Courte' }, { value: 'pleine', label: 'Pleine' }, { value: 'bouc', label: 'Bouc' },
+  { value: 'aucune', label: 'Aucune' }, { value: 'courte', label: 'Courte' }, { value: 'pleine', label: 'Pleine' }, { value: 'bouc', label: 'Bouc' }, { value: 'favoris', label: 'Favoris' },
 ]
 export const GLASSES_OPTIONS: Option<Glasses>[] = [
   { value: 'aucunes', label: 'Aucunes' }, { value: 'rondes', label: 'Rondes' }, { value: 'monocle', label: 'Monocle' },
+  { value: 'soleil', label: 'Lunettes de soleil' },
 ]
 export const NECK_OPTIONS: Option<Neck>[] = [
   { value: 'rien', label: 'Rien' }, { value: 'cravate', label: 'Cravate' }, { value: 'noeud', label: 'Nœud pap' },
-  { value: 'foulard', label: 'Foulard' }, { value: 'collier', label: 'Collier' },
+  { value: 'foulard', label: 'Foulard' }, { value: 'collier', label: 'Collier' }, { value: 'jabot', label: 'Jabot' },
+  { value: 'medaille', label: 'Médaille d’or' },
 ]
 export const MOOD_OPTIONS: Option<Mood>[] = [
   { value: 'neutral', label: 'Calme' }, { value: 'smile', label: 'Souriant' }, { value: 'grumpy', label: 'Grognon' },
+  { value: 'wink', label: 'Clin d’œil' },
 ]
 export const BUILD_OPTIONS: Option<number>[] = [
   { value: .92, label: 'Fine' }, { value: 1, label: 'Normale' }, { value: 1.12, label: 'Large' },
@@ -74,13 +78,13 @@ export const BUILD_OPTIONS: Option<number>[] = [
 
 /**
  * Palettes de couleurs (teintes de la scène 3D, pas de l'interface). Noms, et couleurs à débloquer
- * (or, pourpre) : catalogue du serveur, back-app/app/Cosmetics/Catalog/Colors.php (cf. useCosmetics).
+ * (or, pourpre, argent, émeraude) : catalogue du serveur, back-app/app/Cosmetics/Catalog/Colors.php (cf. useCosmetics).
  */
 export const HAIR_COLORS = ['#17110d', '#2a1c14', '#3b2418', '#7a4a24', '#b5782f', '#d9b56a', '#8c2f1c', '#cfcac4', '#e6e2dc']
-export const HAT_COLORS = ['#24211f', '#1c2436', '#a3262a', '#e9d6a6', '#fbfaf6', '#1f5a46', '#5a1d24', '#6b4a2a', '#d4a72c', '#5b2a6e']
-export const OUTFIT_COLORS = ['#5a1d24', '#1f2c45', '#1f5a46', '#1d1d22', '#8b78a8', '#d07a2a', '#e3b23c', '#f2eee6', '#6b4a2a', '#3a6f8f', '#7d8a3c', '#a3262a', '#d4a72c', '#5b2a6e']
+export const HAT_COLORS = ['#24211f', '#1c2436', '#a3262a', '#e9d6a6', '#fbfaf6', '#1f5a46', '#5a1d24', '#6b4a2a', '#d4a72c', '#5b2a6e', '#b9bec6', '#2f8a5f']
+export const OUTFIT_COLORS = ['#5a1d24', '#1f2c45', '#1f5a46', '#1d1d22', '#8b78a8', '#d07a2a', '#e3b23c', '#f2eee6', '#6b4a2a', '#3a6f8f', '#7d8a3c', '#a3262a', '#d4a72c', '#5b2a6e', '#b9bec6', '#2f8a5f']
 export const SHIRT_COLORS = ['#efe6d6', '#f2eee6', '#f3ece0', '#e8e2d4', '#1d1d22', '#1f6f6a', '#c9d8e6', '#e8c8c8', '#f4efe4']
-export const ACCENT_COLORS = ['#c9a24a', '#d8b24c', '#8c1d1d', '#a3262a', '#b3282d', '#1f6f6a', '#efe6d6', '#2a2a2a', '#3a6f8f', '#f4efe6', '#d4a72c']
+export const ACCENT_COLORS = ['#c9a24a', '#d8b24c', '#8c1d1d', '#a3262a', '#b3282d', '#1f6f6a', '#efe6d6', '#2a2a2a', '#3a6f8f', '#f4efe6', '#d4a72c', '#b9bec6']
 
 /* ------------------------------------------------------------------ */
 /*  Modèles                                                            */

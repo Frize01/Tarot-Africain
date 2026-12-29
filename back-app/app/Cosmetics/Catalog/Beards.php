@@ -14,6 +14,7 @@ class Beards implements CosmeticSet
             Cosmetic::make('beard', 'courte', 'Courte'),
             Cosmetic::make('beard', 'pleine', 'Pleine'),
             Cosmetic::make('beard', 'bouc', 'Bouc'),
+            Cosmetic::make('beard', 'favoris', 'Favoris')->price(100), // boutique
         ];
     }
 }
