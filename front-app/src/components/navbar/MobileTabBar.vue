@@ -48,7 +48,7 @@ const tabs = computed<Tab[]>(() => {
     { key: 'games', icon: 'games', label: 'Jeux', to: '/jeux', active: onPage(String(route.path).startsWith('/jeux')) },
   ]
   if (isMember.value) {
-    list.push({ key: 'character', icon: 'inventory', label: 'Personnage', to: '/personnage', active: onPage(route.path === '/personnage') })
+    list.push({ key: 'character', icon: 'character', label: 'Personnage', to: '/personnage', active: onPage(route.path === '/personnage') })
     list.push({ key: 'account', icon: 'account', label: user.value?.firstname || 'Compte', to: '/account', active: onPage(route.path === '/account'), player: true })
   } else if (isGuest.value) {
     list.push({ key: 'account', icon: 'account', label: user.value?.firstname || 'Compte', to: '/auth', active: onPage(route.path === '/auth'), player: true })

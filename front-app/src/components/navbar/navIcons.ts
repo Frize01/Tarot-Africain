@@ -6,7 +6,7 @@ export const navIcons = {
   home: 'home',
   games: 'playing-cards', // éventail de cartes
   account: 'user',
-  inventory: 'inventory', // coffre
+  character: 'character', // cintre (page Personnage)
   prefs: 'prefs',   // curseurs de réglage
   admin: 'admin',   // clé à molette
   logout: 'logout', // porte + flèche qui sort
@@ -20,7 +20,7 @@ export const navColors: Record<NavIcon, string> = {
   home: 'var(--color-gold-500)',    // or
   games: 'var(--color-jade-500)',   // vert
   account: 'var(--color-sapphire-500)', // bleu
-  inventory: 'var(--color-amethyst-500)',  // violet
+  character: 'var(--color-amethyst-500)',  // violet
   admin: 'var(--color-turquoise-500)',   // vert d'eau
   prefs: 'var(--color-ember-500)',   // orange
   logout: 'var(--color-ruby-500)',  // rouge

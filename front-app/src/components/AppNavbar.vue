@@ -94,7 +94,7 @@ const is = {
 
           <template v-if="isMember">
             <li><NavTile icon="account" label="Joueur" to="/account" :active="is.account.value" /></li>
-            <li><NavTile icon="inventory" label="Personnage" to="/personnage" :active="is.character.value" /></li>
+            <li><NavTile icon="character" label="Personnage" to="/personnage" :active="is.character.value" /></li>
             <li v-if="isAdmin"><NavTile icon="admin" label="Administration" to="/admin" :active="is.admin.value" /></li>
           </template>
           <li v-else-if="isGuest"><NavTile icon="account" label="Créer un compte / Se connecter" to="/auth" /></li>
