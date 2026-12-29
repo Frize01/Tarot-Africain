@@ -6,7 +6,7 @@
  * Repère : origine sous le personnage au niveau du tapis (y = 0), le personnage regarde vers −Z.
  */
 import {
-  BufferGeometry, CylinderGeometry, Group, Mesh, type Material, MeshBasicMaterial, MeshStandardMaterial, Quaternion, SphereGeometry,
+  BufferGeometry, CylinderGeometry, Group, Mesh, type Color, type Material, MeshBasicMaterial, MeshStandardMaterial, Quaternion, SphereGeometry,
   TorusGeometry, Vector3,
 } from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
@@ -477,6 +477,40 @@ export class Avatar {
     this.setExpression(alive ? this.def.mood : 'ko')
   }
 
+  /** matériaux d'origine pendant que le personnage est « éteint » (cf. setDimmed) */
+  private dimmed: Map<Mesh, Material | Material[]> | null = null
+
+  /**
+   * « Éteint » (Tarot : joueur éliminé, qui ne meurt pas) : le personnage reste assis normalement mais
+   * plongé dans l'ombre, comme si sa lumière s'était coupée. Ses matériaux sont remplacés par des
+   * copies assombries (les matériaux partagés entre personnages ne sont pas touchés), puis rendus.
+   */
+  setDimmed(dim: boolean) {
+    if (dim === !!this.dimmed) return
+    if (dim) {
+      const saved = new Map<Mesh, Material | Material[]>()
+      this.root.traverse((o) => {
+        const m = o as Mesh
+        if (!m.isMesh || m.parent === this.fan) return
+        saved.set(m, m.material)
+        const darken = (mat: Material) => {
+          const c = mat.clone() as Material & { color?: Color; emissive?: Color }
+          c.color?.multiplyScalar(.2)
+          c.emissive?.setScalar(0)
+          return c
+        }
+        m.material = Array.isArray(m.material) ? m.material.map(darken) : darken(m.material)
+      })
+      this.dimmed = saved
+    } else {
+      this.dimmed!.forEach((orig, m) => {
+        (Array.isArray(m.material) ? m.material : [m.material]).forEach((c) => c.dispose())
+        m.material = orig
+      })
+      this.dimmed = null
+    }
+  }
+
   /** Expression par défaut du personnage (après un sourire ou une grimace). */
   get defaultExpression() { return this.def.mood }
 
@@ -612,6 +646,7 @@ export class Avatar {
    * personnages : yeux, mains). Utile quand on le reconstruit (miroir de personnalisation).
    */
   dispose() {
+    this.setDimmed(false)
     this.root.traverse((o) => {
       const m = o as Mesh
       if (!m.isMesh) return

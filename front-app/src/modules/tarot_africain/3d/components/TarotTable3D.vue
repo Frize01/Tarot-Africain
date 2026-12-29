@@ -415,8 +415,10 @@ function updateAvatars(dt: number) {
   seats.forEach((seat, i) => {
     const av = seat.avatar
     if (i === g.me) return
-    av.setAlive(!g.players[i]!.eliminated)
-    if (g.phase === 'roundEnd') {
+    // éliminé : il ne meurt pas, sa lumière s'éteint (reste assis, dans l'ombre)
+    av.setDimmed(g.players[i]!.eliminated)
+    if (g.players[i]!.eliminated) av.setExpression('neutral')
+    else if (g.phase === 'roundEnd') {
       const r = g.results.find((x) => x.player === i)
       av.setExpression(r ? (r.lost ? (r.lost > 1 ? 'surprised' : 'grumpy') : 'smile') : 'neutral')
     } else if (g.phase === 'trickEnd' && g.lastTrickWinner === i) av.setExpression('smile')
@@ -431,9 +433,9 @@ function updateAvatars(dt: number) {
       : remote ? remoteLean(remote.pitch)
       : import.meta.env.DEV ? devAutoLean(i, performance.now()) : 0
     if (g.players[i]!.eliminated) {
-      // éliminé : affaissé, tête basse, il ne suit plus le jeu (ni le tour, ni le regard du joueur)
+      // éliminé : assis dans l'ombre, regard posé devant lui, il ne suit plus le jeu (ni le tour, ni le regard du joueur)
       av.target.yaw = 0
-      av.target.pitch = -.4
+      av.target.pitch = -.15
     } else if (remote) {
       av.target.yaw = clamp(remote.yaw * REMOTE_GAIN.yaw, -REMOTE_LIMITS.yawMax, REMOTE_LIMITS.yawMax) * (1 - av.lean)
       const pitch = clamp(HEAD_NEUTRAL_PITCH + remote.pitch * REMOTE_GAIN.pitch, -REMOTE_LIMITS.pitchMax, REMOTE_LIMITS.pitchMax)

@@ -204,7 +204,9 @@ function updateAvatars(dt: number) {
     const p = props.players[i]!
     av.setAlive(!p.out)
     av.holdCards([], false, dt, false, clock.elapsedTime)
-    if (p.out && !(i === props.blastSeat && sinceBlast < 1500)) {
+    if (p.out) {
+      // éliminé : surpris un instant par l'explosion, puis yeux en croix et tête basse, figé
+      av.setExpression(i === props.blastSeat && sinceBlast < 1200 ? 'surprised' : 'ko')
       av.target.yaw = 0
       av.target.pitch = -HEAD_LIMITS.pitchDown
       av.update(dt)
